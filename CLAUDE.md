@@ -17,9 +17,10 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
-## État au 30/11/2026 : EN PAUSE (décision de la parente, recentrage sur la sécurité)
+## État au 30/11/2026 : en cours (lots en parallèle, chacun sur sa branche, fusionnés un à un sur `main`)
 
-Rien n'est exposé au public : le job `builder` n'a jamais été déployé, aucun bac à sable ne tourne.
+Rien n'est encore exposé : le job `builder` n'est pas déployé, aucun bac à sable ne tourne. Une pause annoncée
+puis annulée le 30/11 a laissé une copie de chaque lot sur `sauvegarde/<lot>` : à supprimer dès que le lot est fusionné.
 
 | Lot | Où | État | Reste |
 |---|---|---|---|
@@ -31,7 +32,7 @@ Rien n'est exposé au public : le job `builder` n'a jamais été déployé, aucu
 | Français et marque | `sauvegarde/francais` | `fr.json` 1 000 clés (égalité avec `en.json` mesurée), `fr` par défaut, marque « Veridian Builder », README | typecheck jamais abouti ; régénérer ou retirer `messages/en.d.json.ts` |
 | Publication, Medusa | rien | rien | build dans l'atelier, sites servis par Builder ; prix et produits édités inline écrits dans Medusa |
 
-Reprise : partir de `main`, fusionner une branche `sauvegarde/*` à la fois (ordre : socle, identité, ia-saas, français,
+Fusion : partir de `main`, fusionner une branche `sauvegarde/*` à la fois (ordre : socle, identité, ia-saas, français,
 atelier), prouver chacune (typecheck, tests vus échouer, CI verte), puis supprimer la branche.
 
 ## Décisions et dépendances en attente
