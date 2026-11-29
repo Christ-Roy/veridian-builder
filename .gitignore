@@ -47,3 +47,6 @@ mise.toml
 
 # Temporary files
 .tmp/
+
+# Worktrees des agents Claude
+.claude/

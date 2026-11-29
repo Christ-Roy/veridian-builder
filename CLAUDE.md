@@ -1,4 +1,60 @@
-## Onlook Agents Guide
+# Veridian Builder
+
+Éditeur web visuel + IA de sites Next.js/Tailwind de la plateforme Veridian. Fork de la branche `v1` d'Onlook
+(Apache-2.0, `LICENSE.md` conservé), créé le 30/11/2026 ; l'amont (`upstream`) est arrêté, on ne le suit plus.
+Prod visée : `https://builder.app.veridian.site`. Dépôt PUBLIC : aucun secret, aucune adresse ni nom d'hôte interne,
+aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans la Variable Nomad `nomad/jobs/builder`).
+
+## Décisions de Robert (29-30/11)
+
+- Garder l'UI et le paradigme d'Onlook (canevas, aperçu en direct, édition inline du code, chat IA ciblé) ; ne changer
+  que ce qui empêche de tourner chez nous ou de se brancher à la plateforme. Un seul mode : édition inline ; une page
+  se crée par l'IA ou en dupliquant une page existante. Prix, stock et commandes restent dans Medusa.
+- Identité : un seul bouton « Se connecter » vers l'OIDC du Hub (client `builder-KtdmixWBuWpE`, back-channel inscrit).
+  Aucun mot de passe, Google ou code local. Plans lus au Hub : `provisionne_max` (tout illimité) ou freemium tout ouvert.
+- IA : jamais d'appel direct à un fournisseur. Relais du Hub `/api/ia/v1` (compatible OpenAI, JWT d'identité
+  `iss veridian-builder`, `initiative: utilisateur`) ; seul point d'entrée : « Connecter Claude » (contrat Hub §5.24.2).
+- Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
+  Freestyle, CodeSandbox, OpenRouter.
+
+## État au 30/11/2026 : EN PAUSE (décision de la parente, recentrage sur la sécurité)
+
+Rien n'est exposé au public : le job `builder` n'a jamais été déployé, aucun bac à sable ne tourne.
+
+| Lot | Où | État | Reste |
+|---|---|---|---|
+| Socle : dépendances | `main` (`210b91d7`, CI verte) | Next 16.4.6 (hors plage des RCE), React 19.3.1, drizzle 0.45.4, tRPC 11.32, next-intl 4.16, ai 5.0.294 ; audit 17 critiques → 5 (outils de dev) | rien |
+| Socle : outillage | `sauvegarde/socle` | CI (verify, build, image GHCR sur `main`), Husky pre-push, Dockerfile standalone non root, script de test racine réparé | seuil de lint (14 213 problèmes hérités : base figée), audit prod niveau high rc 1, build Next à prouver, job de déploiement CI (verbe `veridian-ci-deploy builder` déjà installé) |
+| Identité, base, stockage | `sauvegarde/identite` | OIDC (openid-client), sessions en base, back-channel, retrait de Supabase, table `fichiers`, `/api/tenants/{provision,update-plan}` HMAC v2, `/api/health`, migrations, `migrer.mjs` | JAMAIS compilé : typecheck, tests, `DELETE /api/tenants/:id` |
+| Bac à sable « atelier » | `sauvegarde/atelier` | démon maison `apps/atelier` (envd écarté : il exige root), `AtelierProvider`, image `builder-atelier` et sa CI | tests de sécurité à lire, banc de bout en bout, CodeSandbox à remplacer dans les routeurs, revue de sécurité par un agent qui ne l'a pas écrit, clé du démon à dériver par HMAC (aujourd'hui sha256 concaténé) |
+| IA et retrait des SaaS | `sauvegarde/ia-saas` | client du relais du Hub, JWT d'identité, faux relais de test, garde-fou d'imports | tests non lus ; le Hub ne sert pas encore Builder |
+| Français et marque | `sauvegarde/francais` | `fr.json` 1 000 clés (égalité avec `en.json` mesurée), `fr` par défaut, marque « Veridian Builder », README | typecheck jamais abouti ; régénérer ou retirer `messages/en.d.json.ts` |
+| Publication, Medusa | rien | rien | build dans l'atelier, sites servis par Builder ; prix et produits édités inline écrits dans Medusa |
+
+Reprise : partir de `main`, fusionner une branche `sauvegarde/*` à la fois (ordre : socle, identité, ia-saas, français,
+atelier), prouver chacune (typecheck, tests vus échouer, CI verte), puis supprimer la branche.
+
+## Décisions et dépendances en attente
+
+- **Domaine d'aperçu et des sites publiés** : jamais sous `.veridian.site` (cookie de session du Hub, contrat §6bis.2).
+  Robert propose `agence-veridian.fr` : à confirmer ; ce domaine sert à la prospection par mail, du contenu utilisateur
+  y exposerait sa réputation d'envoi. Alternative : un domaine dédié. En attendant : `APERCU_DOMAINE` et `SITES_DOMAINE`
+  en variable, essais avec nos seuls comptes de test, Traefik retire Cookie et Set-Cookie sur l'aperçu.
+- **Runtime isolé** (Kata ou gVisor) : fenêtre annoncée par la session infra (redémarrage du démon Docker du nœud).
+- **Réseau des bacs à sable** : pont dédié en préparation par l'infra (sortie : registre npm et Hub seulement) ;
+  namespace `builder`, ports 8080 (démon) et 3000 (aperçu) transmis.
+- **Hub** : accepter `veridian-builder` dans le relais IA, déclarer l'app `builder` (Connecter Claude, plans).
+  Secrets propres à Builder déjà posés côté Builder et nommés au Hub.
+- **Ouverture à des inconnus** : seulement après runtime isolé, domaine dédié et revue de sécurité du démon verte.
+
+## Règles du dépôt
+
+- Calcul (install, typecheck, tests, build) hors du bastion : `lourd` ; une image de prod se construit en CI.
+- Commit et push sur `main`, la branche qui déploie ; Husky (typecheck, lint, tests) doit échouer quand ça casse.
+- Fin : parcours réel en prod prouvé par captures (connexion par le Hub, site créé par l'IA, texte et couleur
+  modifiés inline, publication, page servie).
+
+## Guide technique hérité d'Onlook (toujours valable)
 
 Actionable rules for repo agents—keep diffs minimal, safe, token‑efficient.
 
@@ -142,5 +198,5 @@ Actionable rules for repo agents—keep diffs minimal, safe, token‑efficient.
 - Run type checking with `bun run typecheck`
 - Apply database updates to local dev with `bun run db:push`
 - Refrain from running the dev server
-- DO NOT run `db:gen`. This is reserved for the maintainer.
+- `db:gen` : nous sommes le mainteneur depuis le fork, les migrations Drizzle se génèrent ici.
 - DO NOT use any type unless necessary
