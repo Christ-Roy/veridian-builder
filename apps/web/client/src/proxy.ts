@@ -1,9 +1,22 @@
-import { updateSession } from '@/utils/supabase/middleware';
-import { type NextRequest } from 'next/server';
+import { cleSession, COOKIE_SESSION } from '@/lib/auth/cookies';
+import { lireJetonSession } from '@/lib/auth/jetons';
+import { NextResponse, type NextRequest } from 'next/server';
 
+/**
+ * Valide la signature du cookie de session (sans base) et retire un cookie falsifié ou expiré. La
+ * présence réelle de la session (révocation comprise) est vérifiée par les layouts et tRPC. Expose aussi le chemin
+ * courant aux layouts (en-tête x-pathname) pour le retour après connexion.
+ */
 export async function proxy(request: NextRequest) {
-    // update user's auth session
-    return await updateSession(request);
+    const entetes = new Headers(request.headers);
+    entetes.set('x-pathname', request.nextUrl.pathname);
+    const reponse = NextResponse.next({ request: { headers: entetes } });
+
+    const jeton = request.cookies.get(COOKIE_SESSION)?.value;
+    if (jeton && !(await lireJetonSession(cleSession(), jeton))) {
+        reponse.cookies.delete(COOKIE_SESSION);
+    }
+    return reponse;
 }
 
 export const config = {
@@ -13,7 +26,6 @@ export const config = {
          * - _next/static (static files)
          * - _next/image (image optimization files)
          * - favicon.ico (favicon file)
-         * Feel free to modify this pattern to include more paths.
          */
         '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
     ],

@@ -1,70 +1,21 @@
 'use client';
 
-import { LocalForageKeys } from '@/utils/constants';
-import { SignInMethod } from '@onlook/models/auth';
-import localforage from 'localforage';
 import type { ReactNode } from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
-import { devLogin, login } from '../login/actions';
+import { createContext, useContext, useState } from 'react';
 
-const LAST_SIGN_IN_METHOD_KEY = 'lastSignInMethod';
-
+/** Ouverture de la fenêtre de connexion. La connexion elle-même passe par le Hub (lib/auth/connexion-client.ts). */
 interface AuthContextType {
-    signingInMethod: SignInMethod | null;
-    lastSignInMethod: SignInMethod | null;
     isAuthModalOpen: boolean;
     setIsAuthModalOpen: (open: boolean) => void;
-    handleLogin: (method: SignInMethod.GITHUB | SignInMethod.GOOGLE, returnUrl: string | null) => Promise<void>;
-    handleDevLogin: (returnUrl: string | null) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-    const [lastSignInMethod, setLastSignInMethod] = useState<SignInMethod | null>(null);
-    const [signingInMethod, setSigningInMethod] = useState<SignInMethod | null>(null);
     const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
 
-    useEffect(() => {
-        const getLastSignInMethod = async () => {
-            const lastSignInMethod = await localforage.getItem<SignInMethod | null>(LAST_SIGN_IN_METHOD_KEY);
-            setLastSignInMethod(lastSignInMethod);
-        };
-        getLastSignInMethod();
-    }, []);
-
-    const handleLogin = async (method: SignInMethod.GITHUB | SignInMethod.GOOGLE, returnUrl: string | null) => {
-        try {
-            setSigningInMethod(method);
-            if (returnUrl) {
-                await localforage.setItem(LocalForageKeys.RETURN_URL, returnUrl);
-            }
-            await localforage.setItem(LAST_SIGN_IN_METHOD_KEY, method);
-            await login(method);
-        } catch (error) {
-            console.error('Error signing in with method:', method, error);
-            throw error;
-        } finally {
-            setSigningInMethod(null);
-        }
-    };
-
-    const handleDevLogin = async (returnUrl: string | null) => {
-        try {
-            setSigningInMethod(SignInMethod.DEV);
-            if (returnUrl) {
-                await localforage.setItem(LocalForageKeys.RETURN_URL, returnUrl);
-            }
-            await devLogin();
-        } catch (error) {
-            console.error('Error signing in with password:', error);
-        } finally {
-            setSigningInMethod(null);
-        }
-    }
-
     return (
-        <AuthContext.Provider value={{ signingInMethod, lastSignInMethod, handleLogin, handleDevLogin, isAuthModalOpen, setIsAuthModalOpen }}>
+        <AuthContext.Provider value={{ isAuthModalOpen, setIsAuthModalOpen }}>
             {children}
         </AuthContext.Provider>
     );
@@ -76,4 +27,4 @@ export const useAuthContext = () => {
         throw new Error('useAuthContext must be used within a AuthProvider');
     }
     return context;
-}; 
+};

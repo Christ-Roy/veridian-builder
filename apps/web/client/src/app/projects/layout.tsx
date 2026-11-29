@@ -1,10 +1,7 @@
-import { env } from '@/env';
+import { exigerSessionCourante } from '@/lib/auth/garde';
 import { Routes } from '@/utils/constants';
-import { createClient } from '@/utils/supabase/server';
 import { checkUserSubscriptionAccess } from '@/utils/subscription';
-import { getReturnUrlQueryParam } from '@/utils/url';
 import { type Metadata } from 'next';
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
@@ -13,20 +10,12 @@ export const metadata: Metadata = {
 };
 
 export default async function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
-    const supabase = await createClient();
-    const {
-        data: { session },
-    } = await supabase.auth.getSession();
-    if (!session) {
-        const headersList = await headers();
-        const pathname = headersList.get('x-pathname') || Routes.PROJECTS;
-        redirect(`${Routes.LOGIN}?${getReturnUrlQueryParam(pathname)}`);
-    }
+    const session = await exigerSessionCourante(Routes.PROJECTS);
 
     // Check if user has an active subscription
     const { hasActiveSubscription, hasLegacySubscription } = await checkUserSubscriptionAccess(
-        session.user.id,
-        session.user.email,
+        session.id,
+        session.email,
     );
 
     // If no subscription, redirect to demo page

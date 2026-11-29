@@ -1,19 +1,16 @@
 'use client';
 
 import { api } from '@/trpc/react';
-import { Routes } from '@/utils/constants';
-import { createClient } from '@/utils/supabase/client';
+import { seDeconnecter } from '@/lib/auth/connexion-client';
 import { Button } from '@onlook/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@onlook/ui/dialog';
 import { Input } from '@onlook/ui/input';
 import { Label } from '@onlook/ui/label';
 import { toast } from '@onlook/ui/sonner';
 import { observer } from 'mobx-react-lite';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 export const UserDeleteSection = observer(() => {
-    const router = useRouter();
     const { data: user } = api.user.get.useQuery();
     const [showDeleteModal, setShowDeleteModal] = useState(false);
     const [deleteEmail, setDeleteEmail] = useState('');
@@ -49,9 +46,7 @@ export const UserDeleteSection = observer(() => {
         setDeleteConfirmText('');
 
         // Sign out
-        const supabase = createClient();
-        await supabase.auth.signOut();
-        router.push(Routes.LOGIN);
+        seDeconnecter();
     };
 
     const canProceedWithDelete = deleteEmail === user?.email && deleteConfirmText === 'DELETE';

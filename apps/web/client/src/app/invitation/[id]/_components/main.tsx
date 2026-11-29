@@ -3,18 +3,15 @@
 import { api } from '@/trpc/react';
 import { Routes } from '@/utils/constants';
 import { resetTelemetry } from '@/utils/telemetry';
-import { createClient } from '@/utils/supabase/client';
-import { getReturnUrlQueryParam } from '@/utils/url';
+import { seDeconnecter } from '@/lib/auth/connexion-client';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { Skeleton } from '@onlook/ui/skeleton';
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 export function Main({ invitationId }: { invitationId: string }) {
     const router = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
     const token = useSearchParams().get('token');
     const { data: invitation, isLoading: loadingInvitation, error: getInvitationError } = api.invitation.getWithoutToken.useQuery({
         id: invitationId,
@@ -31,12 +28,9 @@ export function Main({ invitationId }: { invitationId: string }) {
     });
 
     const handleReAuthenticate = async () => {
-        const supabase = createClient();
         // Clear analytics/feedback identities before signing out
         void resetTelemetry();
-        await supabase.auth.signOut();
-        const currentUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
-        router.push(`${Routes.LOGIN}?${getReturnUrlQueryParam(currentUrl)}`);
+        seDeconnecter();
     }
 
     const error = getInvitationError || acceptInvitationError;

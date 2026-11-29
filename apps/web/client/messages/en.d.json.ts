@@ -99,6 +99,8 @@ declare const messages: {
         "description": "A next-generation visual code editor that lets designers and product managers craft web experiences with AI.",
         "alpha": "Alpha",
         "login": {
+            "connect": "Log in",
+            "failed": "Sign-in failed, please try again.",
             "github": "Login with GitHub",
             "google": "Login with Google",
             "lastUsed": "You used this last time",

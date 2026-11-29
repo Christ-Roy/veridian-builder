@@ -9,8 +9,18 @@ export const env = createEnv({
     server: {
         NODE_ENV: z.enum(['development', 'test', 'production']),
         CSB_API_KEY: z.string(),
-        SUPABASE_DATABASE_URL: z.url(),
-        SUPABASE_SERVICE_ROLE_KEY: z.string(),
+        // Identité : OIDC du Hub Veridian (CONTRAT-HUB §6, OIDC-FOURNISSEUR). Secret hors dépôt.
+        OIDC_ISSUER: z.url(),
+        OIDC_CLIENT_ID: z.string().min(1),
+        OIDC_CLIENT_SECRET: z.string().min(16),
+        // Clé de dérivation des cookies de session (HKDF), au moins 32 caractères.
+        SESSION_SECRET: z.string().min(32),
+        DATABASE_URL: z.url(),
+        // Hub vers app : routes /api/tenants/* signées HMAC v2 (secret partagé, nom du contrat §6.1).
+        VERIDIAN_HUB_URL: z.url(),
+        HUB_API_SECRET: z.string().min(16),
+        // Adresse publique de cette app (redirect_uri du callback OIDC, retour de déconnexion).
+        APP_URL: z.url(),
         RESEND_API_KEY: z.string().optional(),
         FREESTYLE_API_KEY: z.string().optional(),
 
@@ -68,8 +78,6 @@ export const env = createEnv({
      */
     client: {
         NEXT_PUBLIC_SITE_URL: z.url().default('http://localhost:3000'),
-        NEXT_PUBLIC_SUPABASE_URL: z.string(),
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string(),
         NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
         NEXT_PUBLIC_POSTHOG_HOST: z.string().optional(),
         NEXT_PUBLIC_GLEAP_API_KEY: z.string().optional(),
@@ -88,12 +96,16 @@ export const env = createEnv({
         RESEND_API_KEY: process.env.RESEND_API_KEY,
         NEXT_PUBLIC_FEATURE_COLLABORATION: process.env.NEXT_PUBLIC_FEATURE_COLLABORATION,
 
-        // Supabase
-        SUPABASE_DATABASE_URL: process.env.SUPABASE_DATABASE_URL,
-        SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+        // Identité (Hub OIDC), base et Hub
+        OIDC_ISSUER: process.env.OIDC_ISSUER,
+        OIDC_CLIENT_ID: process.env.OIDC_CLIENT_ID,
+        OIDC_CLIENT_SECRET: process.env.OIDC_CLIENT_SECRET,
+        SESSION_SECRET: process.env.SESSION_SECRET,
+        DATABASE_URL: process.env.DATABASE_URL,
+        VERIDIAN_HUB_URL: process.env.VERIDIAN_HUB_URL,
+        HUB_API_SECRET: process.env.HUB_API_SECRET,
+        APP_URL: process.env.APP_URL,
         NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-        NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 
         // Posthog
         NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,

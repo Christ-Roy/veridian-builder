@@ -3,19 +3,19 @@
 import { useGetBackground } from '@/hooks/use-get-background';
 import { transKeys } from '@/i18n/keys';
 import { LocalForageKeys, Routes } from '@/utils/constants';
-import { SignInMethod } from '@onlook/models/auth';
 import { Icons } from '@onlook/ui/icons';
 import { useTranslations } from 'next-intl';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { DevLoginButton, LoginButton } from '../_components/login-button';
+import { LoginButton } from '../_components/login-button';
 
 export default function LoginPage() {
-    const isDev = process.env.NODE_ENV === 'development';
     const t = useTranslations();
     const backgroundUrl = useGetBackground('login');
-    const returnUrl = useSearchParams().get(LocalForageKeys.RETURN_URL);
+    const searchParams = useSearchParams();
+    const returnUrl = searchParams.get('retour') ?? searchParams.get(LocalForageKeys.RETURN_URL);
+    const erreur = searchParams.get('erreur');
 
     return (
         <div className="flex h-screen w-screen justify-center">
@@ -34,23 +34,14 @@ export default function LoginPage() {
                             {t(transKeys.welcome.description)}
                         </p>
                     </div>
-                    <div className="space-y-2 md:space-y-0 md:space-x-2 flex flex-col md:flex-row">
-                        <LoginButton
-                            returnUrl={returnUrl}
-                            method={SignInMethod.GITHUB}
-                            icon={<Icons.GitHubLogo className="w-4 h-4 mr-2" />}
-                            translationKey="github"
-                            providerName="GitHub"
-                        />
-                        <LoginButton
-                            returnUrl={returnUrl}
-                            method={SignInMethod.GOOGLE}
-                            icon={<Icons.GoogleLogo viewBox="0 0 24 24" className="w-4 h-4 mr-2" />}
-                            translationKey="google"
-                            providerName="Google"
-                        />
+                    <div className="flex flex-col">
+                        <LoginButton returnUrl={returnUrl} />
                     </div>
-                    {isDev && <DevLoginButton returnUrl={returnUrl} />}
+                    {erreur && (
+                        <p role="alert" className="text-small text-red-400">
+                            {t('welcome.login.failed')}
+                        </p>
+                    )}
                     <p className="text-small text-foreground-onlook">
                         {t(transKeys.welcome.terms.agreement)}{' '}
                         <Link
