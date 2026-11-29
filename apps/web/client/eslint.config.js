@@ -7,5 +7,5 @@ import reactConfig from "@onlook/eslint/react";
 
 /** @type {import('typescript-eslint').Config} */
 export default [{
-  ignores: [".next/**"],
+  ignores: [".next/**", "test/**", "vitest.config.ts", "vitest.shims.d.ts"],
 }, ...baseConfig, ...reactConfig, ...nextjsConfig, ...restrictEnvAccess, ...storybook.configs["flat/recommended"]];
