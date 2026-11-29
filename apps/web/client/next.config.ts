@@ -16,7 +16,8 @@ const nextConfig: NextConfig = {
     },
 };
 
-if (process.env.NODE_ENV === 'development') {
+if (process.env.NODE_ENV === 'development' || process.env.STANDALONE_BUILD === 'true') {
+    // Monorepo : le standalone embarque aussi les paquets du workspace (racine = dépôt).
     nextConfig.outputFileTracingRoot = path.join(__dirname, '../../..');
 }
 

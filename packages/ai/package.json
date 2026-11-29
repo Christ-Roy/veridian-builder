@@ -35,7 +35,7 @@
     "dependencies": {
         "@mendable/firecrawl-js": "^1.29.1",
         "@openrouter/ai-sdk-provider": "^1.2.0",
-        "ai": "5.0.60",
+        "ai": "5.0.294",
         "exa-js": "^1.8.26",
         "fg": "^0.0.3",
         "gpt-tokenizer": "^3.0.1",
