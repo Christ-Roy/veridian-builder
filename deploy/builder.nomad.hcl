@@ -195,7 +195,7 @@ PORT=3000
 APP_URL=https://builder.app.veridian.site
 VERIDIAN_HUB_URL=https://app.veridian.site
 OIDC_ISSUER=https://app.veridian.site/oidc
-OIDC_CLIENT_ID=builder
+OIDC_CLIENT_ID=builder-KtdmixWBuWpE
 {{ with nomadVar "nomad/jobs/builder" }}
 {{ range $k, $v := . }}{{ if ne $k "PG_SAAS_PASSWORD" }}{{ $k }}={{ $v }}
 {{ end }}{{ end }}
