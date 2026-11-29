@@ -1,10 +1,16 @@
-import { SUPPORT_EMAIL } from '@onlook/constants';
 import { render } from '@react-email/components';
+import { envoyerMail, type EnvoiMail } from './client';
 import { type InviteUserEmailProps, InviteUserEmail } from './templates';
-import type { SendEmailParams } from './types/send-email';
 
-export const sendInvitationEmail = async (...params: SendEmailParams<InviteUserEmailProps>) => {
-    const [client, inviteParams, { dryRun = false } = {}] = params;
+export interface OptionsEnvoiInvitation {
+    dryRun?: boolean;
+}
+
+export const sendInvitationEmail = async (
+    inviteParams: InviteUserEmailProps,
+    { dryRun = false }: OptionsEnvoiInvitation = {},
+    envoi: EnvoiMail = envoyerMail,
+) => {
     const { inviteeEmail, invitedByEmail, invitedByName } = inviteParams;
 
     if (dryRun) {
@@ -13,11 +19,10 @@ export const sendInvitationEmail = async (...params: SendEmailParams<InviteUserE
         return;
     }
 
-    return await client.emails.send({
-        from: `Onlook <${SUPPORT_EMAIL}>`,
+    return await envoi({
         to: inviteeEmail,
         subject: `Join ${invitedByName ?? invitedByEmail} on Onlook`,
-        react: InviteUserEmail(inviteParams),
+        html: await render(InviteUserEmail(inviteParams)),
     });
 };
 

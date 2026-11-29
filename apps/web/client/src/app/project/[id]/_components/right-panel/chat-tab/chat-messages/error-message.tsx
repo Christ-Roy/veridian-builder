@@ -1,6 +1,5 @@
-import { useStateManager } from '@/components/store/state';
+import { env } from '@/env';
 import type { Usage } from '@onlook/models';
-import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { observer } from 'mobx-react-lite';
 
@@ -8,19 +7,63 @@ interface ErrorMessageProps {
     error: Error;
 }
 
-export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) => {
-    const stateManager = useStateManager();
+interface ErreurChat {
+    code: number;
+    error: string;
+    usage?: Usage;
+    iaCode?: string;
+}
 
+// Un seul point d'entrée IA : « Connecter Claude », qui renvoie vers le Hub (contrat §5.24.2).
+// L'app ne crée jamais de moteur et n'affiche aucun champ de clé ; la clé reste en lien replié.
+const URL_HUB = env.NEXT_PUBLIC_VERIDIAN_HUB_URL;
+const APP_IA = 'builder';
+
+function lienHub(chemin: 'connecter' | 'cle'): string | null {
+    if (!URL_HUB || typeof window === 'undefined') return null;
+    const retour = encodeURIComponent(window.location.href);
+    const requete = chemin === 'connecter'
+        ? `connecter=claude&app=${APP_IA}&retour=${retour}`
+        : `cle=1&app=${APP_IA}&retour=${retour}`;
+    return `${URL_HUB}/dashboard/ia?${requete}`;
+}
+
+const CarteConnecterClaude = ({ message }: { message: string }) => {
+    const lienConnecter = lienHub('connecter');
+    const lienCle = lienHub('cle');
+    return (
+        <div className="flex w-full flex-col items-center justify-center gap-2 px-4 pb-4 text-small">
+            <div className="flex w-full flex-row items-center justify-center gap-2 p-2 text-red">
+                <Icons.ExclamationTriangle className="w-6" />
+                <p className="w-5/6 text-wrap overflow-auto">{message}</p>
+            </div>
+            {lienConnecter && (
+                <a
+                    data-veridian-ia="connecter-claude"
+                    href={lienConnecter}
+                    className="w-full mx-10 rounded-md border border-blue-400 bg-blue-500 px-4 py-2 text-center text-white shadow-lg shadow-blue-500/50 transition-all duration-300 hover:bg-blue-400"
+                >
+                    Connecter Claude
+                </a>
+            )}
+            {lienCle && (
+                <details className="w-full text-center text-mini text-foreground-secondary">
+                    <summary className="cursor-pointer select-none">Options avancées</summary>
+                    <a href={lienCle} className="underline">Utiliser une clé d'API à la place</a>
+                </details>
+            )}
+        </div>
+    );
+};
+
+export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) => {
     // Parse error to extract usage and message
     let usage: Usage | null = null;
     let errorMessage: string | null = null;
+    let iaCode: string | null = null;
 
     try {
-        const parsed = JSON.parse(chatError.message) as {
-            code: number;
-            error: string;
-            usage: Usage;
-        };
+        const parsed = JSON.parse(chatError.message) as ErreurChat;
         if (parsed && typeof parsed === 'object') {
             if (parsed.code === 402 && parsed.usage) {
                 usage = parsed.usage;
@@ -28,10 +71,17 @@ export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) =
             } else {
                 errorMessage = parsed.error || chatError.toString();
             }
+            if (typeof parsed.iaCode === 'string') {
+                iaCode = parsed.iaCode;
+            }
         }
     } catch (e) {
         // Not JSON, use raw error message
         errorMessage = chatError.message || chatError.toString();
+    }
+
+    if (iaCode === 'ia_sans_moteur') {
+        return <CarteConnecterClaude message={errorMessage ?? "Votre IA n'est pas encore connectée."} />;
     }
 
     if (usage) {
@@ -40,12 +90,6 @@ export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) =
                 <p className="text-foreground-secondary text-mini my-1 text-blue-300 select-none">
                     You reached your {usage.limitCount} {usage.period === 'day' ? 'daily' : 'monthly'} message limit.
                 </p>
-                <Button
-                    className="w-full mx-10 bg-blue-500 text-white border-blue-400 hover:border-blue-200/80 hover:text-white hover:bg-blue-400 shadow-blue-500/50 hover:shadow-blue-500/70 shadow-lg transition-all duration-300"
-                    onClick={() => (stateManager.isSubscriptionModalOpen = true)}
-                >
-                    Get more {usage.period === 'day' ? 'daily' : 'monthly'} messages
-                </Button>
             </div>
         );
     }

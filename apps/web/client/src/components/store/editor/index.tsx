@@ -1,7 +1,6 @@
 'use client';
 
 import type { Branch, Project } from '@onlook/models';
-import { usePostHog } from 'posthog-js/react';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { EditorEngine } from './engine';
 
@@ -22,12 +21,11 @@ export const EditorEngineProvider = ({
     project: Project,
     branches: Branch[],
 }) => {
-    const posthog = usePostHog();
     const currentProjectId = useRef(project.id);
     const engineRef = useRef<EditorEngine | null>(null);
 
     const [editorEngine, setEditorEngine] = useState(() => {
-        const engine = new EditorEngine(project.id, posthog);
+        const engine = new EditorEngine(project.id);
         engine.initBranches(branches);
         engine.init();
         engine.screenshot.lastScreenshotAt = project.metadata?.previewImg?.updatedAt ?? null;
@@ -45,7 +43,7 @@ export const EditorEngineProvider = ({
                 }
 
                 // Create new engine for new project
-                const newEngine = new EditorEngine(project.id, posthog);
+                const newEngine = new EditorEngine(project.id);
                 await newEngine.initBranches(branches);
                 await newEngine.init();
                 newEngine.screenshot.lastScreenshotAt = project.metadata?.previewImg?.updatedAt ?? null;

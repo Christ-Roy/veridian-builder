@@ -9,7 +9,7 @@ import {
     userProjects,
     users,
 } from '@onlook/db';
-import { constructInvitationLink, getResendClient, sendInvitationEmail } from '@onlook/email';
+import { constructInvitationLink, sendInvitationEmail } from '@onlook/email';
 import { ProjectRole } from '@onlook/models';
 import { isFreeEmail } from '@onlook/utility';
 import { TRPCError } from '@trpc/server';
@@ -155,18 +155,8 @@ export const invitationRouter = createTRPCRouter({
                 })
 
             if (invitation) {
-                if (!env.RESEND_API_KEY) {
-                    throw new TRPCError({
-                        code: 'INTERNAL_SERVER_ERROR',
-                        message: 'RESEND_API_KEY is not set, cannot send email',
-                    });
-                }
-                const emailClient = getResendClient({
-                    apiKey: env.RESEND_API_KEY,
-                });
-
-                const result = await sendInvitationEmail(
-                    emailClient,
+                // Envoi par Notifuse à venir : le point d'extension de @onlook/email journalise seulement.
+                await sendInvitationEmail(
                     {
                         inviteeEmail: input.inviteeEmail,
                         invitedByName: inviter.firstName ?? inviter.displayName ?? undefined,

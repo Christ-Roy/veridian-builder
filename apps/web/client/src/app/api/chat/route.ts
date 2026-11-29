@@ -1,10 +1,11 @@
 import { api } from '@/trpc/server';
 import { trackEvent } from '@/utils/analytics/server';
-import { createRootAgentStream } from '@onlook/ai';
+import { createRootAgentStream, IaErreur } from '@onlook/ai';
 import { toDbMessage } from '@onlook/db';
 import { ChatType, type ChatMessage, type ChatMetadata } from '@onlook/models';
 import { type NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
+import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
 import { checkMessageLimit, decrementUsage, errorHandler, getSupabaseUser, incrementUsage } from './helpers';
 
 export async function POST(req: NextRequest) {
@@ -38,12 +39,13 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        return streamResponse(req, user.id);
+        return streamResponse(req, user);
     } catch (error: unknown) {
         console.error('Error in chat', error);
         return new Response(JSON.stringify({
             error: error instanceof Error ? error.message : String(error),
             code: 500,
+            ...(error instanceof IaErreur && { iaCode: error.code }),
         }), {
             status: 500,
             headers: { 'Content-Type': 'application/json' }
@@ -51,13 +53,12 @@ export async function POST(req: NextRequest) {
     }
 }
 
-export const streamResponse = async (req: NextRequest, userId: string) => {
+export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIdentiteHub) => {
     const body = await req.json();
-    const { messages, chatType, conversationId, projectId } = body as {
+    const { messages, chatType, conversationId } = body as {
         messages: ChatMessage[],
         chatType: ChatType,
         conversationId: string,
-        projectId: string,
     };
     // Updating the usage record and rate limit is done here to avoid
     // abuse in the case where a single user sends many concurrent requests.
@@ -76,10 +77,7 @@ export const streamResponse = async (req: NextRequest, userId: string) => {
         }
         const stream = createRootAgentStream({
             chatType,
-            conversationId,
-            projectId,
-            userId,
-            traceId,
+            contexte: contexteIaDe(user, conversationId),
             messages,
         });
         return stream.toUIMessageStreamResponse<ChatMessage>(

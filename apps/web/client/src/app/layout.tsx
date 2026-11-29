@@ -1,8 +1,6 @@
 import '@/styles/globals.css';
 import '@onlook/ui/globals.css';
 
-import RB2BLoader from '@/components/rb2b-loader';
-import { TelemetryProvider } from '@/components/telemetry-provider';
 import { env } from '@/env';
 import { FeatureFlagsProvider } from '@/hooks/use-feature-flags';
 import { TRPCReactProvider } from '@/trpc/react';
@@ -75,12 +73,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 {isProduction && (
                     <>
                         <Script src="https://z.onlook.com/cdn-cgi/zaraz/i.js" strategy="lazyOnload" />
-                        <RB2BLoader />
                     </>
                 )}
                 <TRPCReactProvider>
                     <FeatureFlagsProvider>
-                        <TelemetryProvider>
                             <ThemeProvider
                                 attribute="class"
                                 forcedTheme="dark"
@@ -94,7 +90,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                                     </NextIntlClientProvider>
                                 </AuthProvider>
                             </ThemeProvider>
-                        </TelemetryProvider>
                     </FeatureFlagsProvider>
                 </TRPCReactProvider>
             </body>

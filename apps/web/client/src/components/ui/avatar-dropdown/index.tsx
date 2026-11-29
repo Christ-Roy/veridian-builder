@@ -4,7 +4,6 @@ import { useStateManager } from '@/components/store/state';
 import { api } from '@/trpc/react';
 import { Routes } from '@/utils/constants';
 import { createClient } from '@/utils/supabase/client';
-import { openFeedbackWidget, resetTelemetry } from '@/utils/telemetry';
 import { getReturnUrlQueryParam } from '@/utils/url';
 import { Avatar, AvatarFallback, AvatarImage } from '@onlook/ui/avatar';
 import {
@@ -33,17 +32,9 @@ export const CurrentUserAvatar = ({ className }: { className?: string }) => {
     const [open, setOpen] = useState(false);
 
     const handleSignOut = async () => {
-        // Clear analytics/feedback identities before signing out
-        void resetTelemetry();
         await supabase.auth.signOut();
         const returnUrl = `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ''}`;
         router.push(`${Routes.LOGIN}?${getReturnUrlQueryParam(returnUrl)}`);
-    };
-
-    const handleOpenSubscription = () => {
-        stateManager.settingsTab = SettingsTabValue.SUBSCRIPTION;
-        stateManager.isSettingsModalOpen = true;
-        setOpen(false);
     };
 
     const handleOpenSettings = () => {
@@ -54,22 +45,9 @@ export const CurrentUserAvatar = ({ className }: { className?: string }) => {
 
     const BUTTONS = [
         {
-            label: 'Subscription',
-            icon: Icons.CreditCard,
-            onClick: handleOpenSubscription,
-        },
-        {
             label: 'Settings',
             icon: Icons.Gear,
             onClick: handleOpenSettings,
-        },
-        {
-            label: 'Send Feedback',
-            icon: Icons.MessageSquare,
-            onClick: () => {
-                void openFeedbackWidget();
-                setOpen(false);
-            },
         },
         {
             label: 'Sign Out',

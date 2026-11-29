@@ -18,10 +18,6 @@ export const env = createEnv({
         STRIPE_WEBHOOK_SECRET: z.string().optional(),
         STRIPE_SECRET_KEY: z.string().optional(),
 
-        // Apply models
-        MORPH_API_KEY: z.string().optional(),
-        RELACE_API_KEY: z.string().optional(),
-
         // Bedrock
         AWS_ACCESS_KEY_ID: z.string().optional(),
         AWS_SECRET_ACCESS_KEY: z.string().optional(),
@@ -32,8 +28,10 @@ export const env = createEnv({
         GOOGLE_PRIVATE_KEY: z.string().optional(),
         GOOGLE_PRIVATE_KEY_ID: z.string().optional(),
 
-        // Model providers
-        OPENROUTER_API_KEY: z.string(),
+        // Relais IA du Hub (jamais de fournisseur d'IA direct dans l'app)
+        VERIDIAN_HUB_URL: z.url(),
+        IA_FOURNISSEUR_CLE: z.string(),
+        IA_IDENTITE_SECRET: z.string().min(32),
         ANTHROPIC_API_KEY: z.string().optional(),
         GOOGLE_AI_STUDIO_API_KEY: z.string().optional(),
         OPENAI_API_KEY: z.string().optional(),
@@ -44,17 +42,6 @@ export const env = createEnv({
         N8N_LANDING_FORM_URL: z.string().url().optional(),
         N8N_LANDING_FORM_HEADER_NAME: z.string().optional(),
         N8N_LANDING_FORM_HEADER_VALUE: z.string().optional(),
-
-        // Firecrawl
-        FIRECRAWL_API_KEY: z.string().optional(),
-
-        // Exa
-        EXA_API_KEY: z.string().optional(),
-
-        // Langfuse
-        LANGFUSE_SECRET_KEY: z.string().optional(),
-        LANGFUSE_PUBLIC_KEY: z.string().optional(),
-        LANGFUSE_BASEURL: z.string().url().optional(),
 
         // GitHub
         GITHUB_APP_ID: z.string().optional(),
@@ -70,6 +57,7 @@ export const env = createEnv({
         NEXT_PUBLIC_SITE_URL: z.url().default('http://localhost:3000'),
         NEXT_PUBLIC_SUPABASE_URL: z.string(),
         NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string(),
+        NEXT_PUBLIC_VERIDIAN_HUB_URL: z.url().optional(),
         NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
         NEXT_PUBLIC_POSTHOG_HOST: z.string().optional(),
         NEXT_PUBLIC_GLEAP_API_KEY: z.string().optional(),
@@ -94,6 +82,7 @@ export const env = createEnv({
         NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
         NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+        NEXT_PUBLIC_VERIDIAN_HUB_URL: process.env.NEXT_PUBLIC_VERIDIAN_HUB_URL,
 
         // Posthog
         NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
@@ -111,10 +100,6 @@ export const env = createEnv({
         STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
         STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
 
-        // Apply models
-        MORPH_API_KEY: process.env.MORPH_API_KEY,
-        RELACE_API_KEY: process.env.RELACE_API_KEY,
-
         // Bedrock
         AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
         AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY,
@@ -125,11 +110,13 @@ export const env = createEnv({
         GOOGLE_PRIVATE_KEY: process.env.GOOGLE_PRIVATE_KEY,
         GOOGLE_PRIVATE_KEY_ID: process.env.GOOGLE_PRIVATE_KEY_ID,
 
-        // Model providers
+        // Relais IA du Hub
+        VERIDIAN_HUB_URL: process.env.VERIDIAN_HUB_URL,
+        IA_FOURNISSEUR_CLE: process.env.IA_FOURNISSEUR_CLE,
+        IA_IDENTITE_SECRET: process.env.IA_IDENTITE_SECRET,
         ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
         GOOGLE_AI_STUDIO_API_KEY: process.env.GOOGLE_AI_STUDIO_API_KEY,
         OPENAI_API_KEY: process.env.OPENAI_API_KEY,
-        OPENROUTER_API_KEY: process.env.OPENROUTER_API_KEY,
 
         // n8n
         N8N_WEBHOOK_URL: process.env.N8N_WEBHOOK_URL,
@@ -137,17 +124,6 @@ export const env = createEnv({
         N8N_LANDING_FORM_URL: process.env.N8N_LANDING_FORM_URL,
         N8N_LANDING_FORM_HEADER_NAME: process.env.N8N_LANDING_FORM_HEADER_NAME,
         N8N_LANDING_FORM_HEADER_VALUE: process.env.N8N_LANDING_FORM_HEADER_VALUE,
-
-        // Firecrawl
-        FIRECRAWL_API_KEY: process.env.FIRECRAWL_API_KEY,
-
-        // Exa
-        EXA_API_KEY: process.env.EXA_API_KEY,
-
-        // Langfuse
-        LANGFUSE_SECRET_KEY: process.env.LANGFUSE_SECRET_KEY,
-        LANGFUSE_PUBLIC_KEY: process.env.LANGFUSE_PUBLIC_KEY,
-        LANGFUSE_BASEURL: process.env.LANGFUSE_BASEURL,
 
         // GitHub
         GITHUB_APP_ID: process.env.GITHUB_APP_ID,
