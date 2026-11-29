@@ -22,7 +22,7 @@
     },
     "dependencies": {
         "dotenv": "^17.2.1",
-        "drizzle-orm": "^0.44.5",
+        "drizzle-orm": "^0.45.4",
         "drizzle-zod": "^0.8.3",
         "pg": "^8.16.3",
         "postgres": "^3.4.7",
@@ -33,6 +33,6 @@
         "@onlook/eslint": "*",
         "drizzle-kit": "^0.31.4",
         "typescript": "^5.8.2",
-        "ai": "5.0.60"
+        "ai": "5.0.294"
     }
 }

@@ -35,12 +35,7 @@
         "typecheck": "bun --filter @onlook/web-client typecheck",
         "clean": "git clean -xdf node_modules",
         "clean:workspaces": "bun --filter '*' clean",
-        "setup:env": "cd packages/scripts && bun run start",
-        "docker:build": "docker compose build",
-        "docker:up": "docker compose up -d",
-        "docker:down": "docker compose down",
-        "docker:logs": "docker compose logs -f",
-        "docker:restart": "docker compose down && docker compose up -d --build"
+        "setup:env": "cd packages/scripts && bun run start"
     },
     "repository": {
         "type": "git",
