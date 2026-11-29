@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuse le push si le typecheck, le lint ou les tests échouent.
+# Sur le bastion, le calcul part sur un noeud libre via lourd-si-bastion.
+RACINE="$(git rev-parse --show-toplevel)" || exit 1
+cd "$RACINE" || exit 1
+if command -v lourd-si-bastion >/dev/null 2>&1; then
+    lourd-si-bastion sh scripts/verifier.sh
+else
+    sh scripts/verifier.sh
+fi

@@ -21,7 +21,7 @@
         "build": "bun --filter @onlook/web build:client",
         "start": "bun --filter @onlook/web start:client",
         "dev": "bun --filter @onlook/web dev",
-        "test": "bun --filter '*' test",
+        "test": "(cd apps/web/client && bun test) && (cd packages/parser && bun test) && (cd packages/utility && bun test) && (cd packages/scripts && bun test)",
         "docs": "bun --filter @onlook/docs dev",
         "dev:admin": "bun --filter @onlook/admin dev",
         "backend:start": "bun --filter @onlook/backend start",
@@ -35,7 +35,8 @@
         "typecheck": "bun --filter @onlook/web-client typecheck",
         "clean": "git clean -xdf node_modules",
         "clean:workspaces": "bun --filter '*' clean",
-        "setup:env": "cd packages/scripts && bun run start"
+        "setup:env": "cd packages/scripts && bun run start",
+        "prepare": "husky || true"
     },
     "repository": {
         "type": "git",
@@ -45,7 +46,13 @@
         "url": "https://github.com/onlook-dev/onlook/issues"
     },
     "devDependencies": {
-        "@onlook/eslint": "*"
+        "@onlook/eslint": "*",
+        "husky": "^9.1.7"
     },
-    "packageManager": "bun@1.3.1"
+    "packageManager": "bun@1.3.1",
+    "overrides": {
+        "next": "16.4.6",
+        "tar": "^8.0.2",
+        "shell-quote": "^1.12.0"
+    }
 }

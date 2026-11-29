@@ -5,76 +5,110 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.3.1
+  SKIP_ENV_VALIDATION: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  # TODO: Enable lint job after applying lint fixes and setting appropriate warning limits
-  # Will be handled in follow-up PR to avoid blocking CI setup / bloating this PR
-  # lint:
-  #   name: Lint
-  #   runs-on: ubuntu-latest
-
-  #   steps:
-  #     - uses: actions/checkout@v4
-
-  #     - uses: oven-sh/setup-bun@v1
-  #       with:
-  #         bun-version: 1.3.1
-  #     - name: Cache dependencies
-  #       uses: actions/cache@v4
-  #       with:
-  #         path: |
-  #           ~/.bun/install/cache
-  #         key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
-
-  #     - name: Install dependencies
-  #       run: bun install --frozen
-
-  #     - name: Run linter
-  #       run: bun lint
-
-  typecheck:
-    name: Typecheck
+  verify:
+    name: Typecheck, lint, tests, audit
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v1
+      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.1
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
 
-      - name: Install dependencies
-        run: bun install --frozen
+      - name: Install (frozen)
+        run: bun install --frozen-lockfile
 
-      - name: Run type checking
-        run: bun typecheck
+      - name: Typecheck
+        run: bun run typecheck
 
-  test:
-    name: Unit Test
+      - name: Lint
+        run: bun run lint
+
+      - name: Tests (client, parser, utility)
+        run: bun run test
+
+      - name: Audit (high et critical, dépendances d'exécution)
+        run: bun audit --prod --audit-level=high
+
+  build:
+    name: Build Next
     runs-on: ubuntu-latest
-
+    needs: verify
     steps:
       - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v1
+      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.1
+          bun-version: ${{ env.BUN_VERSION }}
 
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
-          path: |
-            ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
 
-      - name: Install dependencies
-        run: bun install --frozen
+      - name: Install (frozen)
+        run: bun install --frozen-lockfile
 
-      - name: Run tests
-        run: bun test --timeout 30000 --coverage
+      - name: Build Next (standalone)
+        run: bun run build:standalone
+        working-directory: apps/web/client
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL: http://localhost
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: build
+
+  docker:
+    name: Image GHCR
+    runs-on: ubuntu-latest
+    needs: [verify, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags
+        id: tags
+        run: echo "sha7=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ghcr.io/christ-roy/veridian-builder:${{ steps.tags.outputs.sha7 }}
+            ghcr.io/christ-roy/veridian-builder:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
