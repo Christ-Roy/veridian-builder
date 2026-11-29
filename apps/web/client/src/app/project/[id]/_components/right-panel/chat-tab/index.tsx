@@ -1,6 +1,7 @@
 import { api } from '@/trpc/react';
 import { Icons } from '@onlook/ui/icons/index';
 import { ChatTabContent } from './chat-tab-content';
+import { useTranslations } from 'next-intl';
 
 interface ChatTabProps {
     conversationId: string;
@@ -8,6 +9,7 @@ interface ChatTabProps {
 }
 
 export const ChatTab = ({ conversationId, projectId }: ChatTabProps) => {
+    const t = useTranslations('editorChrome');
     const { data: initialMessages, isLoading } = api.chat.message.getAll.useQuery(
         { conversationId: conversationId },
         { enabled: !!conversationId },
@@ -17,7 +19,7 @@ export const ChatTab = ({ conversationId, projectId }: ChatTabProps) => {
         return (
             <div className="flex-1 flex items-center justify-center w-full h-full text-foreground-secondary" >
                 <Icons.LoadingSpinner className="animate-spin mr-2" />
-                <p>Loading messages...</p>
+                <p>{t('chat.loadingMessages')}</p>
             </div >
         );
     }

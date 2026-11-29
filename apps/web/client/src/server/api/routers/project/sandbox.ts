@@ -56,8 +56,8 @@ export const sandboxRouter = createTRPCRouter({
             const newSandbox = await CodesandboxProvider.createProject({
                 source: 'template',
                 id: template.id,
-                title: input.title || 'Onlook Test Sandbox',
-                description: 'Test sandbox for Onlook sync engine',
+                title: input.title || 'Veridian Builder Test Sandbox',
+                description: 'Test sandbox for Veridian Builder sync engine',
                 tags: ['onlook-test'],
             });
 

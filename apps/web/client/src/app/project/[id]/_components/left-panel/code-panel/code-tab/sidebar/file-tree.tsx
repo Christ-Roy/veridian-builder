@@ -2,6 +2,7 @@
 
 import { type FileEntry } from '@onlook/file-system/hooks';
 import { pathsEqual } from '@onlook/utility';
+import { useTranslations } from 'next-intl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NodeApi, Tree, type RowRendererProps, type TreeApi } from 'react-arborist';
 import useResizeObserver from 'use-resize-observer';
@@ -30,6 +31,7 @@ export const FileTree = ({
     selectedFilePath,
     onAddToChat
 }: FileTreeProps) => {
+    const t = useTranslations('leftPanel');
     const treeRef = useRef<TreeApi<FileEntry>>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const [searchQuery, setSearchQuery] = useState('');
@@ -196,11 +198,11 @@ export const FileTree = ({
                 {isLoading ? (
                     <div className="flex flex-col justify-start items-center h-full text-sm text-foreground/50 pt-4">
                         <div className="animate-spin h-6 w-6 border-2 border-foreground-hover rounded-full border-t-transparent mb-2"></div>
-                        <span>Loading files...</span>
+                        <span>{t('code.tree.loading')}</span>
                     </div>
                 ) : filteredFiles.length === 0 ? (
                     <div className="flex flex-col justify-start items-center h-full text-sm text-foreground/50 pt-4">
-                        {fileEntries.length === 0 ? 'No files found' : 'No files match your search'}
+                        {fileEntries.length === 0 ? t('code.tree.empty') : t('code.tree.noMatch')}
                     </div>
                 ) : (
                     <Tree

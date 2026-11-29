@@ -4,17 +4,19 @@ import { Button } from '@onlook/ui/button';
 import { CardDescription, CardTitle } from '@onlook/ui/card';
 import { ProgressWithInterval } from '@onlook/ui/progress-with-interval';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { StepContent, StepFooter, StepHeader } from '../../steps';
 import { useProjectCreation } from '../_context';
 
 export const FinalizingProject = () => {
+    const t = useTranslations('pages.importFlow');
     const { isFinalizing, error, retry, cancel } = useProjectCreation();
 
     return (
         <>
             <StepHeader>
-                <CardTitle>{'Setting up project...'}</CardTitle>
-                <CardDescription>{"We're setting up your project"}</CardDescription>
+                <CardTitle>{t('settingUp')}</CardTitle>
+                <CardDescription>{t('settingUpDescription')}</CardDescription>
             </StepHeader>
             <StepContent>
                 <motion.div
@@ -35,11 +37,11 @@ export const FinalizingProject = () => {
             </StepContent>
             <StepFooter>
                 <Button onClick={cancel} disabled={isFinalizing} variant="outline">
-                    Cancel
+                    {t('cancel')}
                 </Button>
                 {error && (
                     <Button onClick={retry} disabled={isFinalizing}>
-                        Retry
+                        {t('retry')}
                     </Button>
                 )}
             </StepFooter>

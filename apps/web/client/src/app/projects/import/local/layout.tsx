@@ -5,8 +5,8 @@ import { redirect } from 'next/navigation';
 import { ProjectCreationProvider } from './_context';
 
 export const metadata: Metadata = {
-    title: 'Onlook',
-    description: 'Onlook – Import Local Project',
+    title: 'Veridian Builder',
+    description: 'Veridian Builder – Import Local Project',
 };
 
 export default async function Layout({ children }: Readonly<{ children: React.ReactNode }>) {

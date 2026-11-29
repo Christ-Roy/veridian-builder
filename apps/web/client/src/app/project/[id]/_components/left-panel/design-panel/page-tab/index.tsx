@@ -5,6 +5,7 @@ import { Icons } from '@onlook/ui/icons';
 import { Input } from '@onlook/ui/input';
 import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from '@onlook/ui/tooltip';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type NodeApi, type RowRendererProps, Tree, type TreeApi } from 'react-arborist';
 import useResizeObserver from 'use-resize-observer';
@@ -13,6 +14,7 @@ import { PageTreeRow } from '../layers-tab/tree/page-tree-row';
 import { PageModal } from './page-modal';
 
 export const PagesTab = observer(() => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const { ref, width, height } = useResizeObserver();
     const [showCreateModal, setShowCreateModal] = useState(false);
@@ -160,7 +162,7 @@ export const PagesTab = observer(() => {
                     <Input
                         ref={inputRef}
                         className="h-8 pr-8 text-xs"
-                        placeholder="Search pages"
+                        placeholder={t('pages.searchPlaceholder')}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         onKeyDown={handleKeyDown}
@@ -187,7 +189,7 @@ export const PagesTab = observer(() => {
                     </TooltipTrigger>
                     <TooltipPortal>
                         <TooltipContent>
-                            <p>Create a new page</p>
+                            <p>{t('pages.create')}</p>
                         </TooltipContent>
                     </TooltipPortal>
                 </Tooltip>
@@ -198,7 +200,7 @@ export const PagesTab = observer(() => {
                     style={{ width: dimensions.width }}
                     className="text-foreground-primary/50 flex h-32 items-center justify-center"
                 >
-                    No pages found
+                    {t('pages.noneFound')}
                 </div>
             ) : (
                 <Tree ref={treeRef} {...pageTreeProps}>

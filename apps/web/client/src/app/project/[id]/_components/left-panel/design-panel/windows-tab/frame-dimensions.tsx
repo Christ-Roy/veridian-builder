@@ -7,15 +7,17 @@ import { Input } from '@onlook/ui/input';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from '@onlook/ui/select';
 import { computeWindowMetadata } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import React, { useState } from 'react';
 
 export const FrameDimensions = observer(({ frameId }: { frameId: string }) => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const frameData = editorEngine.frames.get(frameId);
 
     if (!frameData) {
         return (
-            <p className="text-sm text-foreground-primary">Frame not found</p>
+            <p className="text-sm text-foreground-primary">{t('windows.frameNotFound')}</p>
         );
     }
 
@@ -90,12 +92,12 @@ export const FrameDimensions = observer(({ frameId }: { frameId: string }) => {
 
     return (
         <div className="flex flex-col gap-2">
-            <p className="text-sm text-foreground-primary">Frame Dimensions</p>
+            <p className="text-sm text-foreground-primary">{t('windows.frameDimensions')}</p>
             <div className="flex flex-row justify-between items-center">
-                <span className="text-xs text-foreground-secondary">Device</span>
+                <span className="text-xs text-foreground-secondary">{t('windows.device')}</span>
                 <Select value={device} onValueChange={handleDeviceChange}>
                     <SelectTrigger className="w-3/5 bg-background-secondary border-background-secondary py-1.5 px-2 h-fit text-xs rounded focus:outline-none focus:ring-0">
-                        <SelectValue placeholder="Select device" />
+                        <SelectValue placeholder={t('windows.selectDevice')} />
                     </SelectTrigger>
                     <SelectContent className="rounded-md bg-background-secondary">
                         {Object.entries(DEVICE_OPTIONS).map(([category, devices], index) =>
@@ -123,7 +125,7 @@ export const FrameDimensions = observer(({ frameId }: { frameId: string }) => {
                                     value={'Custom:Custom'}
                                     className="focus:bg-background-tertiary rounded-md text-xs cursor-pointer"
                                 >
-                                    {'Custom'}
+                                    {t('windows.custom')}
                                 </SelectItem>
                             ),
                         )}
@@ -132,7 +134,7 @@ export const FrameDimensions = observer(({ frameId }: { frameId: string }) => {
             </div>
 
             <div className="flex flex-row justify-between items-center">
-                <span className="text-xs text-foreground-secondary">Orientation</span>
+                <span className="text-xs text-foreground-secondary">{t('windows.orientation')}</span>
                 <div className="flex flex-row p-0.5 w-3/5 bg-background-secondary rounded">
                     <Button
                         size={'icon'}
@@ -158,7 +160,7 @@ export const FrameDimensions = observer(({ frameId }: { frameId: string }) => {
             </div>
 
             <div className="flex flex-row justify-between items-center relative">
-                <span className="text-xs text-foreground-secondary">Width</span>
+                <span className="text-xs text-foreground-secondary">{t('windows.width')}</span>
                 <div className="relative w-3/5">
                     <Input
                         className="w-full px-2 h-8 text-xs rounded border-none text-foreground-active bg-background-secondary text-start focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
@@ -174,7 +176,7 @@ export const FrameDimensions = observer(({ frameId }: { frameId: string }) => {
             </div>
 
             <div className="flex flex-row justify-between items-center relative">
-                <span className="text-xs text-foreground-secondary">Height</span>
+                <span className="text-xs text-foreground-secondary">{t('windows.height')}</span>
                 <div className="relative w-3/5">
                     <Input
                         className="w-full px-2 h-8 text-xs rounded border-none text-foreground-active bg-background-secondary text-start focus:outline-none focus:ring-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"

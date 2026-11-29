@@ -4,6 +4,7 @@ import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface SearchResult {
     title: string;
@@ -19,6 +20,7 @@ export const SearchSourcesDisplay = observer(({
     query,
     results,
 }: SearchSourcesDisplayProps) => {
+    const t = useTranslations('editorChrome');
     const [isOpen, setIsOpen] = useState(false);
 
     return (
@@ -33,7 +35,7 @@ export const SearchSourcesDisplay = observer(({
                             )}
                         />
                         <div className="flex flex-col">
-                            <span>Searched web</span>
+                            <span>{t('chat.searchedWeb')}</span>
                             <span className="text-foreground-tertiary text-xs truncate">
                                 {query}
                             </span>

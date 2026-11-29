@@ -14,6 +14,7 @@ import { GapInput } from './gap';
 import { TypeInput } from './type';
 import { observer } from 'mobx-react-lite';
 import { HorizontalAlignInput } from './horizontal-align';
+import { useTranslations } from 'next-intl';
 
 export interface CssValue {
     value: string;
@@ -28,6 +29,7 @@ export const layoutTypeOptions: Record<string, CssValue> = {
 };
 
 export const Display = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [layoutType, setLayoutType] = useState(
         editorEngine.style.selectedStyle?.styles.computed.display ?? 'block',
@@ -43,7 +45,7 @@ export const Display = observer(() => {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-            <HoverOnlyTooltip content="Display" side="bottom" className="mt-1" hideArrow disabled={isOpen}>
+            <HoverOnlyTooltip content={t('editorBar.display.title')} side="bottom" className="mt-1" hideArrow disabled={isOpen}>
                 <DropdownMenuTrigger asChild>
                     <ToolbarButton
                         isOpen={isOpen}

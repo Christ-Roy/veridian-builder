@@ -2,6 +2,7 @@
 
 import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
+import { useTranslations } from 'next-intl';
 import { useImageDragDrop } from './hooks/use-image-drag-drop';
 import { ImageItem } from './image-item';
 import type { ImageData } from './types';
@@ -18,6 +19,7 @@ interface ImageGridProps {
 }
 
 export const ImageGrid = ({ images, projectId, branchId, search, onUpload, onRename, onDelete, onAddToChat }: ImageGridProps) => {
+    const t = useTranslations('leftPanel');
     const {
         handleDragEnter, handleDragLeave, handleDragOver, handleDrop, isDragging,
         onImageDragStart, onImageDragEnd, onImageMouseDown, onImageMouseUp
@@ -54,7 +56,7 @@ export const ImageGrid = ({ images, projectId, branchId, search, onUpload, onRen
                 <div className="flex flex-col items-center justify-center py-8 text-foreground-secondary">
                     <Icons.Image className="w-8 h-8 mb-2" />
                     <div className="text-sm">
-                        {search ? 'No images or videos match your search' : 'No images or videos in this folder'}
+                        {search ? t('images.noMatch') : t('images.empty')}
                     </div>
                 </div>
             )}

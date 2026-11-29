@@ -25,6 +25,7 @@ import { observer } from 'mobx-react-lite';
 import { SentContextPill } from '../context-pills/sent-context-pill';
 import { MessageContent } from './message-content';
 import { MultiBranchRevertModal } from './multi-branch-revert-modal';
+import { useTranslations } from 'next-intl';
 
 interface UserMessageProps {
     onEditMessage: EditMessage;
@@ -43,6 +44,7 @@ export const getUserMessageContent = (message: ChatMessage) => {
 };
 
 const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [isCopied, setIsCopied] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
@@ -102,15 +104,15 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
 
     const handleRetry = async () => {
         toast.promise(onEditMessage(message.id, getUserMessageContent(message), ChatType.EDIT), {
-            error: 'Failed to resubmit message',
+            error: t('chat.user.resubmitFailed'),
         });
     };
 
     const sendMessage = async (newContent: string) => {
         toast.promise(onEditMessage(message.id, newContent, ChatType.EDIT), {
-            loading: 'Editing message...',
-            success: 'Message resubmitted successfully',
-            error: 'Failed to resubmit message',
+            loading: t('chat.user.editing'),
+            success: t('chat.user.resubmitted'),
+            error: t('chat.user.resubmitFailed'),
         });
     };
 
@@ -153,10 +155,10 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                 />
                 <div className="flex justify-end gap-2">
                     <Button size="sm" variant={'ghost'} onClick={handleCancel}>
-                        Cancel
+                        {t('chat.cancel')}
                     </Button>
                     <Button size="sm" variant={'outline'} onClick={handleSubmit}>
-                        Submit
+                        {t('chat.user.submit')}
                     </Button>
                 </div>
             </div>
@@ -178,7 +180,7 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                         </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" sideOffset={5}>
-                        Retry
+                        {t('chat.user.retry')}
                     </TooltipContent>
                 </Tooltip>
 
@@ -194,7 +196,7 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                         </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" sideOffset={5}>
-                        Edit
+                        {t('chat.user.edit')}
                     </TooltipContent>
                 </Tooltip>
                 <Tooltip>
@@ -213,7 +215,7 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                         </Button>
                     </TooltipTrigger>
                     <TooltipContent side="top" sideOffset={5}>
-                        Copy
+                        {t('chat.copy')}
                     </TooltipContent>
                 </Tooltip>
             </div>
@@ -267,7 +269,7 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                                 </button>
                             </TooltipTrigger>
                             <TooltipContent side="top" sideOffset={5}>
-                                {isRestoring ? 'Restoring...' : 'Restore to here'}
+                                {isRestoring ? t('chat.restoring') : t('chat.user.restoreHere')}
                             </TooltipContent>
                         </Tooltip>
                     ) : (
@@ -292,10 +294,10 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                                         </DropdownMenuTrigger>
                                     </TooltipTrigger>
                                     <TooltipContent side="top" sideOffset={5}>
-                                        {isRestoring ? 'Restoring...' : 'Restore to here'}
+                                        {isRestoring ? t('chat.restoring') : t('chat.user.restoreHere')}
                                     </TooltipContent>
                                     <DropdownMenuContent align="start" side="right">
-                                        <DropdownMenuLabel>Restore Branch</DropdownMenuLabel>
+                                        <DropdownMenuLabel>{t('chat.user.restoreBranch')}</DropdownMenuLabel>
                                         {gitCheckpoints.map((checkpoint) => (
                                             <DropdownMenuItem
                                                 key={checkpoint.branchId}
@@ -310,7 +312,7 @@ const UserMessageComponent = ({ onEditMessage, message }: UserMessageProps) => {
                                                 <DropdownMenuItem
                                                     onClick={() => setIsMultiBranchModalOpen(true)}
                                                 >
-                                                    Select Multiple Branches...
+                                                    {t('chat.user.selectMultiple')}
                                                 </DropdownMenuItem>
                                             </>
                                         )}

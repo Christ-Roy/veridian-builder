@@ -5,6 +5,7 @@ import { Icons } from '@onlook/ui/icons';
 import { Input } from '@onlook/ui/input';
 import debounce from 'lodash/debounce';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { FontFamily } from './font-family';
@@ -12,6 +13,7 @@ import type { FontFile } from './font-files';
 import UploadModal from './upload-modal';
 
 const FontPanel = observer(() => {
+    const t = useTranslations('leftPanel');
     const [searchQuery, setSearchQuery] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -37,15 +39,15 @@ const FontPanel = observer(() => {
         try {
             const success = await fontManager.uploadFonts(fonts);
             if (success) {
-                toast.success('Fonts uploaded successfully');
+                toast.success(t('brand.font.uploaded'));
             } else {
-                toast.error('Failed to upload fonts');
+                toast.error(t('brand.font.uploadFailed'));
             }
             return success;
         } catch (error) {
             console.error('Font upload failed:', error);
-            toast.error('Failed to upload fonts', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('brand.font.uploadFailed'), {
+                description: error instanceof Error ? error.message : t('common.unknownError'),
             });
             return false;
         }
@@ -59,15 +61,15 @@ const FontPanel = observer(() => {
                     await fontManager.searchFonts(value);
                 } catch (error) {
                     console.error('Failed to search fonts:', error);
-                    toast.error('Failed to search fonts', {
-                        description: error instanceof Error ? error.message : 'Unknown error',
+                    toast.error(t('brand.font.searchFailed'), {
+                        description: error instanceof Error ? error.message : t('common.unknownError'),
                     });
                 } finally {
                     setIsLoading(false);
                 }
             }
         },
-        [fontManager],
+        [fontManager, t],
     );
 
     const debouncedSearch = useCallback(
@@ -105,8 +107,8 @@ const FontPanel = observer(() => {
             await fontManager.fetchNextFontBatch();
         } catch (error) {
             console.error('Failed to load more fonts:', error);
-            toast.error('Failed to load more fonts', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('brand.font.loadMoreFailed'), {
+                description: error instanceof Error ? error.message : t('common.unknownError'),
             });
         } finally {
             setIsLoading(false);
@@ -119,7 +121,7 @@ const FontPanel = observer(() => {
         <div className="flex flex-col h-full text-xs text-active flex-grow w-full p-0">
             {/* Header Section */}
             <div className="flex justify-between items-center pl-4 pr-2.5 py-1.5 border-b border-border">
-                <h2 className="text-sm font-normal text-foreground">Fonts</h2>
+                <h2 className="text-sm font-normal text-foreground">{t('brand.font.title')}</h2>
                 <Button
                     variant="ghost"
                     size="icon"
@@ -137,7 +139,7 @@ const FontPanel = observer(() => {
                     <Input
                         ref={inputRef}
                         type="text"
-                        placeholder="Search for a new font..."
+                        placeholder={t('brand.font.searchPlaceholder')}
                         className="h-9 text-xs pl-7 pr-8"
                         value={searchQuery}
                         onChange={(e) => handleSearch(e.target.value)}
@@ -168,7 +170,7 @@ const FontPanel = observer(() => {
                         <div className="px-4">
                             <div className="flex items-center gap-2">
                                 <h3 className="text-sm font-normal text-muted-foreground">
-                                    Added fonts
+                                    {t('brand.font.added')}
                                 </h3>
                                 {fontManager.isScanning && (
                                     <Icons.LoadingSpinner className="h-3 w-3 animate-spin text-muted-foreground" />
@@ -184,14 +186,14 @@ const FontPanel = observer(() => {
                                         <div className="flex items-center gap-2">
                                             <Icons.LoadingSpinner className="h-4 w-4 animate-spin text-muted-foreground" />
                                             <span className="text-sm text-muted-foreground">
-                                                Scanning fonts...
+                                                {t('brand.font.scanning')}
                                             </span>
                                         </div>
                                     </div>
                                 ) : !fontManager.fonts.length ? (
                                     <div className="flex justify-center items-center border-dashed border-default border-2 rounded-lg h-20 my-2">
                                         <span className="text-sm text-muted-foreground">
-                                            No fonts added
+                                            {t('brand.font.noneAdded')}
                                         </span>
                                     </div>
                                 ) : (
@@ -235,7 +237,7 @@ const FontPanel = observer(() => {
                     {/* Site Fonts Header */}
                     <div className="px-4">
                         <h3 className="text-sm text-muted-foreground font-normal">
-                            {searchQuery ? 'Search results' : 'Browse new fonts'}
+                            {searchQuery ? t('brand.font.searchResults') : t('brand.font.browse')}
                         </h3>
                     </div>
 
@@ -265,7 +267,7 @@ const FontPanel = observer(() => {
                             ) : (
                                 <div className="flex justify-center items-center h-20 my-2">
                                     <span className="text-sm text-muted-foreground">
-                                        No results were found
+                                        {t('brand.font.noResults')}
                                     </span>
                                 </div>
                             )}
@@ -281,10 +283,10 @@ const FontPanel = observer(() => {
                                 {isLoading ? (
                                     <div className="flex items-center gap-2">
                                         <Icons.LoadingSpinner className="h-4 w-4 animate-spin" />
-                                        <span>Loading...</span>
+                                        <span>{t('brand.font.loading')}</span>
                                     </div>
                                 ) : (
-                                    'Load more fonts'
+                                    t('brand.font.loadMore')
                                 )}
                             </Button>
                         )}
@@ -299,7 +301,7 @@ const FontPanel = observer(() => {
                     className="w-full h-11 text-sm text-muted-foreground hover:text-foreground bg-background-secondary hover:bg-background-secondary/70 rounded-lg border border-white/5"
                     onClick={handleUploadFont}
                 >
-                    Upload a custom font
+                    {t('brand.font.uploadCustom')}
                 </Button>
             </div>
 

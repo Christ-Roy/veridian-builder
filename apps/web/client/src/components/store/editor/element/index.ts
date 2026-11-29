@@ -1,5 +1,6 @@
 import type { CoreElementType, DomElement, DynamicType } from '@onlook/models';
 import type { RemoveElementAction } from '@onlook/models/actions';
+import { tToast } from '@/utils/intl-toast';
 import { toast } from '@onlook/ui/sonner';
 import { makeAutoObservable } from 'mobx';
 import type { EditorEngine } from '../engine';
@@ -96,7 +97,7 @@ export class ElementsManager {
 
     emitError(error: string) {
         console.error(error);
-        toast.error('Cannot delete element', { description: error });
+        toast.error(tToast('cannotDeleteElement', 'Cannot delete element'), { description: error });
     }
 
     async delete() {

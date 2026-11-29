@@ -1,9 +1,11 @@
 'use client';
 
 import { api } from '@/trpc/react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 export const useRepositoryValidation = () => {
+    const t = useTranslations('pages.importFlow');
     const [isValidating, setIsValidating] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -18,7 +20,7 @@ export const useRepositoryValidation = () => {
             return result;
         } catch (error) {
             const errorMessage =
-                error instanceof Error ? error.message : 'Failed to validate repository';
+                error instanceof Error ? error.message : t('validateFailed');
             setError(errorMessage);
             console.error('Error validating repository:', error);
             return null;

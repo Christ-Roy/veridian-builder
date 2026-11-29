@@ -1,6 +1,7 @@
 import { cn } from '@onlook/ui/utils';
 import { Icons } from '@onlook/ui/icons';
 import { EditorView } from '@codemirror/view';
+import { useTranslations } from 'next-intl';
 
 interface FloatingAddToChatButtonProps {
     editor: EditorView;
@@ -13,6 +14,7 @@ export const FloatingAddToChatButton = ({
     selection,
     onAddToChat,
 }: FloatingAddToChatButtonProps) => {
+    const t = useTranslations('leftPanel');
     // Get the bounding rectangle of the selection
     const getSelectionRect = () => {
         try {
@@ -68,7 +70,7 @@ export const FloatingAddToChatButton = ({
                     className="rounded-md hover:text-foreground-primary px-2.5 py-1.5 flex flex-row items-center gap-2 w-full"
                 >
                     <span className="text-mini !font-medium whitespace-nowrap">
-                        Add to Chat
+                        {t('code.menu.addToChat')}
                     </span>
                     <span className="text-mini opacity-60 ml-1">
                         ⌘L

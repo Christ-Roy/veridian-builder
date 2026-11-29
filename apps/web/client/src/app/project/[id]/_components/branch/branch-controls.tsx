@@ -4,6 +4,7 @@ import {
     DropdownMenuItem
 } from "@onlook/ui/dropdown-menu";
 import { Icons } from "@onlook/ui/icons";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 interface BranchControlsProps {
@@ -21,6 +22,7 @@ export function BranchControls({
     onCreateBlankSandbox,
     onManageBranches
 }: BranchControlsProps) {
+    const t = useTranslations('pages.branch');
     const editorEngine = useEditorEngine();
     const [isForking, setIsForking] = useState(false);
     const [isCreatingBlank, setIsCreatingBlank] = useState(false);
@@ -77,14 +79,14 @@ export function BranchControls({
                 ) : (
                     <Icons.Branch className="h-4 w-4" />
                 )}
-                <span>{isForking ? "Forking..." : "Fork into a new Branch"}</span>
+                <span>{isForking ? t('forking') : t('fork')}</span>
             </DropdownMenuItem>
             <DropdownMenuItem
                 className="flex items-center gap-2 p-2"
                 onSelect={handleManageBranches}
             >
                 <Icons.Gear className="h-4 w-4" />
-                <span>Manage Branch</span>
+                <span>{t('manage')}</span>
             </DropdownMenuItem>
         </div>
     );

@@ -20,8 +20,10 @@ import { useBackgroundImage } from '../hooks/use-background-image-update';
 import { useDropdownControl } from '../hooks/use-dropdown-manager';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export const InputImage = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [isUploading, setIsUploading] = useState(false);
@@ -37,8 +39,15 @@ export const InputImage = observer(() => {
         removeBackground,
     } = useBackgroundImage(editorEngine);
 
-    const currentFillOptionLabel =
-        IMAGE_FIT_OPTIONS.find((opt) => opt.value === fillOption)?.label ?? 'Fill';
+    const fitLabels: Record<string, string> = {
+        fill: t('editorBar.image.fit.fill'),
+        fit: t('editorBar.image.fit.fit'),
+        stretch: t('editorBar.image.fit.stretch'),
+        center: t('editorBar.image.fit.center'),
+        tile: t('editorBar.image.fit.tile'),
+        auto: t('editorBar.image.fit.auto'),
+    };
+    const currentFillOptionLabel = fitLabels[fillOption] ?? t('editorBar.image.fit.fill');
 
     const { isOpen, onOpenChange } = useDropdownControl({
         id: 'input-image-dropdown',
@@ -56,7 +65,7 @@ export const InputImage = observer(() => {
     const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file?.type.startsWith('image/')) {
-            setUploadError('Please select a valid image file');
+            setUploadError(t('editorBar.image.invalidFile'));
             return;
         }
 
@@ -83,12 +92,12 @@ export const InputImage = observer(() => {
             reader.readAsDataURL(file);
         } catch (error) {
             console.error('Failed to upload image:', error);
-            setUploadError(error instanceof Error ? error.message : 'Failed to upload image');
+            setUploadError(error instanceof Error ? error.message : t('editorBar.image.uploadFailed'));
             setIsUploading(false);
         }
 
         e.target.value = '';
-    }, []);
+    }, [t]);
 
     const handleFillOptionChangeInternal = (option: ImageFit) => {
         handleFillOptionChange(option);
@@ -133,7 +142,7 @@ export const InputImage = observer(() => {
         <div className="flex flex-col gap-2">
             <DropdownMenu open={isOpen} onOpenChange={handleOpenChange} modal={false}>
                 <HoverOnlyTooltip
-                    content="Image Fill"
+                    content={t('editorBar.image.fill')}
                     side="bottom"
                     className="mt-1"
                     hideArrow
@@ -171,7 +180,7 @@ export const InputImage = observer(() => {
                     <div className="flex flex-col">
                         {/* Header */}
                         <div className="flex items-center justify-between p-3">
-                            <h3 className="text-sm font-medium text-foreground">Image Fill</h3>
+                            <h3 className="text-sm font-medium text-foreground">{t('editorBar.image.fill')}</h3>
                             <Button
                                 variant="ghost"
                                 size="icon"
@@ -209,7 +218,7 @@ export const InputImage = observer(() => {
                                                 className="text-sm"
                                                 disabled={isUploading}
                                             >
-                                                {option.label}
+                                                {fitLabels[option.value] ?? option.label}
                                             </DropdownMenuItem>
                                         ))}
                                     </DropdownMenuContent>
@@ -222,7 +231,7 @@ export const InputImage = observer(() => {
                                     <>
                                         <img
                                             src={previewImage.content}
-                                            alt="Preview"
+                                            alt={t('editorBar.image.preview')}
                                             className="w-full h-full object-cover"
                                         />
                                         {isUploading && (
@@ -249,7 +258,7 @@ export const InputImage = observer(() => {
                             >
                                 <div className="flex items-center gap-2">
                                     <Icons.Library className="w-4 h-4" />
-                                    Select from library
+                                    {t('editorBar.image.selectFromLibrary')}
                                 </div>
                             </Button>
                             <Button
@@ -264,7 +273,7 @@ export const InputImage = observer(() => {
                                     ) : (
                                         <Icons.Upload className="w-4 h-4" />
                                     )}
-                                    {isUploading ? 'Uploading...' : 'Upload from computer'}
+                                    {isUploading ? t('editorBar.image.uploading') : t('editorBar.image.uploadFromComputer')}
                                 </div>
                             </Button>
 
@@ -281,7 +290,7 @@ export const InputImage = observer(() => {
                                 >
                                     <div className="flex items-center gap-2">
                                         <Icons.CrossL className="w-4 h-4" />
-                                        Remove background
+                                        {t('editorBar.image.removeBackground')}
                                     </div>
                                 </Button>
                             )}

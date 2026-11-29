@@ -35,7 +35,7 @@ export const WindowsTab = observer(() => {
     return (
         <div className={`${WIDTH} flex flex-col`}>
             <div className="flex flex-row justify-between items-center px-3 py-2">
-                <p className="text-sm text-foreground-primary">Window Settings</p>
+                <p className="text-sm text-foreground-primary">{t('leftPanel.windows.settings')}</p>
                 <Button onClick={closeWindowsTab} variant="ghost" size="icon" className="hover:bg-background-tertiary/20 hover:text-white hover:border hover:border-border focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none focus-visible:outline-none active:border-0 w-fit h-fit">
                     <Icons.CrossL className="h-4 w-4 min-h-4 min-w-4" />
                 </Button>

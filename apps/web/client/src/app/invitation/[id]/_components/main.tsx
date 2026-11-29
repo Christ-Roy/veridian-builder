@@ -8,10 +8,12 @@ import { getReturnUrlQueryParam } from '@/utils/url';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { Skeleton } from '@onlook/ui/skeleton';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 export function Main({ invitationId }: { invitationId: string }) {
+    const t = useTranslations('pages.invitation');
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -61,7 +63,7 @@ export function Main({ invitationId }: { invitationId: string }) {
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4">
                     <div className="flex items-center gap-4">
                         <Icons.ExclamationTriangle className="h-6 w-6" />
-                        <div className="text-2xl">Error accepting invitation</div>
+                        <div className="text-2xl">{t('acceptError')}</div>
                     </div>
                     <div className="text-md">
                         {error.message}
@@ -75,13 +77,13 @@ export function Main({ invitationId }: { invitationId: string }) {
                             }}
                         >
                             <Icons.ArrowLeft className="h-4 w-4" />
-                            Back to home
+                            {t('backHome')}
                         </Button>
                         <Button
                             type="button"
                             onClick={handleReAuthenticate}
                         >
-                            Log in with different account
+                            {t('loginOtherAccount')}
                         </Button>
                     </div>
                 </div>
@@ -95,10 +97,10 @@ export function Main({ invitationId }: { invitationId: string }) {
                 <div className="w-full h-full flex flex-col items-center justify-center gap-4">
                     <div className="flex items-center gap-4">
                         <Icons.ExclamationTriangle className="h-6 w-6" />
-                        <div className="text-xl">Invitation not found</div>
+                        <div className="text-xl">{t('notFoundTitle')}</div>
                     </div>
                     <div className="text-md">
-                        The invitation you are looking for does not exist or has expired.
+                        {t('notFoundMessage')}
                     </div>
                     <div className="flex justify-center">
                         <Link
@@ -106,7 +108,7 @@ export function Main({ invitationId }: { invitationId: string }) {
                             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                         >
                             <Icons.ArrowLeft className="h-4 w-4" />
-                            Back to home
+                            {t('backHome')}
                         </Link>
                     </div>
                 </div>
@@ -119,9 +121,9 @@ export function Main({ invitationId }: { invitationId: string }) {
     return (
         <div className="flex flex-row w-full">
             <div className="w-full h-full flex flex-col items-center justify-center gap-4">
-                <div className="text-xl">Join {inviter} on Onlook</div>
+                <div className="text-xl">{t('joinTitle', { inviter })}</div>
                 <div className="text-md text-foreground-tertiary">
-                    {inviter} has invited you to join their project
+                    {t('joinDescription', { inviter })}
                 </div>
                 <div className="flex justify-center">
                     <Button
@@ -134,7 +136,7 @@ export function Main({ invitationId }: { invitationId: string }) {
                         }}
                         disabled={!token || isAcceptingInvitation}
                     >
-                        Accept Invitation
+                        {t('accept')}
                     </Button>
                 </div>
             </div>

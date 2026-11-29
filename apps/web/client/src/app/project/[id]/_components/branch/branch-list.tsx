@@ -6,6 +6,7 @@ import {
 import { Icons } from "@onlook/ui/icons";
 import { ScrollArea } from "@onlook/ui/scroll-area";
 import { timeAgo } from "@onlook/utility";
+import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 
 interface BranchListProps {
@@ -21,6 +22,7 @@ export function BranchList({
     onBranchSwitch,
     showSearch = true
 }: BranchListProps) {
+    const t = useTranslations('pages.branch');
     const [searchQuery, setSearchQuery] = useState("");
 
     const filteredBranches = useMemo(() => {
@@ -35,7 +37,7 @@ export function BranchList({
     return (
         <>
             <div className="p-1.5 border-b select-none text-small">
-                <DropdownMenuLabel>Branches</DropdownMenuLabel>
+                <DropdownMenuLabel>{t('title')}</DropdownMenuLabel>
             </div>
             <ScrollArea className="max-h-[300px]">
                 <div className="p-1">
@@ -61,13 +63,13 @@ export function BranchList({
 
                     {filteredBranches.length === 0 && searchQuery && showSearch && (
                         <div className="text-sm text-muted-foreground text-center py-4">
-                            No branches found
+                            {t('none')}
                         </div>
                     )}
 
                     {filteredBranches.length === 0 && !showSearch && branches.length === 0 && (
                         <div className="text-sm text-muted-foreground text-center py-4">
-                            No branches found
+                            {t('none')}
                         </div>
                     )}
                 </div>

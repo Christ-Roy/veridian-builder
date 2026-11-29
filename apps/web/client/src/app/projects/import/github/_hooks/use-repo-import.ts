@@ -3,11 +3,13 @@
 import { api as clientApi } from '@/trpc/client';
 import { api } from '@/trpc/react';
 import { Routes } from '@/utils/constants';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { GitHubRepository } from '@onlook/github';
 
 export const useRepositoryImport = () => {
+    const t = useTranslations('pages.importFlow');
     const router = useRouter();
     const [isImporting, setIsImporting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -16,12 +18,12 @@ export const useRepositoryImport = () => {
 
     const importRepository = async (selectedRepo: GitHubRepository) => {
         if (!user?.id) {
-            setError('No user found');
+            setError(t('noUser'));
             return;
         }
 
         if (!selectedRepo) {
-            setError('No repository selected');
+            setError(t('noRepoSelected'));
             return;
         }
 
@@ -45,13 +47,13 @@ export const useRepositoryImport = () => {
             });
 
             if (!project) {
-                throw new Error('Failed to create project');
+                throw new Error(t('createFailed'));
             }
 
             router.push(`${Routes.PROJECT}/${project.id}`);
         } catch (error) {
             const errorMessage =
-                error instanceof Error ? error.message : 'Failed to import repository';
+                error instanceof Error ? error.message : t('importFailed');
             setError(errorMessage);
             console.error('Error importing repository:', error);
         } finally {

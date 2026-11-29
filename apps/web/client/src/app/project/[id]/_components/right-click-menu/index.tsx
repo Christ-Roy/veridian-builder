@@ -13,6 +13,7 @@ import { Icons } from '@onlook/ui/icons';
 import { Kbd } from '@onlook/ui/kbd';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 
 interface RightClickMenuProps {
     children: React.ReactNode;
@@ -29,12 +30,13 @@ interface MenuItem {
 }
 
 export const RightClickMenu = observer(({ children }: RightClickMenuProps) => {
+    const t = useTranslations('pages.contextMenu');
     const editorEngine = useEditorEngine();
     const ide = IDE.fromType(DEFAULT_IDE);
 
     const TOOL_ITEMS: MenuItem[] = [
         {
-            label: 'Add to AI Chat',
+            label: t('addToChat'),
             action: () => {
                 editorEngine.chat.focusChatInput();
             },
@@ -43,7 +45,7 @@ export const RightClickMenu = observer(({ children }: RightClickMenuProps) => {
             disabled: !editorEngine.elements.selected.length,
         },
         {
-            label: 'New AI Chat',
+            label: t('newChat'),
             action: () => {
                 editorEngine.chat.conversation.startNewConversation();
                 editorEngine.chat.focusChatInput();
@@ -55,14 +57,14 @@ export const RightClickMenu = observer(({ children }: RightClickMenuProps) => {
 
     const GROUP_ITEMS: MenuItem[] = [
         {
-            label: 'Group',
+            label: t('group'),
             icon: <Icons.Box className="mr-2 h-4 w-4" />,
             action: () => editorEngine.group.groupSelectedElements(),
             disabled: !editorEngine.group.canGroupElements(),
             hotkey: Hotkey.GROUP,
         },
         {
-            label: 'Ungroup',
+            label: t('ungroup'),
             action: () => editorEngine.group.ungroupSelectedElement(),
             disabled: !editorEngine.group.canUngroupElement(),
             icon: <Icons.Group className="mr-2 h-4 w-4" />,
@@ -72,37 +74,37 @@ export const RightClickMenu = observer(({ children }: RightClickMenuProps) => {
 
     const EDITING_ITEMS: MenuItem[] = [
         {
-            label: 'Edit text',
+            label: t('editText'),
             action: () => editorEngine.text.editSelectedElement(),
             icon: <Icons.Pencil className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.ENTER,
         },
         {
-            label: 'Copy',
+            label: t('copy'),
             action: () => editorEngine.copy.copy(),
             icon: <Icons.Clipboard className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.COPY,
         },
         {
-            label: 'Paste',
+            label: t('paste'),
             action: () => editorEngine.copy.paste(),
             icon: <Icons.ClipboardCopy className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.PASTE,
         },
         {
-            label: 'Cut',
+            label: t('cut'),
             action: () => editorEngine.copy.cut(),
             icon: <Icons.Scissors className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.CUT,
         },
         {
-            label: 'Duplicate',
+            label: t('duplicate'),
             action: () => editorEngine.copy.duplicate(),
             icon: <Icons.Copy className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.DUPLICATE,
         },
         {
-            label: 'Delete',
+            label: t('delete'),
             action: () => editorEngine.elements.delete(),
             icon: <Icons.Trash className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.DELETE,
@@ -112,14 +114,14 @@ export const RightClickMenu = observer(({ children }: RightClickMenuProps) => {
 
     const WINDOW_ITEMS: MenuItem[] = [
         {
-            label: 'Duplicate',
+            label: t('duplicate'),
             action: () => editorEngine.frames.duplicateSelected(),
             icon: <Icons.Copy className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.DUPLICATE,
             disabled: !editorEngine.frames.canDuplicate(),
         },
         {
-            label: 'Delete',
+            label: t('delete'),
             action: () => editorEngine.frames.deleteSelected(),
             icon: <Icons.Trash className="mr-2 h-4 w-4" />,
             hotkey: Hotkey.DELETE,
@@ -139,12 +141,14 @@ export const RightClickMenu = observer(({ children }: RightClickMenuProps) => {
 
         const updatedToolItems = [
             instance !== null && {
-                label: 'View instance code',
+                label: t('viewInstanceCode'),
                 action: () => instance && editorEngine.ide.openCodeBlock(instance),
                 icon: <Icons.ComponentInstance className="mr-2 h-4 w-4" />,
             },
             {
-                label: `View ${instance ? 'component' : 'element'} in ${ide.displayName}`,
+                label: instance
+                    ? t('viewComponentIn', { ide: ide.displayName })
+                    : t('viewElementIn', { ide: ide.displayName }),
                 disabled: !root,
                 action: () => root && editorEngine.ide.openCodeBlock(root),
                 icon: instance ? (

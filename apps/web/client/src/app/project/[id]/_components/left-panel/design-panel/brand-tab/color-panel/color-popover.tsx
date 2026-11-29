@@ -4,6 +4,7 @@ import { DEFAULT_COLOR_NAME } from '@onlook/constants';
 import type { TailwindColor } from '@onlook/models';
 import { Popover, PopoverContent, PopoverTrigger } from '@onlook/ui/popover';
 import { toNormalCase, type Color } from '@onlook/utility';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ColorPickerContent } from '../../../../editor-bar/inputs/color-picker';
 import { ColorNameInput } from './color-name-input';
@@ -25,6 +26,7 @@ export const ColorPopover = ({
     isDefaultPalette?: boolean;
     existedName?: string[];
 }) => {
+    const t = useTranslations('leftPanel');
     const [editedColor, setEditedColor] = useState<Color>(color);
     const [editedName, setEditedName] = useState<string>(brandColor);
 
@@ -57,7 +59,7 @@ export const ColorPopover = ({
             <PopoverContent className="p-0 w-56" side="right" align="start">
                 <div className="flex flex-col gap-0 p-0">
                     <div className="flex flex-col gap-1 p-2 pb-1">
-                        <label className="text-xs text-muted-foreground">Color Name</label>
+                        <label className="text-xs text-muted-foreground">{t('brand.color.name')}</label>
                         <ColorNameInput
                             initialName={editedName}
                             onSubmit={handleNameChange}

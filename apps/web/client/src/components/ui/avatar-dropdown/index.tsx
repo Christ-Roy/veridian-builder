@@ -17,11 +17,13 @@ import {
 import { Icons } from '@onlook/ui/icons';
 import { getInitials } from '@onlook/utility';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { UsageSection } from './plans';
 import { SettingsTabValue } from '../settings-modal/helpers';
 
 export const CurrentUserAvatar = ({ className }: { className?: string }) => {
+    const t = useTranslations('ui.avatar');
     const stateManager = useStateManager();
     const supabase = createClient();
     const router = useRouter();
@@ -54,17 +56,17 @@ export const CurrentUserAvatar = ({ className }: { className?: string }) => {
 
     const BUTTONS = [
         {
-            label: 'Subscription',
+            label: t('subscription'),
             icon: Icons.CreditCard,
             onClick: handleOpenSubscription,
         },
         {
-            label: 'Settings',
+            label: t('settings'),
             icon: Icons.Gear,
             onClick: handleOpenSettings,
         },
         {
-            label: 'Send Feedback',
+            label: t('feedback'),
             icon: Icons.MessageSquare,
             onClick: () => {
                 void openFeedbackWidget();
@@ -72,7 +74,7 @@ export const CurrentUserAvatar = ({ className }: { className?: string }) => {
             },
         },
         {
-            label: 'Sign Out',
+            label: t('signOut'),
             icon: Icons.Exit,
             onClick: handleSignOut,
         },

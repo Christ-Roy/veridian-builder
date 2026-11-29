@@ -9,6 +9,7 @@ import { CardDescription, CardTitle } from '@onlook/ui/card';
 import { Icons } from '@onlook/ui/icons';
 import { isBinaryFile } from '@onlook/utility';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useCallback, useRef, useState } from 'react';
 import { StepContent, StepFooter, StepHeader } from '../../steps';
 import { useProjectCreation } from '../_context';
@@ -21,6 +22,7 @@ declare module 'react' {
 }
 
 export const NewSelectFolder = () => {
+    const t = useTranslations('pages.importFlow');
     const {
         projectData,
         setProjectData,
@@ -143,13 +145,13 @@ export const NewSelectFolder = () => {
             const processedFiles = await filterAndProcessFiles(files);
 
             if (processedFiles.length === 0) {
-                throw new Error('No valid files found in the selected folder');
+                throw new Error(t('noValidFiles'));
             }
 
             const projectName = extractProjectName(processedFiles);
 
             if (!projectName) {
-                setError('No project name found in the selected folder');
+                setError(t('noProjectName'));
                 return;
             }
 
@@ -164,7 +166,7 @@ export const NewSelectFolder = () => {
             });
         } catch (error) {
             console.error('Error processing project:', error);
-            setError(error instanceof Error ? error.message : 'Failed to process project');
+            setError(error instanceof Error ? error.message : t('processFailed'));
         } finally {
             setIsUploading(false);
         }
@@ -276,9 +278,9 @@ export const NewSelectFolder = () => {
         if (files.length > 0) {
             await processProjectFiles(files);
         } else {
-            setError('No files found in the dropped folder');
+            setError(t('noFilesDropped'));
         }
-    }, []);
+    }, [t]);
 
     const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
         e.preventDefault();
@@ -303,20 +305,20 @@ export const NewSelectFolder = () => {
     const renderHeader = () => {
         const headerConfig = {
             initial: {
-                title: 'Select your project folder',
-                description: "This is where we'll reference your App",
+                title: t('selectFolderTitle'),
+                description: t('selectFolderDescription'),
             },
             validating: {
-                title: 'Verifying compatibility with Onlook',
-                description: "We're checking to make sure this project can work with Onlook",
+                title: t('verifyingTitle'),
+                description: t('verifyingDescription'),
             },
             valid: {
-                title: 'Project verified',
-                description: 'Your project is ready to import to Onlook',
+                title: t('validTitle'),
+                description: t('validDescription'),
             },
             invalid: {
-                title: "This project won't work with Onlook",
-                description: 'Onlook only works with NextJS + React + Tailwind projects',
+                title: t('invalidTitle'),
+                description: t('invalidDescription'),
             },
         };
 
@@ -370,7 +372,7 @@ export const NewSelectFolder = () => {
                                 <div className="flex items-center justify-center gap-2">
                                     <Icons.LoadingSpinner className="w-4 h-4 text-gray-200 animate-spin" />
                                     <p className="text-sm font-medium text-gray-200">
-                                        Uploading...
+                                        {t('uploading')}
                                     </p>
                                 </div>
                             </div>
@@ -378,7 +380,7 @@ export const NewSelectFolder = () => {
                             <div className="flex gap-3">
                                 <Icons.DirectoryOpen className="w-5 h-5 text-gray-200" />
                                 <p className="text-sm font-medium text-gray-200">
-                                    Click to select your folder
+                                    {t('clickToSelect')}
                                 </p>
                             </div>
                         )}
@@ -448,7 +450,7 @@ export const NewSelectFolder = () => {
                     </div>
                     {config.showError && (
                         <p className={`${config.textColor} text-sm`}>
-                            This is not a NextJS Project
+                            {t('notNextJs')}
                         </p>
                     )}
                 </div>
@@ -472,7 +474,7 @@ export const NewSelectFolder = () => {
             <StepContent>{renderProjectInfo()}</StepContent>
             <StepFooter>
                 <Button type="button" onClick={prevStep} variant="outline" className="px-3 py-2">
-                    Cancel
+                    {t('cancel')}
                 </Button>
                 {projectData.folderPath ? (
                     <Button
@@ -481,7 +483,7 @@ export const NewSelectFolder = () => {
                         className="px-3 py-2"
                         disabled={isUploading}
                     >
-                        {validation?.isValid ? 'Finish setup' : 'Select a different folder'}
+                        {validation?.isValid ? t('finishSetup') : t('selectOtherFolder')}
                     </Button>
                 ) : (
                     <Button
@@ -490,7 +492,7 @@ export const NewSelectFolder = () => {
                         onClick={nextStep}
                         className="px-3 py-2"
                     >
-                        Continue
+                        {t('continue')}
                     </Button>
                 )}
             </StepFooter>

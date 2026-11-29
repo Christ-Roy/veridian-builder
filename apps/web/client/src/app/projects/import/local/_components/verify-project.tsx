@@ -5,11 +5,13 @@ import { Button } from '@onlook/ui/button';
 import { CardDescription, CardTitle } from '@onlook/ui/card';
 import { Icons } from '@onlook/ui/icons';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { StepContent, StepFooter, StepHeader } from '../../steps';
 import { useProjectCreation } from '../_context';
 
 export const VerifyProject = () => {
+    const t = useTranslations('pages.importFlow');
     const { projectData, prevStep, nextStep, isFinalizing, validateNextJsProject } = useProjectCreation();
     const [validation, setValidation] = useState<NextJsProjectValidation | null>(null);
 
@@ -65,7 +67,7 @@ export const VerifyProject = () => {
                     </div>
                     <Icons.ExclamationTriangle className="w-5 h-5 text-amber-200" />
                 </div>
-                <p className="text-amber-100 text-sm">This is not a NextJS Project</p>
+                <p className="text-amber-100 text-sm">{t('notNextJs')}</p>
             </div>
         </motion.div>
     );
@@ -74,9 +76,9 @@ export const VerifyProject = () => {
         if (!validation) {
             return (
                 <>
-                    <CardTitle>{'Verifying compatibility with Onlook'}</CardTitle>
+                    <CardTitle>{t('verifyingTitle')}</CardTitle>
                     <CardDescription>
-                        {"We're checking to make sure this project can work with Onlook"}
+                        {t('verifyingDescription')}
                     </CardDescription>
                 </>
             );
@@ -84,16 +86,16 @@ export const VerifyProject = () => {
         if (validation?.isValid) {
             return (
                 <>
-                    <CardTitle>{'Project verified'}</CardTitle>
-                    <CardDescription>{'Your project is ready to import to Onlook'}</CardDescription>
+                    <CardTitle>{t('validTitle')}</CardTitle>
+                    <CardDescription>{t('validDescription')}</CardDescription>
                 </>
             );
         } else {
             return (
                 <>
-                    <CardTitle>{"This project won't work with Onlook"}</CardTitle>
+                    <CardTitle>{t('invalidTitle')}</CardTitle>
                     <CardDescription>
-                        {'Onlook only works with NextJS + React + Tailwind projects'}
+                        {t('invalidDescription')}
                     </CardDescription>
                 </>
             );
@@ -116,10 +118,10 @@ export const VerifyProject = () => {
             </StepContent>
             <StepFooter>
                 <Button onClick={prevStep} disabled={isFinalizing} variant="outline">
-                    Cancel
+                    {t('cancel')}
                 </Button>
                 <Button className="px-3 py-2" onClick={validation?.isValid ? nextStep : prevStep} disabled={isFinalizing}>
-                    {validation?.isValid ? 'Finish setup' : 'Select a different folder'}
+                    {validation?.isValid ? t('finishSetup') : t('selectOtherFolder')}
                 </Button>
             </StepFooter>
         </>

@@ -1,11 +1,13 @@
 import { api } from '@/trpc/server';
+import { getTranslations } from 'next-intl/server';
 import { Main } from './_components/main';
 import { ProjectProviders } from './providers';
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+    const t = await getTranslations('ui.project');
     const projectId = (await params).id;
     if (!projectId) {
-        return <div>Invalid project ID</div>;
+        return <div>{t('invalidId')}</div>;
     }
 
     try {
@@ -16,7 +18,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]);
 
         if (!project) {
-            return <div>Project not found</div>;
+            return <div>{t('notFound')}</div>;
         }
 
         return (
@@ -28,7 +30,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         console.error('Failed to load project data:', error);
         return (
             <div className="h-screen w-screen flex items-center justify-center">
-                <div>Failed to load project: {error instanceof Error ? error.message : 'Unknown error'}</div>
+                <div>{t('loadFailed', { error: error instanceof Error ? error.message : t('unknownError') })}</div>
             </div>
         );
     }

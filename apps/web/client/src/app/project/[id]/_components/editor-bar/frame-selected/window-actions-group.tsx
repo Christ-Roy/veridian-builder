@@ -4,8 +4,10 @@ import { Icons } from '@onlook/ui/icons';
 import { useState } from 'react';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export function WindowActionsGroup({ frameData }: { frameData: FrameData }) {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [isDeleting, setIsDeleting] = useState(false);
     const [isDuplicating, setIsDuplicating] = useState(false);
@@ -38,7 +40,7 @@ export function WindowActionsGroup({ frameData }: { frameData: FrameData }) {
 
     return (
         <>
-            <HoverOnlyTooltip content="Duplicate Frame" side="bottom" sideOffset={10}>
+            <HoverOnlyTooltip content={t('editorBar.frame.duplicate')} side="bottom" sideOffset={10}>
                 <ToolbarButton
                     className="flex items-center w-9"
                     onClick={duplicateWindow}
@@ -52,7 +54,7 @@ export function WindowActionsGroup({ frameData }: { frameData: FrameData }) {
                 </ToolbarButton>
             </HoverOnlyTooltip>
             {editorEngine.frames.canDelete() && (
-                <HoverOnlyTooltip content="Delete Frame" side="bottom" sideOffset={10}>
+                <HoverOnlyTooltip content={t('editorBar.frame.delete')} side="bottom" sideOffset={10}>
                     <ToolbarButton
                         className="flex items-center w-9"
                         disabled={!editorEngine.frames.canDelete() || isDeleting}

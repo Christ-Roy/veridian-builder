@@ -5,8 +5,10 @@ import { useEffect, useState } from 'react';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
 import { type FrameData } from '@/components/store/editor/frames';
+import { useTranslations } from 'next-intl';
 
 export function ThemeGroup({ frameData }: { frameData: FrameData }) {
+    const t = useTranslations('editorChrome');
     const [theme, setTheme] = useState<SystemTheme>(SystemTheme.SYSTEM);
     useEffect(() => {
         const getTheme = async () => {
@@ -26,14 +28,14 @@ export function ThemeGroup({ frameData }: { frameData: FrameData }) {
         setTheme(newTheme);
         const success = await frameData.view?.setTheme(newTheme);
         if (!success) {
-            toast.error('Failed to change theme');
+            toast.error(t('editorBar.theme.changeFailed'));
             setTheme(previousTheme);
         }
     }
 
     return (
         <>
-            <HoverOnlyTooltip content="System Theme" side="bottom" sideOffset={10}>
+            <HoverOnlyTooltip content={t('editorBar.theme.system')} side="bottom" sideOffset={10}>
                     <ToolbarButton
                         className={`w-9 ${theme === SystemTheme.SYSTEM ? 'bg-background-tertiary/50 hover:bg-background-tertiary/50 text-foreground-primary' : 'hover:bg-background-tertiary/50 text-foreground-onlook'}`}
                         onClick={() => changeTheme(SystemTheme.SYSTEM)}
@@ -41,7 +43,7 @@ export function ThemeGroup({ frameData }: { frameData: FrameData }) {
                         <Icons.Laptop className="h-4 w-4" />
                     </ToolbarButton>
             </HoverOnlyTooltip>
-            <HoverOnlyTooltip content="Dark Theme" side="bottom" sideOffset={10}>
+            <HoverOnlyTooltip content={t('editorBar.theme.dark')} side="bottom" sideOffset={10}>
                     <ToolbarButton
                         className={`w-9 ${theme === SystemTheme.DARK ? 'bg-background-tertiary/50 hover:bg-background-tertiary/50 text-foreground-primary' : 'hover:bg-background-tertiary/50 text-foreground-onlook'}`}
                         onClick={() => changeTheme(SystemTheme.DARK)}
@@ -49,7 +51,7 @@ export function ThemeGroup({ frameData }: { frameData: FrameData }) {
                         <Icons.Moon className="h-4 w-4" />
                     </ToolbarButton>
             </HoverOnlyTooltip>
-            <HoverOnlyTooltip content="Light Theme" side="bottom" sideOffset={10}>
+            <HoverOnlyTooltip content={t('editorBar.theme.light')} side="bottom" sideOffset={10}>
                     <ToolbarButton
                         className={`w-9 ${theme === SystemTheme.LIGHT ? 'bg-background-tertiary/50 hover:bg-background-tertiary/50 text-foreground-primary' : 'hover:bg-background-tertiary/50 text-foreground-onlook'}`}
                         onClick={() => changeTheme(SystemTheme.LIGHT)}

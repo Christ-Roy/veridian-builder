@@ -1,6 +1,7 @@
 import { api } from '@/trpc/client';
 import { CodeFileSystem } from '@onlook/file-system';
 import type { Branch, RouterType } from '@onlook/models';
+import { tToast } from '@/utils/intl-toast';
 import { toast } from '@onlook/ui/sonner';
 import type { ParsedError } from '@onlook/utility';
 import { makeAutoObservable, reaction } from 'mobx';
@@ -183,7 +184,7 @@ export class BranchManager {
             await this.switchToBranch(result.branch.id);
         } catch (error) {
             console.error('Failed to fork branch:', error);
-            toast.error('Failed to fork branch');
+            toast.error(tToast('forkBranchFailed', 'Failed to fork branch'));
             throw error;
         } finally {
             toast.dismiss();
@@ -238,7 +239,7 @@ export class BranchManager {
             await this.switchToBranch(result.branch.id);
         } catch (error) {
             console.error('Failed to create blank sandbox:', error);
-            toast.error('Failed to create blank sandbox');
+            toast.error(tToast('blankSandboxFailed', 'Failed to create blank sandbox'));
             throw error;
         } finally {
             toast.dismiss();

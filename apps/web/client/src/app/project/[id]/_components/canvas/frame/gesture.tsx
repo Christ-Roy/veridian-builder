@@ -9,8 +9,10 @@ import throttle from 'lodash/throttle';
 import { observer } from 'mobx-react-lite';
 import { useCallback, useEffect, useMemo } from 'react';
 import { RightClickMenu } from '../../right-click-menu';
+import { useTranslations } from 'next-intl';
 
 export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, isResizing: boolean }) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
 
     const getFrameData: () => FrameData | null = useCallback(() => {
@@ -81,7 +83,7 @@ export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, is
                         if (el.oid) {
                             editorEngine.ide.openCodeBlock(el.oid);
                         } else {
-                            toast.error('Cannot find element in code panel');
+                            toast.error(t('canvas.elementNotInCode'));
                             return;
                         }
                         break;
@@ -195,8 +197,8 @@ export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, is
             editorEngine.state.insertMode = null;
         } catch (error) {
             console.error('drop operation failed:', error);
-            toast.error('Failed to drop element', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('canvas.dropFailed'), {
+                description: error instanceof Error ? error.message : t('canvas.unknownError'),
             });
         }
     };

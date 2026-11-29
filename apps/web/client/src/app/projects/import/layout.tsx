@@ -4,8 +4,8 @@ import { type Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 export const metadata: Metadata = {
-    title: 'Onlook',
-    description: 'Onlook – Create Project',
+    title: 'Veridian Builder',
+    description: 'Veridian Builder – Create Project',
 };
 
 export default async function Layout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -10,8 +10,10 @@ import { observer } from 'mobx-react-lite';
 import { useState } from 'react';
 import stripAnsi from 'strip-ansi';
 import { UrlSection } from './url';
+import { useTranslations } from 'next-intl';
 
 export const PreviewDomainSection = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [isLoading, setIsLoading] = useState(false);
     const { data: project } = api.project.get.useQuery({ projectId: editorEngine.projectId });
@@ -23,7 +25,7 @@ export const PreviewDomainSection = observer(() => {
         const previewDomain = await createPreviewDomain({ projectId: editorEngine.projectId });
         if (!previewDomain) {
             console.error('Failed to create preview domain');
-            toast.error('Failed to create preview domain');
+            toast.error(t('publish.createDomainFailed'));
             return;
         }
         await refetchPreviewDomain();
@@ -33,7 +35,7 @@ export const PreviewDomainSection = observer(() => {
     const publish = async (): Promise<void> => {
         if (!project) {
             console.error('No project found');
-            toast.error('No project found');
+            toast.error(t('publish.noProject'));
             return;
         }
         setIsLoading(true);
@@ -59,35 +61,35 @@ export const PreviewDomainSection = observer(() => {
 
     const renderDomain = () => {
         if (!previewDomain) {
-            return 'Something went wrong';
+            return t('publish.somethingWrong');
         }
 
         return (
             <>
                 <div className="flex items-center w-full">
                     <h3 className="">
-                        Base Domain
+                        {t('publish.baseDomainTitle')}
                     </h3>
                     {deployment && deployment?.status === DeploymentStatus.COMPLETED && (
                         <div className="ml-auto flex items-center gap-2">
-                            <p className="text-green-300">Live</p>
+                            <p className="text-green-300">{t('publish.live')}</p>
                             <p>•</p>
-                            <p>Updated {timeAgo(deployment.updatedAt)} ago</p>
+                            <p>{t('publish.updatedAgo', { time: timeAgo(deployment.updatedAt) })}</p>
                         </div>
                     )}
                     {deployment?.status === DeploymentStatus.FAILED && (
                         <div className="ml-auto flex items-center gap-2">
-                            <p className="text-red-500">Error</p>
+                            <p className="text-red-500">{t('publish.error')}</p>
                         </div>
                     )}
                     {deployment?.status === DeploymentStatus.CANCELLED && (
                         <div className="ml-auto flex items-center gap-2">
-                            <p className="text-foreground-secondary">Cancelled</p>
+                            <p className="text-foreground-secondary">{t('publish.cancelled')}</p>
                         </div>
                     )}
                     {isDeploying && (
                         <div className="ml-auto flex items-center gap-2">
-                            <p className="">Updating • In progress</p>
+                            <p className="">{t('publish.updatingInProgress')}</p>
                         </div>
                     )}
                 </div>
@@ -100,11 +102,11 @@ export const PreviewDomainSection = observer(() => {
         return (
             <>
                 <div className="flex items-center w-full">
-                    <h3 className="">Publish</h3>
+                    <h3 className="">{t('publish.publish')}</h3>
                 </div>
 
                 <Button disabled={isCreatingDomain} onClick={createBaseDomain} className="w-full rounded-md p-3">
-                    {isCreatingDomain ? 'Creating domain...' : 'Publish my site'}
+                    {isCreatingDomain ? t('publish.creatingDomain') : t('publish.publishMySite')}
                 </Button>
             </>
         );
@@ -112,7 +114,7 @@ export const PreviewDomainSection = observer(() => {
 
     const renderActionSection = () => {
         if (!previewDomain?.url) {
-            return 'Something went wrong';
+            return t('publish.somethingWrong');
         }
 
         return (
@@ -126,7 +128,7 @@ export const PreviewDomainSection = observer(() => {
                             className="w-full rounded-md p-3"
                             onClick={retry}
                         >
-                            Try Updating Again
+                            {t('publish.tryAgain')}
                         </Button>
                     </div>
                 ) : (
@@ -137,7 +139,7 @@ export const PreviewDomainSection = observer(() => {
                         disabled={isDeploying || isLoading}
                     >
                         {isLoading && <Icons.LoadingSpinner className="w-4 h-4 mr-2 animate-spin" />}
-                        Update
+                        {t('publish.update')}
                     </Button>
                 )}
             </div>

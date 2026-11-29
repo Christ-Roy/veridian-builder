@@ -15,8 +15,10 @@ import { HoverOnlyTooltip } from "../hover-tooltip";
 import { InputRange } from "../inputs/input-range";
 import { SpacingInputs } from "../inputs/spacing-inputs";
 import { ToolbarButton } from "../toolbar-button";
+import { useTranslations } from 'next-intl';
 
 export const Radius = observer(() => {
+    const t = useTranslations('editorChrome');
     const [activeTab, setActiveTab] = useState('all');
     const { boxState, handleBoxChange, handleUnitChange, handleIndividualChange } = useBoxControl('radius');
 
@@ -77,7 +79,7 @@ export const Radius = observer(() => {
         const bottomLeft = boxState.borderBottomLeftRadius.num ?? 0;
 
         if (boxState.borderRadius.num === 9999) {
-            return 'Full';
+            return t('editorBar.radius.full');
         }
 
         // If all are zero, return null
@@ -94,7 +96,7 @@ export const Radius = observer(() => {
         }
 
         // If values are different
-        return 'Mixed';
+        return t('editorBar.mixed');
     };
 
     const RadiusIcon = getRadiusIcon();
@@ -102,7 +104,7 @@ export const Radius = observer(() => {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-            <HoverOnlyTooltip content="Radius" side="bottom" className="mt-1" hideArrow disabled={isOpen}>
+            <HoverOnlyTooltip content={t('editorBar.radius.title')} side="bottom" className="mt-1" hideArrow disabled={isOpen}>
                 <DropdownMenuTrigger asChild>
                     <ToolbarButton
                         isOpen={isOpen}
@@ -126,7 +128,7 @@ export const Radius = observer(() => {
                                 : 'text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover'
                         )}
                     >
-                        All sides
+                        {t('editorBar.allSides')}
                     </button>
                     <button
                         onClick={() => setActiveTab('individual')}
@@ -136,7 +138,7 @@ export const Radius = observer(() => {
                                 : 'text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover'
                         )}
                     >
-                        Individual
+                        {t('editorBar.individual')}
                     </button>
                 </div>
                 {activeTab === 'all' ? (

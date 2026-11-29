@@ -109,14 +109,14 @@ export const TopBarPresentation = ({
                             value={searchQuery ?? ''}
                             onChange={(e) => onSearchChange?.(e.currentTarget.value)}
                             onFocus={() => setIsSearchFocused(true)}
-                            placeholder="Search projects"
+                            placeholder={t('pages.projects.searchPlaceholder')}
                             className="pl-9 pr-7 focus-visible:border-transparent focus-visible:ring-0 w-full"
                         />
                         {searchQuery && (
                             <button
                                 onClick={() => onSearchChange?.('')}
                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-tertiary hover:text-foreground"
-                                aria-label="Clear search"
+                                aria-label={t('pages.projects.clearSearch')}
                             >
                                 <Icons.CrossS className="h-4 w-4" />
                             </button>

@@ -9,9 +9,11 @@ import { useTextControl } from '../hooks/use-text-control';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ColorPickerContent } from '../inputs/color-picker';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export const TextColor = observer(
     () => {
+        const t = useTranslations('editorChrome');
         const { handleTextColorChange, textState } = useTextControl();
         const { isOpen, onOpenChange } = useDropdownControl({
             id: 'text-color-dropdown'
@@ -26,7 +28,7 @@ export const TextColor = observer(
         return (
             <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
                 <HoverOnlyTooltip
-                    content="Text Color"
+                    content={t('editorBar.text.color')}
                     side="bottom"
                     className="mt-1"
                     hideArrow

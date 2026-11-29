@@ -21,6 +21,7 @@ import {
 import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactElement } from 'react';
 import type { NodeApi } from 'react-arborist';
 import { FileIcon } from './file-icon';
@@ -37,6 +38,7 @@ interface FileTreeNodeProps {
 export const FileTreeNode = ({
     node, style, onFileSelect, onRenameFile, onDeleteFile, onAddToChat
 }: FileTreeNodeProps) => {
+    const t = useTranslations('leftPanel');
     const [isEditing, setIsEditing] = useState(false);
     const [editingName, setEditingName] = useState(node.data.name);
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -132,25 +134,25 @@ export const FileTreeNode = ({
         className?: string;
     } | null> = [
             !isDirectory ? {
-                label: 'Add to Chat',
+                label: t('code.menu.addToChat'),
                 action: handleAddToChat,
                 icon: <Icons.Plus className="w-4 h-4" />,
                 separator: false,
             } : null,
             {
-                label: 'Copy Path',
+                label: t('code.menu.copyPath'),
                 action: handleCopyPath,
                 icon: <Icons.Copy className="w-4 h-4" />,
                 separator: false,
             },
             !isDirectory ? {
-                label: 'Rename',
+                label: t('common.rename'),
                 action: handleRename,
                 icon: <Icons.Edit className="w-4 h-4" />,
                 separator: false,
             } : null,
             {
-                label: 'Delete',
+                label: t('common.delete'),
                 action: () => {
                     setShowDeleteDialog(true);
                 },
@@ -223,16 +225,15 @@ export const FileTreeNode = ({
             <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Delete {isDirectory ? 'Folder' : 'File'}</AlertDialogTitle>
+                        <AlertDialogTitle>{isDirectory ? t('code.deleteFolderTitle') : t('code.deleteFileTitle')}</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete "{node.data.name}"?
                             {isDirectory
-                                ? ' This will permanently delete the folder and all its contents.'
-                                : ' This action cannot be undone.'}
+                                ? t('code.deleteFolderDescription', { name: node.data.name })
+                                : t('code.deleteFileDescription', { name: node.data.name })}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={() => {
                                 onDeleteFile(node.data.path);
@@ -240,7 +241,7 @@ export const FileTreeNode = ({
                             }}
                             className="bg-red-600 hover:bg-red-700 text-primary"
                         >
-                            Delete
+                            {t('common.delete')}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>

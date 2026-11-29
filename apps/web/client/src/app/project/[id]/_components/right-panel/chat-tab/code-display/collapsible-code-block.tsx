@@ -7,6 +7,7 @@ import { cn, getTruncatedFileName } from '@onlook/ui/utils';
 import { AnimatePresence, motion } from 'motion/react';
 import { observer } from 'mobx-react-lite';
 import { memo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface CollapsibleCodeBlockProps {
     path: string;
@@ -23,6 +24,7 @@ const CollapsibleCodeBlockComponent = ({
     isStream,
     branchId,
 }: CollapsibleCodeBlockProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [isOpen, setIsOpen] = useState(false);
     const [copied, setCopied] = useState(false);
@@ -107,12 +109,12 @@ const CollapsibleCodeBlockComponent = ({
                                                 {copied ? (
                                                     <>
                                                         <Icons.Check className="h-4 w-4 mr-2" />
-                                                        Copied
+                                                        {t('chat.copied')}
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Icons.Copy className="h-4 w-4 mr-2" />
-                                                        Copy
+                                                        {t('chat.copy')}
                                                     </>
                                                 )}
                                             </Button>

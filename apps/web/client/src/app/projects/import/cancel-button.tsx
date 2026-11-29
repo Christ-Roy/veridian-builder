@@ -1,13 +1,15 @@
 import { Routes } from '@/utils/constants';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
+import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 
 export const CancelButton = () => {
+    const t = useTranslations('pages.import');
     return (
         <Button variant="outline" asChild className="rounded-lg cursor-pointer px-3 py-2 !border-gray-200 border-[0.5px]">
             <Link href={Routes.HOME}>
-                <Icons.CrossL className="w-4 h-4" /> Cancel
+                <Icons.CrossL className="w-4 h-4" /> {t('cancel')}
             </Link>
         </Button>
     );

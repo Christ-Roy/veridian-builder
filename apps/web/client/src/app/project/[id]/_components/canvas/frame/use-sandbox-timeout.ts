@@ -2,10 +2,12 @@ import { useEditorEngine } from '@/components/store/editor';
 import type { Frame } from '@onlook/models';
 import { toast } from '@onlook/ui/sonner';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 const SANDBOX_TIMEOUT_MS = 30000;
 
 export function useSandboxTimeout(frame: Frame, onTimeout: () => void) {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [hasTimedOut, setHasTimedOut] = useState(false);
 
@@ -24,8 +26,8 @@ export function useSandboxTimeout(frame: Frame, onTimeout: () => void) {
 
             if (stillConnecting) {
                 console.log(`[Frame ${frame.id}] Sandbox connection timeout after ${SANDBOX_TIMEOUT_MS}ms`);
-                toast.info('Connection slow, retrying...', {
-                    description: `Reconnecting to ${currentBranchData?.branch?.name}...`,
+                toast.info(t('canvas.connectionSlow'), {
+                    description: t('canvas.reconnecting', { name: currentBranchData?.branch?.name ?? '' }),
                 });
                 setHasTimedOut(true);
                 onTimeout();
@@ -33,7 +35,7 @@ export function useSandboxTimeout(frame: Frame, onTimeout: () => void) {
         }, SANDBOX_TIMEOUT_MS);
 
         return () => clearTimeout(timeoutId);
-    }, [isConnecting, frame.branchId, frame.id, onTimeout, editorEngine]);
+    }, [isConnecting, frame.branchId, frame.id, onTimeout, editorEngine, t]);
 
     return { hasTimedOut, isConnecting };
 }

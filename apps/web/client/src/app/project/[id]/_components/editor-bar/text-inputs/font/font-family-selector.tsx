@@ -13,8 +13,10 @@ import { useTextControl } from '../../hooks/use-text-control';
 import { HoverOnlyTooltip } from '../../hover-tooltip';
 import { ToolbarButton } from '../../toolbar-button';
 import { FontFamily } from './font-family';
+import { useTranslations } from 'next-intl';
 
 export const FontFamilySelector = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const { handleFontFamilyChange, textState } = useTextControl();
     const { isOpen, onOpenChange } = useDropdownControl({
@@ -43,7 +45,7 @@ export const FontFamilySelector = observer(() => {
             if (!v) editorEngine.state.brandTab = null;
         }}>
             <HoverOnlyTooltip
-                content="Font Family"
+                content={t('editorBar.text.fontFamily')}
                 side="bottom"
                 className="mt-1"
                 hideArrow
@@ -53,10 +55,10 @@ export const FontFamilySelector = observer(() => {
                     <ToolbarButton
                         isOpen={isOpen}
                         className="flex items-center gap-2 px-3"
-                        aria-label="Font Family Selector"
+                        aria-label={t('editorBar.text.fontFamilySelector')}
                     >
                         <span className="truncate text-sm">
-                            {toNormalCase(textState.fontFamily) || 'Sans Serif'}
+                            {toNormalCase(textState.fontFamily) || t('editorBar.text.sansSerif')}
                         </span>
                     </ToolbarButton>
                 </DropdownMenuTrigger>
@@ -70,7 +72,7 @@ export const FontFamilySelector = observer(() => {
                     {editorEngine.font.fonts.length === 0 ? (
                         <div className="flex justify-center items-center flex-col h-20 text-center">
                             <Icons.Brand className="h-5 w-5 text-muted-foreground mb-1" />
-                            <span className="text-sm text-muted-foreground">No fonts found <br /> Add fonts from the Brand Tab</span>
+                            <span className="text-sm text-muted-foreground">{t('editorBar.text.noFonts')} <br /> {t('editorBar.text.addFontsFromBrand')}</span>
                         </div>
                     ) : (
                         editorEngine.font.fonts.map((font) => (
@@ -89,7 +91,7 @@ export const FontFamilySelector = observer(() => {
                         variant="secondary"
                         size="lg"
                         className="w-full rounded-md text-sm font-medium"
-                        aria-label="Manage Brand fonts"
+                        aria-label={t('editorBar.text.manageBrandFonts')}
                         tabIndex={0}
                         onClick={() => {
                             editorEngine.state.brandTab = BrandTabValue.FONTS;
@@ -97,7 +99,7 @@ export const FontFamilySelector = observer(() => {
                             onOpenChange(false);
                         }}
                     >
-                        Browse more fonts
+                        {t('editorBar.text.browseMoreFonts')}
                     </Button>
                 </div>
             </DropdownMenuContent>

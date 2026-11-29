@@ -3,6 +3,7 @@
 import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 interface CarouselProps {
@@ -23,6 +24,7 @@ export function Carousel({
     scrollAmount = SCROLL_AMOUNT,
     tolerance = SCROLL_TOLERANCE,
 }: CarouselProps) {
+    const t = useTranslations('pages.projects');
     const scrollRef = useRef<HTMLDivElement>(null);
     const [showLeftButton, setShowLeftButton] = useState(false);
     const [showRightButton, setShowRightButton] = useState(false);
@@ -119,7 +121,7 @@ export function Carousel({
                         exit={{ opacity: 0, scale: 0.8 }}
                         onClick={scrollLeft}
                         className="absolute left-0 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-background/80 backdrop-blur-sm border border-border shadow-lg hover:bg-secondary transition-colors flex items-center justify-center text-foreground-secondary hover:text-foreground"
-                        aria-label="Scroll left"
+                        aria-label={t('scrollLeft')}
                     >
                         <Icons.ChevronRight className="w-5 h-5 rotate-180" />
                     </motion.button>
@@ -135,7 +137,7 @@ export function Carousel({
                         exit={{ opacity: 0, scale: 0.8 }}
                         onClick={scrollRight}
                         className="absolute right-0 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-background/80 backdrop-blur-sm border border-border shadow-lg hover:bg-secondary transition-colors flex items-center justify-center text-foreground-secondary hover:text-foreground"
-                        aria-label="Scroll right"
+                        aria-label={t('scrollRight')}
                     >
                         <Icons.ChevronRight className="w-5 h-5" />
                     </motion.button>

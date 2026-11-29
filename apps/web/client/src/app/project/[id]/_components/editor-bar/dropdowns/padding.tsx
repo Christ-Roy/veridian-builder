@@ -14,6 +14,7 @@ import { HoverOnlyTooltip } from "../hover-tooltip";
 import { InputRange } from "../inputs/input-range";
 import { SpacingInputs } from "../inputs/spacing-inputs";
 import { ToolbarButton } from "../toolbar-button";
+import { useTranslations } from 'next-intl';
 
 export enum PaddingTab {
     ALL = "all",
@@ -41,6 +42,7 @@ const PADDING_ICON_MAP: Record<string, typeof Icons.PaddingEmpty> = {
 };
 
 export const Padding = observer(() => {
+    const t = useTranslations('editorChrome');
     const { boxState, handleBoxChange, handleUnitChange, handleIndividualChange } = useBoxControl('padding');
 
     const { isOpen, onOpenChange } = useDropdownControl({
@@ -116,7 +118,7 @@ export const Padding = observer(() => {
         }
 
         // If values are different
-        return 'Mixed';
+        return t('editorBar.mixed');
     };
 
     const PaddingIcon = getPaddingIcon();
@@ -124,7 +126,7 @@ export const Padding = observer(() => {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-            <HoverOnlyTooltip content="Padding" side="bottom">
+            <HoverOnlyTooltip content={t('editorBar.padding.title')} side="bottom">
                 <DropdownMenuTrigger asChild>
                     <ToolbarButton
                         isOpen={isOpen}
@@ -146,7 +148,7 @@ export const Padding = observer(() => {
                             : 'text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover'
                             }`}
                     >
-                        {areAllPaddingsEqual ? "All sides" : "Mixed"}
+                        {areAllPaddingsEqual ? t('editorBar.allSides') : t('editorBar.mixed')}
                     </button>
                     <button
                         onClick={() => setActiveTab(PaddingTab.INDIVIDUAL)}
@@ -155,7 +157,7 @@ export const Padding = observer(() => {
                             : 'text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover'
                             }`}
                     >
-                        Individual
+                        {t('editorBar.individual')}
                     </button>
                 </div>
                 {activeTab === PaddingTab.ALL ? (

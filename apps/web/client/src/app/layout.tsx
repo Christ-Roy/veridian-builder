@@ -19,15 +19,15 @@ import { faqSchema, organizationSchema } from './seo';
 const isProduction = env.NODE_ENV === 'production';
 
 export const metadata: Metadata = {
-    title: 'Onlook – Cursor for Designers',
-    description: 'The power of Cursor for your own website. Onlook lets you edit your React website and write your changes back to code in real-time. Iterate and experiment with AI.',
-    icons: [{ rel: 'icon', url: '/favicon.ico' }],
+    title: 'Veridian Builder, l'éditeur visuel de sites avec IA',
+    description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l'IA.',
+    icons: [{ rel: 'icon', url: '/favicon.svg', type: 'image/svg+xml' }],
     openGraph: {
         url: 'https://onlook.com/',
         type: 'website',
-        siteName: 'Onlook',
-        title: 'Onlook – Cursor for Designers',
-        description: 'The power of Cursor for your own website. Onlook lets you edit your React website and write your changes back to code in real-time. Iterate and experiment with AI.',
+        siteName: 'Veridian Builder',
+        title: 'Veridian Builder, l'éditeur visuel de sites avec IA',
+        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l'IA.',
         images: [
             {
                 url: 'https://framerusercontent.com/images/ScnnNT7JpmUya7afqGAets8.png',
@@ -38,8 +38,8 @@ export const metadata: Metadata = {
         card: 'summary_large_image',
         site: '@onlookdev',
         creator: '@onlookdev',
-        title: 'Onlook – Cursor for Designers',
-        description: 'The power of Cursor for your own website. Onlook lets you edit your React website and write your changes back to code in real-time. Iterate and experiment with AI.',
+        title: 'Veridian Builder, l'éditeur visuel de sites avec IA',
+        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l'IA.',
         images: [
             {
                 url: 'https://framerusercontent.com/images/ScnnNT7JpmUya7afqGAets8.png',

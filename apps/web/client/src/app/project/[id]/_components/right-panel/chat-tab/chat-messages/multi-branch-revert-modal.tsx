@@ -18,6 +18,7 @@ import { cn } from '@onlook/ui/utils';
 
 import { useEditorEngine } from '@/components/store/editor';
 import { restoreCheckpoint } from '@/components/store/editor/git';
+import { useTranslations } from 'next-intl';
 
 interface MultiBranchRevertModalProps {
     open: boolean;
@@ -30,6 +31,7 @@ export const MultiBranchRevertModal = ({
     onOpenChange,
     checkpoints,
 }: MultiBranchRevertModalProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [selectedBranchIds, setSelectedBranchIds] = useState<string[]>([]);
     const [isRestoring, setIsRestoring] = useState(false);
@@ -55,7 +57,7 @@ export const MultiBranchRevertModal = ({
     const handleRevert = async () => {
         try {
             if (selectedBranchIds.length === 0) {
-                toast.error('Please select at least one branch to revert');
+                toast.error(t('chat.revert.selectOne'));
                 return;
             }
 
@@ -74,11 +76,11 @@ export const MultiBranchRevertModal = ({
             const failCount = results.length - successCount;
 
             if (failCount > 0) {
-                toast.error('Failed to restore all selected branches');
+                toast.error(t('chat.revert.failedAll'));
             }
         } catch (error) {
-            toast.error('Failed to restore branches', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('chat.revert.failed'), {
+                description: error instanceof Error ? error.message : t('chat.unknownError'),
             });
         } finally {
             setIsRestoring(false);
@@ -91,9 +93,9 @@ export const MultiBranchRevertModal = ({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
-                    <DialogTitle>Restore Multiple Branches</DialogTitle>
+                    <DialogTitle>{t('chat.revert.title')}</DialogTitle>
                     <DialogDescription className="pt-2">
-                        Select the branches you want to restore to their previous state.
+                        {t('chat.revert.description')}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="flex flex-col gap-2 py-4">
@@ -105,7 +107,7 @@ export const MultiBranchRevertModal = ({
                                 onClick={selectNone}
                                 disabled={isRestoring}
                             >
-                                Select None
+                                {t('chat.revert.selectNone')}
                             </Button>
                         ) : (
                             <Button
@@ -114,7 +116,7 @@ export const MultiBranchRevertModal = ({
                                 onClick={selectAll}
                                 disabled={isRestoring}
                             >
-                                Select All
+                                {t('chat.revert.selectAll')}
                             </Button>
                         )}
                     </div>
@@ -157,7 +159,7 @@ export const MultiBranchRevertModal = ({
                         disabled={isRestoring}
                         className="order-2 sm:order-1"
                     >
-                        Cancel
+                        {t('chat.cancel')}
                     </Button>
                     <Button
                         variant="outline"
@@ -165,7 +167,7 @@ export const MultiBranchRevertModal = ({
                         disabled={isRestoring || selectedBranchIds.length === 0}
                         className="order-1 sm:order-2"
                     >
-                        {isRestoring ? 'Restoring...' : 'Restore Selected'}
+                        {isRestoring ? t('chat.restoring') : t('chat.revert.restoreSelected')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

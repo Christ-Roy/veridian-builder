@@ -6,11 +6,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Separator } from '@onlook/ui/separator';
 import { toast } from '@onlook/ui/sonner';
 import { observer } from 'mobx-react-lite';
+import { useLocale, useTranslations } from 'next-intl';
 import React, { useState } from 'react';
 import { NoVersions } from './empty-state/version';
 import { VersionRow, VersionRowType } from './version-row';
 
 export const Versions = observer(() => {
+    const t = useTranslations('ui.versions');
+    const locale = useLocale();
     const editorEngine = useEditorEngine();
     const [commitToRename, setCommitToRename] = useState<string | null>(null);
     const [isCreatingBackup, setIsCreatingBackup] = useState(false);
@@ -35,7 +38,7 @@ export const Versions = observer(() => {
                 dateKey = 'Yesterday';
             } else {
                 // Format the date in a more human-readable way
-                dateKey = date.toLocaleDateString('en-US', {
+                dateKey = date.toLocaleDateString(locale, {
                     month: 'long',
                     day: 'numeric',
                     year: 'numeric',
@@ -55,19 +58,19 @@ export const Versions = observer(() => {
         try {
             setIsCreatingBackup(true);
             if (!gitManager) {
-                toast.error('Git not initialized');
+                toast.error(t('gitNotInit'));
                 return;
             }
 
             const result = await gitManager.createCommit();
             if (!result.success) {
-                toast.error('Failed to create backup', {
-                    description: result.error || 'Unknown error',
+                toast.error(t('backupFailed'), {
+                    description: result.error || t('unknownError'),
                 });
                 return;
             }
 
-            toast.success('Backup created successfully!');
+            toast.success(t('backupCreated'));
             editorEngine.posthog.capture('versions_create_commit_success');
 
             const latestCommit = gitManager.commits?.[0];
@@ -77,8 +80,8 @@ export const Versions = observer(() => {
             }
             setCommitToRename(latestCommit.oid);
         } catch (error) {
-            toast.error('Failed to create backup', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('backupFailed'), {
+                description: error instanceof Error ? error.message : t('unknownError'),
             });
         } finally {
             setIsCreatingBackup(false);
@@ -88,7 +91,7 @@ export const Versions = observer(() => {
     return (
         <div className="flex flex-col text-sm">
             <div className="flex flex-row justify-center items-center gap-3 px-6 py-6">
-                <h2 className="text-lg">Backup Versions</h2>
+                <h2 className="text-lg">{t('title')}</h2>
 
                 {isLoadingCommits && (
                     <Icons.LoadingSpinner className="h-4 w-4 animate-spin" />
@@ -97,7 +100,7 @@ export const Versions = observer(() => {
                 {/* Branch selector */}
                 <Select value={selectedBranchId} onValueChange={(value) => { editorEngine.branches.switchToBranch(value); }}>
                     <SelectTrigger className="min-w-38 ml-auto">
-                        <SelectValue placeholder="Select branch" />
+                        <SelectValue placeholder={t('selectBranch')} />
                     </SelectTrigger>
                     <SelectContent>
                         {editorEngine.branches.allBranches.map((branch) => (
@@ -119,7 +122,7 @@ export const Versions = observer(() => {
                         ) : (
                             <Icons.Plus className="mr-2 h-4 w-4" />
                         )}
-                        New backup
+                        {t('newBackup')}
                     </Button>
                 )}
             </div>
@@ -132,7 +135,7 @@ export const Versions = observer(() => {
                             Object.entries(groupedCommits).map(([date, dateCommits]) => (
                                 <AccordionItem key={date} value={date}>
                                     <AccordionTrigger className="text-muted-foreground px-6 py-4 text-base font-normal">
-                                        {date}
+                                        {date === 'Today' ? t('today') : date === 'Yesterday' ? t('yesterday') : date}
                                     </AccordionTrigger>
                                     <AccordionContent>
                                         <div className="flex flex-col">

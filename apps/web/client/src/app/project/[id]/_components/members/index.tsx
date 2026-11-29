@@ -4,6 +4,7 @@ import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { Popover, PopoverContent, PopoverTrigger } from '@onlook/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@onlook/ui/tooltip';
+import { useTranslations } from 'next-intl';
 import { useState, useRef, useEffect } from 'react';
 import { MembersContent } from './members-content';
 
@@ -12,6 +13,7 @@ interface MembersProps {
 }
 
 export const Members = ({ onPopoverOpenChange }: MembersProps) => {
+    const t = useTranslations('pages.members');
     const [isOpen, setIsOpen] = useState(false);
 
     const handleOpenChange = (open: boolean) => {
@@ -30,7 +32,7 @@ export const Members = ({ onPopoverOpenChange }: MembersProps) => {
                     </PopoverTrigger>
                 </TooltipTrigger>
                 <TooltipContent side="bottom" className="z-50 mt-1" hideArrow>
-                    <p>Invite team members</p>
+                    <p>{t('inviteTooltip')}</p>
                 </TooltipContent>
             </Tooltip>
             <PopoverContent className="p-0 w-96" side="bottom" align="center" sideOffset={4}>

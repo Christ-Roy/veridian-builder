@@ -27,9 +27,9 @@ export const OverlayChatInput = observer(({
         toast.promise(async () => {
             void editorEngine.chat.sendMessage(inputState.value, ChatType.EDIT);
         }, {
-            loading: 'Sending message...',
-            success: 'Message sent',
-            error: 'Failed to send message',
+            loading: t('editorChrome.canvas.sending'),
+            success: t('editorChrome.canvas.sent'),
+            error: t('editorChrome.canvas.sendFailed'),
         });
 
         setInputState(DEFAULT_INPUT_STATE);
@@ -82,7 +82,7 @@ export const OverlayChatInput = observer(({
                     </Button>
                     <Textarea
                         id="chat-input"
-                        aria-label="Chat message input"
+                        aria-label={t('editorChrome.canvas.chatInput')}
                         ref={textareaRef}
                         className={cn(
                             'w-full !text-xs break-words focus-visible:!ring-0 resize-none shadow-none !border-[0.5px] rounded-lg',

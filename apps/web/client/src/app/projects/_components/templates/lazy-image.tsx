@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 
@@ -22,6 +23,7 @@ export function LazyImage({
     onError,
     cardStyle = false
 }: LazyImageProps) {
+    const t = useTranslations('pages.templates');
     const [isLoaded, setIsLoaded] = useState(false);
     const [isInView, setIsInView] = useState(false);
     const [hasError, setHasError] = useState(false);
@@ -88,7 +90,7 @@ export function LazyImage({
             {(hasError || !src) && (
                 <div className="absolute inset-0 bg-secondary flex items-center justify-center">
                     <div className="text-foreground-tertiary text-lg">
-                        {hasError ? 'Failed to load' : 'No image available'}
+                        {hasError ? t('imageFailed') : t('noImage')}
                     </div>
                 </div>
             )}
