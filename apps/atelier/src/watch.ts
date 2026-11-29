@@ -1,0 +1,107 @@
+/**
+ * Surveillance récursive de la racine : événements add / change / remove, chemins relatifs à la racine.
+ * Exclusions par défaut : node_modules, .next, .git (les dossiers entiers, pas seulement leur nom en feuille).
+ */
+import { existsSync, watch, type FSWatcher } from 'node:fs';
+import { lstat, readdir } from 'node:fs/promises';
+import path from 'node:path';
+
+import { assertNoEscape } from './paths.ts';
+
+export type TypeEvenement = 'add' | 'change' | 'remove';
+export interface EvenementFichier {
+    type: TypeEvenement;
+    paths: string[];
+}
+
+export const EXCLUSIONS_PAR_DEFAUT = ['node_modules', '.next', '.git'];
+
+export function estExclu(relatif: string, exclusions: string[]): boolean {
+    const segments = relatif.split(path.sep).filter(Boolean);
+    return segments.some((s) => exclusions.includes(s));
+}
+
+export class SurveillanceFichiers {
+    private watcher: FSWatcher | null = null;
+    private connus = new Set<string>();
+    private minuteries = new Map<string, NodeJS.Timeout>();
+    private arret = false;
+
+    constructor(
+        private readonly racine: string,
+        private readonly exclusions: string[] = EXCLUSIONS_PAR_DEFAUT,
+        private readonly surEvenement: (e: EvenementFichier) => void,
+        private readonly delaiMs = 30,
+    ) {}
+
+    /** Balayage initial (hors exclusions) pour distinguer un ajout d'une modification. */
+    private async balayer(dossier: string): Promise<void> {
+        const entrees = await readdir(dossier, { withFileTypes: true }).catch(() => []);
+        for (const e of entrees) {
+            // un lien symbolique n'est jamais suivi ni signalé : il pourrait pointer hors du projet
+            if (e.isSymbolicLink()) continue;
+            const abs = path.join(dossier, e.name);
+            const rel = path.relative(this.racine, abs);
+            if (estExclu(rel, this.exclusions)) continue;
+            this.connus.add(rel);
+            if (e.isDirectory()) await this.balayer(abs);
+        }
+    }
+
+    async demarrer(): Promise<void> {
+        await this.balayer(this.racine);
+        this.watcher = watch(this.racine, { recursive: true, persistent: true }, (_type, nom) => {
+            if (!nom || this.arret) return;
+            const rel = String(nom);
+            if (estExclu(rel, this.exclusions)) return;
+            // regroupe les rafales (une écriture = plusieurs événements inotify)
+            const prec = this.minuteries.get(rel);
+            if (prec) clearTimeout(prec);
+            this.minuteries.set(
+                rel,
+                setTimeout(() => {
+                    this.minuteries.delete(rel);
+                    void this.traiter(rel);
+                }, this.delaiMs),
+            );
+        });
+    }
+
+    private async traiter(rel: string): Promise<void> {
+        const abs = path.join(this.racine, rel);
+        // un chemin qui passe par un lien vers l'extérieur n'est jamais signalé
+        try {
+            await assertNoEscape(this.racine, abs);
+        } catch {
+            return;
+        }
+        const existe = existsSync(abs);
+        if (!existe) {
+            if (this.connus.delete(rel)) this.surEvenement({ type: 'remove', paths: [rel] });
+            return;
+        }
+        const s = await lstat(abs).catch(() => null);
+        if (!s || s.isSymbolicLink()) return;
+        if (s.isDirectory()) {
+            if (!this.connus.has(rel)) {
+                this.connus.add(rel);
+                this.surEvenement({ type: 'add', paths: [rel] });
+            }
+            return;
+        }
+        if (this.connus.has(rel)) {
+            this.surEvenement({ type: 'change', paths: [rel] });
+        } else {
+            this.connus.add(rel);
+            this.surEvenement({ type: 'add', paths: [rel] });
+        }
+    }
+
+    async arreter(): Promise<void> {
+        this.arret = true;
+        this.watcher?.close();
+        this.watcher = null;
+        for (const t of this.minuteries.values()) clearTimeout(t);
+        this.minuteries.clear();
+    }
+}

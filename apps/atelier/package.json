@@ -1,0 +1,25 @@
+{
+    "name": "@onlook/atelier",
+    "version": "0.1.0",
+    "description": "Démon du bac à sable : fichiers, watch, terminaux PTY, tâche dev, git status (un par projet, dans un conteneur)",
+    "private": true,
+    "type": "module",
+    "license": "Apache-2.0",
+    "scripts": {
+        "start": "node --experimental-strip-types src/main.ts",
+        "test": "node --experimental-strip-types --test test/*.test.ts",
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@lydell/node-pty": "^1.1.0",
+        "ws": "^8.18.0"
+    },
+    "devDependencies": {
+        "@types/node": "^22.10.0",
+        "@types/ws": "^8.5.13",
+        "typescript": "^5.7.0"
+    },
+    "engines": {
+        "node": ">=22.6"
+    }
+}

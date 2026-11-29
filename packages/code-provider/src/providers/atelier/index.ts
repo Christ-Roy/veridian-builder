@@ -1,0 +1,544 @@
+/**
+ * Fournisseur « atelier » : le navigateur parle directement au démon du projet (HTTP + WebSocket), par l'URL et le jeton
+ * court que le serveur Builder renvoie à `sandbox.start`. Le serveur ne touche jamais aux fichiers.
+ *
+ * Le démon (apps/atelier) vérifie chaque requête par un jeton signé pour ce projet. À l'expiration, `reconnect()` redemande
+ * une session au serveur via `getSession`.
+ */
+import {
+    Provider,
+    ProviderBackgroundCommand,
+    ProviderFileWatcher,
+    ProviderTask,
+    ProviderTerminal,
+    type CopyFileOutput,
+    type CopyFilesInput,
+    type CreateDirectoryInput,
+    type CreateDirectoryOutput,
+    type CreateProjectInput,
+    type CreateProjectOutput,
+    type CreateSessionInput,
+    type CreateSessionOutput,
+    type CreateTerminalInput,
+    type CreateTerminalOutput,
+    type DeleteFilesInput,
+    type DeleteFilesOutput,
+    type DownloadFilesInput,
+    type DownloadFilesOutput,
+    type GetTaskInput,
+    type GetTaskOutput,
+    type GitStatusInput,
+    type GitStatusOutput,
+    type InitializeInput,
+    type InitializeOutput,
+    type ListFilesInput,
+    type ListFilesOutput,
+    type ListProjectsInput,
+    type ListProjectsOutput,
+    type PauseProjectInput,
+    type PauseProjectOutput,
+    type ProviderTerminalShellSize,
+    type ReadFileInput,
+    type ReadFileOutput,
+    type RenameFileInput,
+    type RenameFileOutput,
+    type SetupInput,
+    type SetupOutput,
+    type StatFileInput,
+    type StatFileOutput,
+    type StopProjectInput,
+    type StopProjectOutput,
+    type TerminalBackgroundCommandInput,
+    type TerminalBackgroundCommandOutput,
+    type TerminalCommandInput,
+    type TerminalCommandOutput,
+    type WatchEvent,
+    type WatchFilesInput,
+    type WatchFilesOutput,
+    type WriteFileInput,
+    type WriteFileOutput,
+} from '../../types';
+
+/** Ce que le serveur Builder renvoie pour une session (sandbox.start). */
+export interface AtelierSession {
+    /** base du démon, ex. https://a-<id>.<APERCU_DOMAINE> */
+    agentUrl: string;
+    /** base de l'aperçu, ex. https://p-<id>.<APERCU_DOMAINE> */
+    apercuUrl: string;
+    /** jeton court signé pour ce projet */
+    jeton: string;
+    /** expiration du jeton, en millisecondes Unix */
+    expiration: number;
+}
+
+export interface AtelierProviderOptions {
+    projectId?: string;
+    /** appelé à l'ouverture et à chaque reconnect : redonne une session fraîche */
+    getSession?: (projectId: string) => Promise<AtelierSession | null>;
+    /** session déjà connue (ouverture immédiate sans passer par getSession) */
+    session?: AtelierSession;
+}
+
+export type AtelierCreateSessionOutput = CreateSessionOutput & AtelierSession;
+
+const DELAI_RENOUVELLEMENT_MS = 60_000;
+
+class DemonErreur extends Error {
+    constructor(
+        readonly statut: number,
+        message: string,
+    ) {
+        super(message);
+    }
+}
+
+type Message = { type: string; [k: string]: unknown };
+
+/** Un canal WebSocket partagé par toutes les fonctionnalités (watch, terminaux, journal des tâches). */
+class Canal {
+    private ws: WebSocket | null = null;
+    private ouverture: Promise<WebSocket> | null = null;
+    private auditeurs = new Set<(m: Message) => void>();
+
+    constructor(private readonly url: () => string) {}
+
+    async ouvrir(): Promise<WebSocket> {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) return this.ws;
+        if (this.ouverture) return this.ouverture;
+        this.ouverture = new Promise<WebSocket>((resolve, reject) => {
+            const ws = new WebSocket(this.url());
+            ws.onmessage = (ev) => {
+                let m: Message;
+                try {
+                    m = JSON.parse(String(ev.data)) as Message;
+                } catch {
+                    return;
+                }
+                for (const a of this.auditeurs) a(m);
+            };
+            ws.onopen = () => {
+                this.ws = ws;
+                this.ouverture = null;
+                resolve(ws);
+            };
+            ws.onerror = () => {
+                this.ouverture = null;
+                reject(new DemonErreur(0, 'websocket injoignable'));
+            };
+            ws.onclose = () => {
+                if (this.ws === ws) this.ws = null;
+            };
+        });
+        return this.ouverture;
+    }
+
+    async envoyer(obj: unknown): Promise<void> {
+        const ws = await this.ouvrir();
+        ws.send(JSON.stringify(obj));
+    }
+
+    ecouter(cb: (m: Message) => void): () => void {
+        this.auditeurs.add(cb);
+        return () => this.auditeurs.delete(cb);
+    }
+
+    fermer(): void {
+        this.ws?.close();
+        this.ws = null;
+    }
+}
+
+class AtelierFileWatcher extends ProviderFileWatcher {
+    private desabonnement: (() => void) | null = null;
+    private callbacks: ((e: WatchEvent) => Promise<void>)[] = [];
+
+    constructor(private readonly canal: Canal) {
+        super();
+    }
+
+    async start(input: WatchFilesInput): Promise<void> {
+        this.desabonnement = this.canal.ecouter((m) => {
+            if (m.type !== 'watch.event') return;
+            const e: WatchEvent = { type: m.evt as WatchEvent['type'], paths: m.paths as string[] };
+            for (const cb of this.callbacks) void cb(e);
+        });
+        await this.canal.envoyer({ type: 'watch.start', path: input.args.path, excludes: input.args.excludes });
+    }
+
+    registerEventCallback(callback: (event: WatchEvent) => Promise<void>): void {
+        this.callbacks.push(callback);
+    }
+
+    async stop(): Promise<void> {
+        this.desabonnement?.();
+        this.desabonnement = null;
+        this.callbacks = [];
+    }
+}
+
+class AtelierTerminal extends ProviderTerminal {
+    private _id: string;
+    constructor(
+        private readonly canal: Canal,
+        id: string,
+        private readonly nom = 'shell',
+    ) {
+        super();
+        this._id = id;
+    }
+    get id(): string {
+        return this._id;
+    }
+    get name(): string {
+        return this.nom;
+    }
+    async open(dimensions?: ProviderTerminalShellSize): Promise<string> {
+        return this._id;
+    }
+    async write(input: string, dimensions?: ProviderTerminalShellSize): Promise<void> {
+        if (dimensions) await this.canal.envoyer({ type: 'term.resize', id: this._id, cols: dimensions.cols, rows: dimensions.rows });
+        await this.canal.envoyer({ type: 'term.input', id: this._id, data: input });
+    }
+    async run(input: string, dimensions?: ProviderTerminalShellSize): Promise<void> {
+        await this.write(input.endsWith('\n') ? input : `${input}\n`, dimensions);
+    }
+    async kill(): Promise<void> {
+        await this.canal.envoyer({ type: 'term.kill', id: this._id });
+    }
+    onOutput(callback: (data: string) => void): () => void {
+        return this.canal.ecouter((m) => {
+            if (m.type === 'term.output' && m.id === this._id) callback(String(m.data));
+        });
+    }
+}
+
+class AtelierTask extends ProviderTask {
+    constructor(
+        private readonly fournisseur: AtelierProvider,
+        private readonly nomTache: string,
+        private readonly canal: Canal,
+    ) {
+        super();
+    }
+    get id(): string {
+        return this.nomTache;
+    }
+    get name(): string {
+        return this.nomTache;
+    }
+    get command(): string {
+        return this.nomTache;
+    }
+    async open(dimensions?: ProviderTerminalShellSize): Promise<string> {
+        await this.canal.envoyer({ type: 'task.logs', name: this.nomTache });
+        void dimensions;
+        return this.nomTache;
+    }
+    async run(): Promise<void> {
+        await this.fournisseur.postTache(this.nomTache, 'start');
+    }
+    async restart(): Promise<void> {
+        await this.fournisseur.postTache(this.nomTache, 'restart');
+    }
+    async stop(): Promise<void> {
+        await this.fournisseur.postTache(this.nomTache, 'stop');
+    }
+    onOutput(callback: (data: string) => void): () => void {
+        return this.canal.ecouter((m) => {
+            if (m.type === 'task.log' && m.name === this.nomTache) callback(String(m.data));
+        });
+    }
+}
+
+class AtelierBackgroundCommand extends ProviderBackgroundCommand {
+    constructor(private readonly cmd: string) {
+        super();
+    }
+    get name(): string | undefined {
+        return undefined;
+    }
+    get command(): string {
+        return this.cmd;
+    }
+    async open(): Promise<string> {
+        return this.cmd;
+    }
+    async restart(): Promise<void> {}
+    async kill(): Promise<void> {}
+    onOutput(): () => void {
+        return () => {};
+    }
+}
+
+export class AtelierProvider extends Provider {
+    private session: AtelierSession | null;
+    private readonly options: AtelierProviderOptions;
+    private readonly canal: Canal;
+
+    constructor(options: AtelierProviderOptions) {
+        super();
+        this.options = options;
+        this.session = options.session ?? null;
+        this.canal = new Canal(() => this.urlWs());
+    }
+
+    private urlWs(): string {
+        const s = this.requireSession();
+        const base = s.agentUrl.replace(/^http/, 'ws').replace(/\/+$/, '');
+        return `${base}/v1/ws?token=${encodeURIComponent(s.jeton)}`;
+    }
+
+    private requireSession(): AtelierSession {
+        if (!this.session) throw new Error('Atelier: session non initialisée');
+        return this.session;
+    }
+
+    /** Un jeton proche de l'expiration est renouvelé par le serveur avant l'appel. */
+    private async assurerSession(): Promise<AtelierSession> {
+        const s = this.requireSession();
+        if (s.expiration - Date.now() > DELAI_RENOUVELLEMENT_MS || !this.options.getSession || !this.options.projectId) return s;
+        return this.renouveler();
+    }
+
+    private async renouveler(): Promise<AtelierSession> {
+        if (!this.options.getSession || !this.options.projectId) throw new Error('Atelier: pas de moyen de renouveler la session');
+        const fraiche = await this.options.getSession(this.options.projectId);
+        if (!fraiche) throw new Error('Atelier: session refusée');
+        this.session = fraiche;
+        this.canal.fermer();
+        return fraiche;
+    }
+
+    /**
+     * Appel au démon. `destructif` ajoute un nonce unique (X-Nonce) : le démon refuse un rejeu.
+     */
+    private async appel<T>(
+        methode: 'GET' | 'POST',
+        chemin: string,
+        corps?: unknown,
+        destructif = false,
+    ): Promise<T> {
+        const s = await this.assurerSession();
+        const reponse = await fetch(`${s.agentUrl.replace(/\/+$/, '')}${chemin}`, {
+            method: methode,
+            headers: {
+                Authorization: `Bearer ${s.jeton}`,
+                ...(corps !== undefined ? { 'Content-Type': 'application/json' } : {}),
+                ...(destructif ? { 'X-Nonce': nonceAleatoire() } : {}),
+            },
+            body: corps !== undefined ? JSON.stringify(corps) : undefined,
+        });
+        if (!reponse.ok) {
+            let code = `http_${reponse.status}`;
+            try {
+                code = ((await reponse.json()) as { error?: string }).error ?? code;
+            } catch {
+                /* corps non JSON */
+            }
+            throw new DemonErreur(reponse.status, code);
+        }
+        return (await reponse.json()) as T;
+    }
+
+    private async fs<T = Record<string, unknown>>(op: string, corps: Record<string, unknown>, destructif = false): Promise<T> {
+        return this.appel<T>('POST', `/v1/fs/${op}`, corps, destructif);
+    }
+
+    async postTache(nom: string, action: 'start' | 'restart' | 'stop'): Promise<void> {
+        await this.appel('POST', `/v1/tasks/${encodeURIComponent(nom)}/${action}`, {});
+    }
+
+    async initialize(input: InitializeInput): Promise<InitializeOutput> {
+        if (!this.session && this.options.getSession && this.options.projectId) {
+            await this.renouveler();
+        }
+        return {};
+    }
+
+    async reload(): Promise<boolean> {
+        await this.postTache('dev', 'restart');
+        return true;
+    }
+
+    async reconnect(): Promise<void> {
+        await this.renouveler();
+    }
+
+    async ping(): Promise<boolean> {
+        try {
+            const s = this.requireSession();
+            const r = await fetch(`${s.agentUrl.replace(/\/+$/, '')}/health`);
+            return r.ok;
+        } catch {
+            return false;
+        }
+    }
+
+    async writeFile(input: WriteFileInput): Promise<WriteFileOutput> {
+        const { path, content, overwrite } = input.args;
+        const estBinaire = content instanceof Uint8Array;
+        const texte = estBinaire ? bytesVersBase64(content) : (content as string);
+        const r = await this.fs<{ success: boolean }>('write', {
+            path,
+            content: texte,
+            encoding: estBinaire ? 'base64' : 'utf8',
+            overwrite: overwrite !== false,
+        });
+        return { success: r.success };
+    }
+
+    async renameFile(input: RenameFileInput): Promise<RenameFileOutput> {
+        await this.fs('rename', { oldPath: input.args.oldPath, newPath: input.args.newPath });
+        return {};
+    }
+
+    async statFile(input: StatFileInput): Promise<StatFileOutput> {
+        const r = await this.fs<{ type: 'file' | 'directory'; size: number; mtime: number; ctime: number; atime: number }>('stat', {
+            path: input.args.path,
+        });
+        return { type: r.type, size: r.size, mtime: r.mtime, ctime: r.ctime, atime: r.atime, isSymlink: false };
+    }
+
+    async deleteFiles(input: DeleteFilesInput): Promise<DeleteFilesOutput> {
+        await this.fs('delete', { path: input.args.path, recursive: input.args.recursive === true }, true);
+        return {};
+    }
+
+    async listFiles(input: ListFilesInput): Promise<ListFilesOutput> {
+        return this.fs<ListFilesOutput>('list', { path: input.args.path });
+    }
+
+    async readFile(input: ReadFileInput): Promise<ReadFileOutput> {
+        const r = await this.fs<{ content: string; encoding: 'utf8' | 'base64' }>('read', { path: input.args.path, encoding: 'utf8' });
+        const contenu = r.content;
+        const file = {
+            type: 'text' as const,
+            content: contenu,
+            toString: () => contenu,
+        };
+        return { file: file as unknown as ReadFileOutput['file'] };
+    }
+
+    async downloadFiles(input: DownloadFilesInput): Promise<DownloadFilesOutput> {
+        const s = await this.assurerSession();
+        return { url: `${s.agentUrl.replace(/\/+$/, '')}/v1/fs/download?path=${encodeURIComponent(input.args.path)}&token=${encodeURIComponent(s.jeton)}` };
+    }
+
+    async copyFiles(input: CopyFilesInput): Promise<CopyFileOutput> {
+        await this.fs('copy', {
+            sourcePath: input.args.sourcePath,
+            targetPath: input.args.targetPath,
+            recursive: input.args.recursive !== false,
+            overwrite: input.args.overwrite !== false,
+        });
+        return {};
+    }
+
+    async createDirectory(input: CreateDirectoryInput): Promise<CreateDirectoryOutput> {
+        await this.fs('mkdir', { path: input.args.path });
+        return {};
+    }
+
+    async watchFiles(input: WatchFilesInput): Promise<WatchFilesOutput> {
+        await this.assurerSession();
+        const watcher = new AtelierFileWatcher(this.canal);
+        if (input.onFileChange) watcher.registerEventCallback(input.onFileChange);
+        await watcher.start(input);
+        return { watcher };
+    }
+
+    async createTerminal(input: CreateTerminalInput): Promise<CreateTerminalOutput> {
+        await this.assurerSession();
+        const ouverture = new Promise<string>((resolve) => {
+            const off = this.canal.ecouter((m) => {
+                if (m.type === 'term.opened') {
+                    off();
+                    resolve(String(m.id));
+                }
+            });
+        });
+        await this.canal.envoyer({ type: 'term.open', cols: 80, rows: 24 });
+        const id = await ouverture;
+        return { terminal: new AtelierTerminal(this.canal, id) };
+    }
+
+    async getTask(input: GetTaskInput): Promise<GetTaskOutput> {
+        await this.assurerSession();
+        return { task: new AtelierTask(this, input.args.id, this.canal) };
+    }
+
+    async runCommand({ args }: TerminalCommandInput): Promise<TerminalCommandOutput> {
+        // jamais de shell : la commande devient un argv, et tout caractère de shell est refusé
+        const argv = commandeEnArgv(args.command);
+        const r = await this.appel<{ stdout: string; stderr: string }>('POST', '/v1/exec', { argv });
+        return { output: r.stdout + r.stderr };
+    }
+
+    async runBackgroundCommand(input: TerminalBackgroundCommandInput): Promise<TerminalBackgroundCommandOutput> {
+        await this.assurerSession();
+        return { command: new AtelierBackgroundCommand(input.args.command) };
+    }
+
+    async gitStatus(input: GitStatusInput): Promise<GitStatusOutput> {
+        return this.appel<GitStatusOutput>('POST', '/v1/git/status', {});
+    }
+
+    async createSession(input: CreateSessionInput): Promise<CreateSessionOutput> {
+        // côté serveur uniquement : la session est renvoyée par le serveur Builder, pas créée ici
+        throw new Error('Atelier: createSession est appelé par le serveur Builder (sandbox.start)');
+    }
+
+    async setup(input: SetupInput): Promise<SetupOutput> {
+        return {};
+    }
+
+    static async createProject(input: CreateProjectInput): Promise<CreateProjectOutput> {
+        throw new Error('Atelier: la création de projet passe par le serveur Builder (gabarit), pas par le navigateur');
+    }
+
+    async pauseProject(input: PauseProjectInput): Promise<PauseProjectOutput> {
+        await this.appel('POST', '/v1/fermer', {}, true);
+        this.canal.fermer();
+        return {};
+    }
+
+    async stopProject(input: StopProjectInput): Promise<StopProjectOutput> {
+        await this.appel('POST', '/v1/fermer', {}, true);
+        this.canal.fermer();
+        return {};
+    }
+
+    async listProjects(input: ListProjectsInput): Promise<ListProjectsOutput> {
+        return {};
+    }
+
+    async destroy(): Promise<void> {
+        this.canal.fermer();
+    }
+}
+
+/** Nonce de 128 bits, unique par appel destructif. */
+export function nonceAleatoire(): string {
+    const octets = new Uint8Array(16);
+    crypto.getRandomValues(octets);
+    return Array.from(octets, (o) => o.toString(16).padStart(2, '0')).join('');
+}
+
+const METACARACTERES_SHELL = /[;&|`$<>()\\'"\n\r\\*?[\]{}~#!]/;
+
+/**
+ * Découpe une commande saisie en argv, sans shell. Refuse tout caractère qui aurait un sens pour un shell
+ * (pas de guillemets, pas de redirection, pas d'enchaînement) : la commande doit être une liste de mots simples.
+ */
+export function commandeEnArgv(commande: string): string[] {
+    if (METACARACTERES_SHELL.test(commande)) throw new Error('Atelier: caractère de shell refusé dans la commande');
+    const argv = commande.trim().split(/\s+/).filter(Boolean);
+    if (argv.length === 0) throw new Error('Atelier: commande vide');
+    return argv;
+}
+
+function bytesVersBase64(octets: Uint8Array): string {
+    let s = '';
+    for (const o of octets) s += String.fromCharCode(o);
+    return btoa(s);
+}
