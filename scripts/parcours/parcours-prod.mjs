@@ -261,6 +261,49 @@ try {
             return 'réponse de l’assistant reçue (42)';
         });
     }
+
+    // PARCOURS_TOUR=1 : le tour d'écriture de l'IA, après la question. La ligne « Modifications de ce tour » doit suivre la
+    // réponse ; « Annuler ce tour » n'apparaît que s'il y a des fichiers modifiés. Sans IA branchée (ni atelier), le tour
+    // n'a aucun fichier : on ne vérifie alors que l'absence d'erreur JS et la fermeture du tour, par tRPC. Aucun dispatch
+    // d'atelier ici : les procédures lues et fermées ne démarrent rien.
+    if (process.env.PARCOURS_TOUR === '1') {
+        await etape(page, 'builder-tour', async () => {
+            const projet = page.url().match(/\/project\/([0-9a-f-]{36})/)?.[1];
+            if (!projet) throw new Error("projet non ouvert : pas d'identifiant dans l'adresse");
+            const erreursAvant = erreursJs.length;
+            const appelTrpc = async (chemin, mutation) => {
+                const rep = mutation
+                    ? await page.request.post(`${BUILDER}/api/trpc/${chemin}`, { headers: { Origin: BUILDER }, data: { json: { projectId: projet } } })
+                    : await page.request.get(
+                          `${BUILDER}/api/trpc/${chemin}?input=${encodeURIComponent(JSON.stringify({ json: { projectId: projet } }))}`,
+                          { headers: { Origin: BUILDER } },
+                      );
+                if (!rep.ok()) throw faux(`tRPC ${chemin} : HTTP ${rep.status()}`);
+                return (await rep.json()).result.data.json;
+            };
+            const fichiers = (await appelTrpc('tour.fichiers')).fichiers;
+            let detail = `fichiers du tour : ${fichiers.length}`;
+            if (iaBranchee) {
+                const ligne = page.getByText('Modifications de ce tour').first();
+                await ligne.waitFor({ timeout: 60_000 }).catch(() => {
+                    throw faux('ligne « Modifications de ce tour » absente sous la réponse');
+                });
+                const annuler = (await page.getByRole('button', { name: 'Annuler ce tour' }).count()) > 0;
+                if (annuler !== fichiers.length > 0) {
+                    throw faux(`« Annuler ce tour » ${annuler ? 'présent' : 'absent'} alors que ${fichiers.length} fichier(s) modifié(s)`);
+                }
+                detail += `, ligne affichée, « Annuler ce tour » ${annuler ? 'présent' : 'absent'}`;
+            } else {
+                detail += ', IA non branchée : affichage non vérifié';
+            }
+            // Fermeture en base : la première fermeture ferme ce qui est ouvert, la seconde ne trouve plus rien.
+            const ferme = await appelTrpc('tour.fermer', true);
+            const encore = await appelTrpc('tour.fermer', true);
+            if (encore.fermes !== 0) throw faux(`tour encore ouvert après fermeture (${encore.fermes})`);
+            if (erreursJs.length > erreursAvant) throw faux(`erreur JS pendant le tour : ${erreursJs.at(-1)}`);
+            return `${detail}, fermeture : ${ferme.fermes} tour(s) fermé(s), aucune erreur JS`;
+        });
+    }
 } finally {
     if (iaBranchee) {
         const rep = await page.request
