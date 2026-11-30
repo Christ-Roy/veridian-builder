@@ -1,0 +1,19 @@
+#!/bin/sh
+# Avant chaque push : gardes centrales Veridian (trivy, secrets du diff sortant), puis typecheck, lint à base figée
+# et tests. Un dépôt Husky pose son propre core.hooksPath : le crochet global de la machine n'y tourne plus, d'où
+# l'appel explicite aux gardes (`gardes --help`). Sur le bastion, le calcul part sur un nœud libre (lourd-si-bastion).
+RACINE="$(git rev-parse --show-toplevel)" || exit 1
+cd "$RACINE" || exit 1
+refs="$(mktemp)"; trap 'rm -f "$refs"' EXIT
+cat >"$refs"
+G="$(command -v gardes 2>/dev/null || echo "$HOME/nomad-veridian/standards/controles-portables/gardes")"
+if [ -x "$G" ]; then
+    "$G" pre-push "$@" <"$refs" || exit 1
+else
+    echo "gardes : NON ABOUTI, introuvable sur cette machine ($G) ; vérification du dépôt seule." >&2
+fi
+if command -v lourd-si-bastion >/dev/null 2>&1; then
+    lourd-si-bastion sh scripts/verifier.sh
+else
+    sh scripts/verifier.sh
+fi

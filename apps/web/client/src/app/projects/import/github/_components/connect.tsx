@@ -5,10 +5,12 @@ import { CardDescription, CardTitle } from '@onlook/ui/card';
 import { Icons } from '@onlook/ui/icons';
 import { Separator } from '@onlook/ui/separator';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { StepContent, StepFooter, StepHeader } from '../../steps';
 import { useImportGithubProject } from '../_context';
 
 export const ConnectGithub = () => {
+    const t = useTranslations('pages.importFlow');
     const {
         prevStep,
         nextStep,
@@ -47,9 +49,9 @@ export const ConnectGithub = () => {
                         <Icons.GitHubLogo className="w-6 h-6" />
                     </div>
                 </div>
-                <CardTitle className="text-xl font-normal">{'Connect to GitHub'}</CardTitle>
+                <CardTitle className="text-xl font-normal">{t('connectTitle')}</CardTitle>
                 <CardDescription className="font-normal">
-                    {'Work with real code directly in Onlook'}
+                    {t('connectDescription')}
                 </CardDescription>
             </StepHeader>
             <StepContent>
@@ -63,11 +65,11 @@ export const ConnectGithub = () => {
                     <Separator orientation="horizontal" className="shrink-0 bg-border mb-6" />
                     {itemContent({
                         title: installation.hasInstallation
-                            ? 'GitHub App already connected'
-                            : 'Install Onlook GitHub App',
+                            ? t('appConnected')
+                            : t('installApp'),
                         description: installation.hasInstallation
-                            ? 'You can access your repositories through the GitHub App'
-                            : 'Get secure repository access with fine-grained permissions',
+                            ? t('appConnectedDescription')
+                            : t('installAppDescription'),
                         icon: installation.hasInstallation
                             ? <Icons.Check className="w-5 h-5 text-green-500" />
                             : <Icons.GitHubLogo className="w-5 h-5" />,
@@ -82,7 +84,7 @@ export const ConnectGithub = () => {
             </StepContent>
             <StepFooter>
                 <Button onClick={prevStep} variant="outline">
-                    Cancel
+                    {t('cancel')}
                 </Button>
 
                 {installation.hasInstallation ? (
@@ -97,7 +99,7 @@ export const ConnectGithub = () => {
                         </Button>
                         <Button className="px-3 py-2" onClick={nextStep}>
                             <Icons.ArrowRight className="w-4 h-4 mr-2" />
-                            <span>Continue</span>
+                            <span>{t('continue')}</span>
                         </Button>
                     </div>
                 ) : (
@@ -107,7 +109,7 @@ export const ConnectGithub = () => {
                         disabled={installation.isChecking}
                     >
                         <Icons.GitHubLogo className="w-4 h-4 mr-2" />
-                        <span>Install GitHub App</span>
+                        <span>{t('installAppButton')}</span>
                     </Button>
                 )}
             </StepFooter>

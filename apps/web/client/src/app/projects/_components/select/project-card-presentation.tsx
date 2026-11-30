@@ -11,6 +11,7 @@ import {
 import { Icons } from '@onlook/ui/icons';
 import { timeAgo } from '@onlook/utility';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 interface ProjectCardPresentationProps {
@@ -51,6 +52,7 @@ export function ProjectCardPresentation({
     onDelete,
     isTemplate = false,
 }: ProjectCardPresentationProps) {
+    const t = useTranslations('pages.projects');
     const SHOW_DESCRIPTION = false;
     const lastUpdated = useMemo(() => timeAgo(project.metadata.updatedAt), [project.metadata.updatedAt]);
 
@@ -109,7 +111,7 @@ export function ProjectCardPresentation({
                                     className="text-foreground-active hover:!bg-background-onlook hover:!text-foreground-active gap-2"
                                 >
                                     <Icons.Pencil className="w-4 h-4" />
-                                    Rename Project
+                                    {t('renameProject')}
                                 </DropdownMenuItem>
                             )}
                             {onClone && (
@@ -121,7 +123,7 @@ export function ProjectCardPresentation({
                                     className="text-foreground-active hover:!bg-background-onlook hover:!text-foreground-active gap-2"
                                 >
                                     <Icons.Copy className="w-4 h-4" />
-                                    Clone Project
+                                    {t('cloneProject')}
                                 </DropdownMenuItem>
                             )}
                             {onToggleTemplate && (
@@ -135,12 +137,12 @@ export function ProjectCardPresentation({
                                     {isTemplate ? (
                                         <>
                                             <Icons.CrossL className="w-4 h-4 text-purple-600" />
-                                            Unmark as template
+                                            {t('unmarkTemplate')}
                                         </>
                                     ) : (
                                         <>
                                             <Icons.FilePlus className="w-4 h-4" />
-                                            Convert to template
+                                            {t('convertTemplate')}
                                         </>
                                     )}
                                 </DropdownMenuItem>
@@ -154,7 +156,7 @@ export function ProjectCardPresentation({
                                     className="gap-2 text-red-400 hover:!bg-red-200/80 hover:!text-red-700 dark:text-red-200 dark:hover:!bg-red-800 dark:hover:!text-red-100"
                                 >
                                     <Icons.Trash className="w-4 h-4" />
-                                    Delete Project
+                                    {t('deleteProject')}
                                 </DropdownMenuItem>
                             )}
                         </DropdownMenuContent>
@@ -169,7 +171,7 @@ export function ProjectCardPresentation({
                             className="gap-2 border border-gray-300 w-auto cursor-pointer bg-white text-black hover:bg-gray-100"
                         >
                             <Icons.PencilPaper />
-                            <p>Edit App</p>
+                            <p>{t('editApp')}</p>
                         </Button>
                     </div>
                 )}

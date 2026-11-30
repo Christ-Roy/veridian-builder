@@ -2,6 +2,7 @@ import { useEditorEngine } from '@/components/store/editor';
 import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from '@onlook/ui/tooltip';
 import { toNormalCase } from '@onlook/utility';
 import { camelCase } from 'lodash';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 interface ColorNameInputProps {
@@ -23,6 +24,7 @@ export const ColorNameInput = ({
     disabled = false,
     onBlur,
 }: ColorNameInputProps) => {
+    const t = useTranslations('leftPanel');
     const [inputValue, setInputValue] = useState(toNormalCase(initialName));
     const [error, setError] = useState<string | null>(null);
     const editorEngine = useEditorEngine();
@@ -34,15 +36,15 @@ export const ColorNameInput = ({
 
     const validateName = (value: string): string | null => {
         if (value === '') {
-            return 'Color name cannot be empty';
+            return t('brand.color.nameEmpty');
         }
 
         // Allow full numbers (e.g. "123") but not allow names starting with numbers (e.g. "1abc")
         if (!/^[a-zA-Z0-9\s]+$/.test(value)) {
-            return 'Color name can only contain text, numbers, and spaces';
+            return t('brand.color.nameInvalidChars');
         }
         if (/^[0-9]/.test(value) && !/^[0-9\s]+$/.test(value)) {
-            return 'Color name cannot start with a number';
+            return t('brand.color.nameStartsWithNumber');
         }
 
         // Skip this check if we're editing the same name
@@ -54,13 +56,13 @@ export const ColorNameInput = ({
         // Check in provided list first
         if (existingNames.length > 0) {
             if (existingNames.includes(camelCase(value))) {
-                return 'Color name already exists';
+                return t('brand.color.nameExists');
             }
         } else {
             // Check in theme manager
             const themeManagerNames = Object.keys(themeManager.colorGroups);
             if (themeManagerNames.includes(camelCase(value))) {
-                return 'Color name already exists';
+                return t('brand.color.nameExists');
             }
         }
 
@@ -101,7 +103,7 @@ export const ColorNameInput = ({
                     className={`text-sm font-normal w-full rounded-md border ${
                         error ? 'border-red-500' : 'border-white/10'
                     } bg-background-secondary px-2 py-1 ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
-                    placeholder="Enter color name"
+                    placeholder={t('brand.color.namePlaceholder')}
                     autoFocus={autoFocus}
                     disabled={disabled}
                 />

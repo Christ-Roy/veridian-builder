@@ -47,3 +47,9 @@ mise.toml
 
 # Temporary files
 .tmp/
+
+# Worktrees des agents Claude
+.claude/
+
+# Captures des parcours en navigateur
+captures/

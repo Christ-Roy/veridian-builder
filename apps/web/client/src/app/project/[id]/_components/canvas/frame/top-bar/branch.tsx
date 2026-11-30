@@ -13,6 +13,7 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { BranchControls } from "../../../branch/branch-controls";
 import { HoverOnlyTooltip } from "../../../editor-bar/hover-tooltip";
+import { useTranslations } from 'next-intl';
 
 interface BranchDisplayProps {
     frame: Frame;
@@ -22,6 +23,7 @@ interface BranchDisplayProps {
 }
 
 export const BranchDisplay = observer(({ frame, tooltipSide = "top", buttonSize = "sm", buttonClassName }: BranchDisplayProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const frameBranch = editorEngine.branches.getBranchById(frame.branchId);
     const [isOpen, setIsOpen] = useState(false);
@@ -32,7 +34,7 @@ export const BranchDisplay = observer(({ frame, tooltipSide = "top", buttonSize 
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={setIsOpen}>
-            <HoverOnlyTooltip content="Branch" side={tooltipSide} className="mb-1" hideArrow>
+            <HoverOnlyTooltip content={t('canvas.branch')} side={tooltipSide} className="mb-1" hideArrow>
                 <DropdownMenuTrigger asChild>
                     <Button
                         variant="ghost"

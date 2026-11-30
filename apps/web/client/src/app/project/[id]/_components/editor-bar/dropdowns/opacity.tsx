@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDropdownControl } from "../hooks/use-dropdown-manager";
 import { HoverOnlyTooltip } from "../hover-tooltip";
 import { ToolbarButton } from "../toolbar-button";
+import { useTranslations } from 'next-intl';
 
 const OPACITY_PRESETS = [100, 80, 75, 50, 25, 10, 0];
 
@@ -41,6 +42,7 @@ const useOpacityControl = () => {
 };
 
 export const Opacity = observer(() => {
+    const t = useTranslations('editorChrome');
     const { opacity, handleOpacityChange } = useOpacityControl();
     const inputRef = useRef<HTMLInputElement>(null);
 
@@ -63,7 +65,7 @@ export const Opacity = observer(() => {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-            <HoverOnlyTooltip content="Layer Opacity" side="bottom" className="mt-1" hideArrow disabled={isOpen}>
+            <HoverOnlyTooltip content={t('editorBar.opacity.title')} side="bottom" className="mt-1" hideArrow disabled={isOpen}>
                 <DropdownMenuTrigger asChild>
                     <ToolbarButton
                         isOpen={isOpen}
@@ -80,7 +82,7 @@ export const Opacity = observer(() => {
                             onChange={onInputChange}
                             onClick={(e) => e.stopPropagation()}
                             className="px-1 w-8 text-left data-[state=open]:text-white text-small focus:text-foreground-primary focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-none !bg-transparent border-none group-hover:text-foreground-primary focus:ring-0 focus:outline-none text-muted-foreground !hide-spin-buttons no-focus-ring [appearance:textfield] group-hover:text-foreground-primary transition-colors duration-150 hover"
-                            aria-label="Opacity percentage"
+                            aria-label={t('editorBar.opacity.percentage')}
                         />
                         <span
                             onClick={(e) => e.stopPropagation()}

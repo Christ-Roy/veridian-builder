@@ -1,10 +1,9 @@
 import { ChatType } from '@onlook/models';
-import { type InferUITools, type ToolSet } from 'ai';
+import type { InferUITools, ToolSet } from 'ai';
 import {
     BashEditTool,
     BashReadTool,
     CheckErrorsTool,
-    FuzzyEditFileTool,
     GlobTool,
     GrepTool,
     ListBranchesTool,
@@ -13,13 +12,11 @@ import {
     ReadFileTool,
     ReadStyleGuideTool,
     SandboxTool,
-    ScrapeUrlTool,
     SearchReplaceEditTool,
     SearchReplaceMultiEditFileTool,
     TerminalCommandTool,
     TypecheckTool,
     UploadImageTool,
-    WebSearchTool,
     WriteFileTool,
 } from './classes';
 import type { BaseTool } from './models/base';
@@ -39,8 +36,6 @@ const readOnlyToolClasses = [
     OnlookInstructionsTool,
     ReadStyleGuideTool,
     ListBranchesTool,
-    ScrapeUrlTool,
-    WebSearchTool,
     GlobTool,
     GrepTool,
     TypecheckTool,
@@ -49,7 +44,6 @@ const readOnlyToolClasses = [
 const editOnlyToolClasses = [
     SearchReplaceEditTool,
     SearchReplaceMultiEditFileTool,
-    FuzzyEditFileTool,
     WriteFileTool,
     BashEditTool,
     SandboxTool,

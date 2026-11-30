@@ -1,28 +1,49 @@
-# Build Onlook web client
-FROM oven/bun:1
+# Image de prod de Veridian Builder (apps/web/client, Next.js standalone).
+# Construite par la CI uniquement (jamais de docker build sur un noeud).
+# syntax=docker/dockerfile:1
 
+FROM node:22-slim AS build
 WORKDIR /app
-
-# Set build and production environment
-ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV STANDALONE_BUILD=true
-ENV HOSTNAME=0.0.0.0
-ENV PORT=3000
+RUN npm install -g bun@1.3.1
 
-# Copy everything (monorepo structure)
 COPY . .
-
-# Install dependencies and build
 RUN bun install --frozen-lockfile
+
+# Seuls les NEXT_PUBLIC_* publics sont figes au build (inlines dans le bundle). Aucun secret ici :
+# SKIP_ENV_VALIDATION saute la validation de src/env.ts au build ; elle reprend au demarrage avec l'environnement reel.
+ARG NEXT_PUBLIC_SITE_URL=https://builder.app.veridian.site
+ARG NEXT_PUBLIC_VERIDIAN_HUB_URL=https://app.veridian.site
+ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
+    NEXT_PUBLIC_VERIDIAN_HUB_URL=$NEXT_PUBLIC_VERIDIAN_HUB_URL \
+    SKIP_ENV_VALIDATION=1 \
+    STANDALONE_BUILD=true \
+    NODE_ENV=production
 RUN cd apps/web/client && bun run build:standalone
 
-# Expose the application port
+# Migrations Drizzle autonomes : migrer.mjs, ses fichiers SQL et ses deux seules dependances, recopiees depuis
+# l'installation figee (memes versions que l'app). Lancees par la tache prestart du job : node /opt/migrer/migrer.mjs
+RUN mkdir -p /opt/migrer/node_modules /opt/migrer/packages/db \
+    && cp migrer.mjs /opt/migrer/ \
+    && cp -r packages/db/drizzle /opt/migrer/packages/db/ \
+    && cp -rL node_modules/drizzle-orm node_modules/postgres /opt/migrer/node_modules/ \
+    && cd /opt/migrer && node -e "import('drizzle-orm/postgres-js/migrator').then(()=>import('postgres')).then(()=>console.log('migrer: dependances resolues'))"
+
+FROM node:22-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0 \
+    PORT=3000
+
+RUN groupadd --system --gid 1001 nextjs && useradd --system --uid 1001 --gid nextjs --no-create-home nextjs
+
+COPY --from=build --chown=nextjs:nextjs /app/apps/web/client/.next/standalone ./
+COPY --from=build --chown=nextjs:nextjs /opt/migrer /opt/migrer
+
+# Racine en lecture seule (readonly_rootfs) : le job monte un tmpfs sur ce dossier pour le cache Next (images, ISR).
+RUN rm -rf apps/web/client/.next/cache && mkdir -p apps/web/client/.next/cache && chown nextjs:nextjs apps/web/client/.next/cache
+
+USER nextjs
 EXPOSE 3000
-
-# Health check to ensure the application is running
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-    CMD bun -e "fetch('http://localhost:3000').then(r => r.ok ? process.exit(0) : process.exit(1)).catch(() => process.exit(1))"
-
-# Start the Next.js server
-CMD ["bun", "apps/web/client/server.js"]
+CMD ["node", "apps/web/client/server.js"]

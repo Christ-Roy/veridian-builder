@@ -1,3 +1,6 @@
+import { capitalizeFirstLetter } from '@onlook/utility';
+import { useTranslations } from 'next-intl';
+
 export enum SettingsTabValue {
     DOMAIN = 'domain',
     PROJECT = 'project',
@@ -15,5 +18,30 @@ export interface SettingTab {
 }
 
 export const ComingSoonTab = () => {
-    return <div>Coming soon...</div>;
+    const t = useTranslations('ui.settings');
+    return <div>{t('comingSoon')}</div>;
+};
+
+export const useSettingsTabLabel = () => {
+    const t = useTranslations('ui.settings');
+    return (label: string): string => {
+        switch (label) {
+            case SettingsTabValue.PREFERENCES:
+                return t('tabAccount');
+            case SettingsTabValue.SUBSCRIPTION:
+                return t('tabSubscription');
+            case SettingsTabValue.SITE:
+                return t('tabSite');
+            case SettingsTabValue.DOMAIN:
+                return t('tabDomain');
+            case SettingsTabValue.PROJECT:
+                return t('tabProject');
+            case SettingsTabValue.VERSIONS:
+                return t('tabVersions');
+            case SettingsTabValue.ADVANCED:
+                return t('tabAdvanced');
+            default:
+                return capitalizeFirstLetter(label.toLowerCase());
+        }
+    };
 };

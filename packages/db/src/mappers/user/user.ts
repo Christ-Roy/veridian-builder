@@ -1,20 +1,7 @@
 import type { User } from '@onlook/models';
 import type { User as DbUser } from '../../schema';
 
-export const toDbUser = (user: User): DbUser => {
-    return {
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        displayName: user.displayName,
-        email: user.email,
-        avatarUrl: user.avatarUrl,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-        stripeCustomerId: user.stripeCustomerId,
-        githubInstallationId: user.githubInstallationId,
-    };
-};
+// Pas de `toDbUser` : les copies d'utilisateurs sont écrites par le callback OIDC (lib/auth/utilisateur.ts), jamais depuis le modèle.
 
 export const fromDbUser = (user: DbUser): User => {
     return {
@@ -26,7 +13,6 @@ export const fromDbUser = (user: DbUser): User => {
         avatarUrl: user.avatarUrl,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
-        stripeCustomerId: user.stripeCustomerId,
         githubInstallationId: user.githubInstallationId,
     };
 };

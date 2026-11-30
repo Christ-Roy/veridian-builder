@@ -10,6 +10,7 @@ import { observer } from 'mobx-react-lite';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import type { SendMessage } from '../../../_hooks/use-chat';
+import { useTranslations } from 'next-intl';
 
 interface ErrorSectionProps {
     isStreaming: boolean;
@@ -17,6 +18,7 @@ interface ErrorSectionProps {
 }
 
 export const ErrorSection = observer(({ isStreaming, onSendMessage }: ErrorSectionProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [isOpen, setIsOpen] = useState(false);
     const allErrors = editorEngine.branches.getAllErrors();
@@ -26,7 +28,7 @@ export const ErrorSection = observer(({ isStreaming, onSendMessage }: ErrorSecti
         toast.promise(
             onSendMessage('How can I resolve these errors? If you propose a fix, please make it concise.', ChatType.FIX),
             {
-                error: 'Failed to send fix error message. Please try again.',
+                error: t('chat.errors.sendFixFailed'),
             }
         )
     };
@@ -62,12 +64,12 @@ export const ErrorSection = observer(({ isStreaming, onSendMessage }: ErrorSecti
                             />
                             <div className="text-start min-w-0 flex-1">
                                 <p className="text-amber-800 dark:text-amber-200 truncate text-small pointer-events-none select-none">
-                                    {errorCount === 1 ? 'Error' : `${errorCount} Errors`}
+                                    {errorCount === 1 ? t('chat.errors.one') : t('chat.errors.many', { count: String(errorCount) })}
                                 </p>
                                 <p className="text-amber-800 dark:text-yellow-200 hidden truncate text-small pointer-events-none select-none max-w-[300px]">
                                     {errorCount === 1
                                         ? allErrors[0]?.content
-                                        : `You have ${errorCount} errors`}
+                                        : t('chat.errors.youHave', { count: String(errorCount) })}
                                 </p>
                             </div>
                         </div>
@@ -81,7 +83,7 @@ export const ErrorSection = observer(({ isStreaming, onSendMessage }: ErrorSecti
                             onClick={sendFixError}
                         >
                             <Icons.MagicWand className="h-4 w-4 mr-2" />
-                            Fix
+                            {t('chat.errors.fix')}
                         </Button>
                     </div>
                 </div>

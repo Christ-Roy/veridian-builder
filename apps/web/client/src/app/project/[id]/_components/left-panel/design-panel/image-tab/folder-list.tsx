@@ -2,6 +2,7 @@
 
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
+import { useTranslations } from 'next-intl';
 import type { FolderData } from './types';
 
 interface FolderListProps {
@@ -10,6 +11,7 @@ interface FolderListProps {
 }
 
 export const FolderList = ({ folders, onFolderClick }: FolderListProps) => {
+    const t = useTranslations('leftPanel');
     if (folders.length === 0) {
         return null;
     }
@@ -17,7 +19,7 @@ export const FolderList = ({ folders, onFolderClick }: FolderListProps) => {
     return (
         <div className="flex flex-col gap-2">
             <div className="text-xs font-medium text-foreground-secondary">
-                Folders
+                {t('images.folders')}
             </div>
             <div className="flex flex-wrap gap-1">
                 {folders.map((folder) => (

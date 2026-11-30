@@ -1,17 +1,6 @@
 import type { DomElement, LayerNode } from '@onlook/models';
 import { EditorMode } from '@onlook/models';
-import {
-    type Action,
-    type EditTextAction,
-    type GroupElementsAction,
-    type InsertElementAction,
-    type InsertImageAction,
-    type MoveElementAction,
-    type RemoveElementAction,
-    type RemoveImageAction,
-    type UngroupElementsAction,
-    type UpdateStyleAction,
-} from '@onlook/models/actions';
+import type { Action, EditTextAction, GroupElementsAction, InsertElementAction, InsertImageAction, MoveElementAction, RemoveElementAction, RemoveImageAction, UngroupElementsAction, UpdateStyleAction } from '@onlook/models/actions';
 import { StyleChangeType } from '@onlook/models/style';
 import { assertNever } from '@onlook/utility';
 import { cloneDeep, debounce } from 'lodash';
@@ -33,7 +22,6 @@ export class ActionManager {
             return;
         }
         await this.editorEngine.code.write(action);
-        this.editorEngine.posthog.capture('undo');
     }
 
     async redo() {
@@ -42,7 +30,6 @@ export class ActionManager {
             return;
         }
         await this.editorEngine.code.write(action);
-        this.editorEngine.posthog.capture('redo');
     }
 
     private async dispatch(action: Action) {

@@ -11,6 +11,7 @@ import { Input } from '@onlook/ui/input';
 import { Label } from '@onlook/ui/label';
 import { cn } from '@onlook/ui/utils';
 import path from 'path';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { getFileTemplate } from '../shared/file-templates';
 
@@ -29,6 +30,7 @@ export const FileModal = ({
     onSuccess,
     onCreateFile,
 }: FileModalProps) => {
+    const t = useTranslations('leftPanel');
 
     const [name, setName] = useState('');
     const [currentPath, setCurrentPath] = useState(basePath);
@@ -46,9 +48,9 @@ export const FileModal = ({
         return path.join(currentPath, name).replace(/\\/g, '/');
     }, [currentPath, name]);
 
-    const title = 'Create New File';
-    const buttonText = 'Create File';
-    const loadingText = 'Creating file...';
+    const title = t('code.fileModal.title');
+    const buttonText = t('code.fileModal.create');
+    const loadingText = t('code.fileModal.creating');
     const placeholder = 'component.tsx';
 
     const handleSubmit = async () => {
@@ -67,7 +69,7 @@ export const FileModal = ({
             onSuccess?.();
         } catch (error) {
             console.error('Failed to create file:', error);
-            const errorMessage = error instanceof Error ? error.message : 'Failed to create file';
+            const errorMessage = error instanceof Error ? error.message : t('code.fileModal.failed');
             setWarning(errorMessage);
         } finally {
             setIsLoading(false);
@@ -82,14 +84,14 @@ export const FileModal = ({
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>
-                        Create a new file
+                        {t('code.fileModal.description')}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-4 py-4">
                     <div className="space-y-2">
                         <Label htmlFor="path">
-                            Directory Path
+                            {t('code.folderModal.directoryPath')}
                         </Label>
                         <Input
                             id="path"
@@ -100,12 +102,12 @@ export const FileModal = ({
                             className="text-sm"
                         />
                         <p className="text-xs text-muted-foreground">
-                            Path where the file will be created
+                            {t('code.fileModal.pathHint')}
                         </p>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="name">
-                            File Name
+                            {t('code.fileModal.fileName')}
                         </Label>
                         <Input
                             id="name"
@@ -131,7 +133,7 @@ export const FileModal = ({
                         )}
                         {fullPath && !warning && (
                             <p className="text-sm text-muted-foreground">
-                                Full path: <code className="bg-background-secondary px-1 py-0.5 rounded text-xs">{fullPath}</code>
+                                {t('code.folderModal.fullPath')} <code className="bg-background-secondary px-1 py-0.5 rounded text-xs">{fullPath}</code>
                             </p>
                         )}
                     </div>
@@ -143,7 +145,7 @@ export const FileModal = ({
                         onClick={() => setShow(false)}
                         disabled={isLoading}
                     >
-                        Cancel
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         variant="outline"

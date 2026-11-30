@@ -41,7 +41,7 @@ export const PRODUCT_LINKS: NavigationLink[] = [
     {
         title: 'All Features',
         href: Routes.FEATURES,
-        description: 'See everything Onlook offers',
+        description: 'See everything Veridian Builder offers',
     },
 ];
 
@@ -49,7 +49,7 @@ export const RESOURCES_LINKS: NavigationLink[] = [
     {
         title: 'Documentation',
         href: ExternalRoutes.DOCS,
-        description: 'Learn how to use Onlook',
+        description: 'Learn how to use Veridian Builder',
         external: true,
     },
     {
@@ -77,11 +77,6 @@ export const ABOUT_LINKS: NavigationLink[] = [
         title: 'About Us',
         href: Routes.ABOUT,
         description: 'Learn about our mission',
-    },
-    {
-        title: 'FAQ',
-        href: Routes.FAQ,
-        description: 'Common questions',
     },
     {
         title: 'Book a Demo',

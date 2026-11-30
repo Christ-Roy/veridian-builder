@@ -2,8 +2,10 @@ import { useEditorEngine } from '@/components/store/editor';
 import { memo, useEffect, useState } from 'react';
 import { InputRadio } from '../../inputs/input-radio';
 import { layoutTypeOptions } from './index';
+import { useTranslations } from 'next-intl';
 
 export const TypeInput = memo(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [value, setValue] = useState<string>(
         editorEngine.style.selectedStyle?.styles.computed.display ?? 'block',
@@ -15,7 +17,7 @@ export const TypeInput = memo(() => {
 
     return (
         <div className="flex items-center gap-0">
-            <span className="text-sm text-muted-foreground w-20"> Type </span>
+            <span className="text-sm text-muted-foreground w-20"> {t('editorBar.display.type')} </span>
             <InputRadio
                 options={Object.values(layoutTypeOptions)}
                 value={value}

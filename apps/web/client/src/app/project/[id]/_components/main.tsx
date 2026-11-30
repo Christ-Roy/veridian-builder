@@ -1,7 +1,6 @@
 'use client';
 
 import { useEditorEngine } from '@/components/store/editor';
-import { SubscriptionModal } from '@/components/ui/pricing-modal';
 import { SettingsModalWithProjects } from '@/components/ui/settings-modal/with-project';
 import { EditorAttributes } from '@onlook/constants';
 import { EditorMode } from '@onlook/models';
@@ -10,6 +9,7 @@ import { Icons } from '@onlook/ui/icons';
 import { TooltipProvider } from '@onlook/ui/tooltip';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { usePanelMeasurements } from '../_hooks/use-panel-measure';
@@ -22,6 +22,7 @@ import { RightPanel } from './right-panel';
 import { TopBar } from './top-bar';
 
 export const Main = observer(() => {
+    const t = useTranslations('pages.editor');
     const router = useRouter();
     const editorEngine = useEditorEngine();
     const { isProjectReady, error } = useStartProject();
@@ -59,12 +60,12 @@ export const Main = observer(() => {
             <div className="h-screen w-screen flex items-center justify-center gap-2 flex-col">
                 <div className="flex flex-row items-center justify-center gap-2">
                     <Icons.ExclamationTriangle className="h-6 w-6 text-foreground-primary" />
-                    <div className="text-xl">Error starting project: {error}</div>
+                    <div className="text-xl">{t('startError', { error })}</div>
                 </div>
                 <Button onClick={() => {
                     router.push('/');
                 }}>
-                    Go to home
+                    {t('goHome')}
                 </Button>
             </div>
         );
@@ -74,7 +75,7 @@ export const Main = observer(() => {
         return (
             <div className="h-screen w-screen flex items-center justify-center gap-2">
                 <Icons.LoadingSpinner className="h-6 w-6 animate-spin text-foreground-primary" />
-                <div className="text-xl">Loading project...</div>
+                <div className="text-xl">{t('loading')}</div>
             </div>
         );
     }
@@ -128,7 +129,6 @@ export const Main = observer(() => {
                 <BottomBar />
             </div>
             <SettingsModalWithProjects />
-            <SubscriptionModal />
         </TooltipProvider >
     );
 });

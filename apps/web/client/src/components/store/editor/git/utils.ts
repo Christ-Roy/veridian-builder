@@ -1,4 +1,5 @@
 import type { GitMessageCheckpoint } from '@onlook/models';
+import { tToast } from '@/utils/intl-toast';
 import { toast } from '@onlook/ui/sonner';
 
 import type { EditorEngine } from '../engine';
@@ -27,14 +28,14 @@ export async function restoreCheckpoint(
         const branchData = editorEngine.branches.getBranchDataById(targetBranchId);
 
         if (!branchData) {
-            toast.error('Branch not found');
+            toast.error(tToast('branchNotFound', 'Branch not found'));
             return { success: false, error: 'Branch not found' };
         }
 
         // Save current state before restoring
         const saveResult = await branchData.sandbox.gitManager.createCommit(BACKUP_COMMIT_MESSAGE);
         if (!saveResult.success) {
-            toast.warning('Failed to save before restoring backup');
+            toast.warning(tToast('saveBeforeRestoreFailed', 'Failed to save before restoring backup'));
         }
 
         // Restore to the specified commit
@@ -48,15 +49,15 @@ export async function restoreCheckpoint(
 
         const branchName =
             editorEngine.branches.getBranchById(targetBranchId)?.name || targetBranchId;
-        toast.success('Restored to backup!', {
-            description: `Branch "${branchName}" has been restored`,
+        toast.success(tToast('restored', 'Restored to backup!'), {
+            description: tToast('branchRestored', `Branch "${branchName}" has been restored`, { name: branchName }),
         });
 
         return { success: true };
     } catch (error) {
         console.error('Failed to restore checkpoint:', error);
         const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        toast.error('Failed to restore checkpoint', {
+        toast.error(tToast('restoreCheckpointFailed', 'Failed to restore checkpoint'), {
             description: errorMessage,
         });
         return { success: false, error: errorMessage };

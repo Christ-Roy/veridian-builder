@@ -9,7 +9,12 @@ import {
 import { getSandboxPreviewUrl, SandboxTemplates, Templates } from '@onlook/constants';
 import { shortenUuid } from '@onlook/utility/src/id';
 
+import { env } from '@/env';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
+
+export const BAC_A_SABLE_INDISPONIBLE = 'Bac à sable non configuré : aperçu bientôt disponible';
+// Vrai seulement si le fournisseur de bac à sable a sa clé (variable facultative).
+const sandboxConfigure = () => !!env.CSB_API_KEY;
 import { listAccessibleSandboxIds, verifySandboxAccess } from './helper';
 
 function getProvider({
@@ -56,8 +61,8 @@ export const sandboxRouter = createTRPCRouter({
             const newSandbox = await CodesandboxProvider.createProject({
                 source: 'template',
                 id: template.id,
-                title: input.title || 'Onlook Test Sandbox',
-                description: 'Test sandbox for Onlook sync engine',
+                title: input.title || 'Veridian Builder Test Sandbox',
+                description: 'Test sandbox for Veridian Builder sync engine',
                 tags: ['onlook-test'],
             });
 
@@ -75,6 +80,9 @@ export const sandboxRouter = createTRPCRouter({
         )
         .mutation(async ({ input, ctx }) => {
             const userId = ctx.user.id;
+            if (!sandboxConfigure()) {
+                throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
+            }
             await verifySandboxAccess(ctx.db, userId, input.sandboxId);
             const provider = await getProvider({
                 sandboxId: input.sandboxId,
@@ -137,6 +145,10 @@ export const sandboxRouter = createTRPCRouter({
             // Forking a sandbox tied to another user's project would clone their
             // source tree. Templates / fresh sandboxes resolve to no project and
             // are allowed (blank-project + local-import flows fork a template).
+            // Sans bac à sable configuré : pas de fork, la ligne de projet est créée sans identifiant.
+            if (!sandboxConfigure()) {
+                return { sandboxId: '', previewUrl: '' };
+            }
             await verifySandboxAccess(ctx.db, ctx.user.id, input.sandbox.id);
             const MAX_RETRY_ATTEMPTS = 3;
             let lastError: Error | null = null;
@@ -194,6 +206,12 @@ export const sandboxRouter = createTRPCRouter({
             }
         }),
     createFromGitHub: protectedProcedure
+        .use(async ({ next }) => {
+            if (!sandboxConfigure()) {
+                throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
+            }
+            return next();
+        })
         .input(
             z.object({
                 repoUrl: z.string(),

@@ -1,0 +1,209 @@
+// Parcours réel en production, dans un vrai Chromium : activation d'un compte de test au Hub (s'il a un lien
+// d'invitation), page d'accueil de Builder, connexion par le Hub (OIDC), liste des projets, création d'un projet,
+// éditeur ouvert. Une capture par étape dans OUT, et un journal JSON (états VRAI / FAUX / NON_ABOUTI par étape).
+// Variables : CH (chemin de Chromium), PW (dossier où playwright-core est installé), OUT, BUILDER_URL, HUB_URL,
+// ESSAI_EMAIL, ESSAI_MDP, ESSAI_INVITE (facultatif : lien d'onboarding à usage unique).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const require = createRequire(path.join(process.env.PW, 'package.json'));
+const { chromium } = require('playwright-core');
+
+const OUT = process.env.OUT ?? 'captures/parcours';
+const BUILDER = process.env.BUILDER_URL ?? 'https://builder.app.veridian.site';
+const HUB = process.env.HUB_URL ?? 'https://app.veridian.site';
+const EMAIL = process.env.ESSAI_EMAIL;
+const MDP = process.env.ESSAI_MDP;
+const INVITE = process.env.ESSAI_INVITE ?? '';
+// Facultatif : clé d'un modèle gratuit, branchée au compte d'essai PAR LE HUB le temps de la question, puis retirée.
+// Jamais écrite ni journalisée (elle arrive par le tube de lourd --secrets).
+const IA_CLE = process.env.IA_CLE ?? '';
+const IA_FOURNISSEUR = process.env.IA_FOURNISSEUR ?? 'openrouter';
+const IA_MODELE = process.env.IA_MODELE ?? '';
+let iaBranchee = false;
+// Projet créé par CE passage : supprimé en fin de parcours, même en échec (le compte freemium plafonne à 3 projets).
+let projetCree = '';
+mkdirSync(OUT, { recursive: true });
+
+const journal = [];
+const erreursJs = [];
+let n = 0;
+async function etape(page, nom, fn) {
+    n += 1;
+    const fichier = `${String(n).padStart(2, '0')}-${nom}.png`;
+    const r = { etape: nom, etat: 'NON_ABOUTI', detail: '', url: '', capture: fichier };
+    try {
+        r.detail = (await fn()) ?? '';
+        r.etat = 'VRAI';
+    } catch (e) {
+        r.etat = e?.faux ? 'FAUX' : 'NON_ABOUTI';
+        r.detail = String(e?.message ?? e).split('\n')[0];
+    }
+    r.url = page.url();
+    await page.screenshot({ path: path.join(OUT, fichier), fullPage: false }).catch(() => undefined);
+    journal.push(r);
+    console.log(`[${r.etat}] ${nom} : ${r.detail} (${r.url})`);
+    return r.etat === 'VRAI';
+}
+const faux = (m) => Object.assign(new Error(m), { faux: true });
+
+const navigateur = await chromium.launch({ executablePath: process.env.CH, args: ['--no-sandbox'] });
+const ctx = await navigateur.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => erreursJs.push(`${page.url()} : ${e.message}`));
+
+try {
+    if (INVITE) {
+        await etape(page, 'hub-activation', async () => {
+            await page.goto(INVITE, { waitUntil: 'networkidle' });
+            await page.getByRole('button', { name: /Activer mon compte/i }).click();
+            await page.getByLabel('Mot de passe', { exact: true }).fill(MDP);
+            await page.getByLabel('Confirmation').fill(MDP);
+            await page.getByRole('button', { name: /Créer mon accès/i }).click();
+            // Après l'activation, le Hub montre son accueil (« Bienvenue …, on prépare votre espace ») sur la même adresse.
+            const plusTard = page.getByText(/Plus tard, aller directement/i);
+            await plusTard.waitFor({ timeout: 45_000 });
+            await plusTard.click();
+            await page.waitForLoadState('networkidle').catch(() => undefined);
+            return 'compte activé, mot de passe posé, accueil du Hub passé';
+        });
+    }
+
+    await etape(page, 'builder-accueil', async () => {
+        const rep = await page.goto(BUILDER, { waitUntil: 'networkidle' });
+        if (!rep || rep.status() >= 400) throw faux(`HTTP ${rep?.status()}`);
+        await page.waitForTimeout(1500);
+        return `HTTP ${rep.status()}, titre « ${await page.title()} »`;
+    });
+
+    await etape(page, 'builder-se-connecter', async () => {
+        const bouton = page.getByRole('button', { name: /Se connecter/i }).or(page.getByRole('link', { name: /Se connecter/i }));
+        if ((await bouton.count()) === 0) throw faux('aucun bouton « Se connecter »');
+        const autres = await page.getByRole('button', { name: /Google|GitHub|mot de passe/i }).count();
+        if (autres > 0) throw faux(`${autres} bouton(s) de connexion en trop`);
+        await bouton.first().click();
+        await page.waitForURL((u) => u.host !== new URL(BUILDER).host || /projects/.test(u.pathname), { timeout: 30_000 });
+        return `redirigé vers ${new URL(page.url()).host}`;
+    });
+
+    if (new URL(page.url()).host === new URL(HUB).host) {
+        await etape(page, 'hub-connexion', async () => {
+            const champ = page.locator('input[type=email], input[name=email]').first();
+            if (await champ.count()) {
+                await champ.fill(EMAIL);
+                // Noms exacts : « Continuer avec Google » ou « … Microsoft » ne doivent jamais être cliqués (30/11 : le
+                // parcours partait chez Google).
+                const suite = page.getByRole('button', { name: /^\s*(Continuer|Suivant)\s*$/i });
+                if (await suite.count()) await suite.first().click();
+            }
+            const mdp = page.locator('input[type=password]').first();
+            await mdp.waitFor({ timeout: 20_000 });
+            await mdp.fill(MDP);
+            await page.getByRole('button', { name: /^\s*(Se connecter|Connexion)\s*$/i }).first().click();
+            await page.waitForURL((u) => u.host === new URL(BUILDER).host, { timeout: 45_000 });
+            return 'connecté au Hub, retour dans Builder';
+        });
+    }
+
+    await etape(page, 'builder-projets', async () => {
+        await page.waitForLoadState('networkidle').catch(() => undefined);
+        await page.waitForTimeout(2000);
+        if (new URL(page.url()).host !== new URL(BUILDER).host) throw faux(`pas dans Builder : ${page.url()}`);
+        if (/login/.test(new URL(page.url()).pathname)) throw faux('toujours sur la page de connexion');
+        return `page ${new URL(page.url()).pathname}`;
+    });
+
+    await etape(page, 'builder-nouveau-projet', async () => {
+        // Le bouton de la page vide, sinon le menu « Créer » puis « Projet vierge ».
+        const vierge = page.getByRole('button', { name: /Créer un projet vierge/i });
+        if (await vierge.count()) {
+            await vierge.first().click();
+        } else {
+            const menu = page.getByRole('button', { name: /^\s*Créer\s*$/i });
+            if ((await menu.count()) === 0) throw faux('aucun bouton de création de projet');
+            await menu.first().click();
+            await page.getByRole('menuitem', { name: /Projet vierge/i }).click();
+        }
+        // Compte freemium à sa limite (3 projets) : le refus doit s'afficher, puis on ouvre un projet existant.
+        const limite = page.getByText(/Limite de \d+ projets atteinte/i);
+        const issue = await Promise.race([
+            page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 }).then(() => 'cree'),
+            limite.first().waitFor({ timeout: 60_000 }).then(() => 'limite'),
+        ]);
+        if (issue === 'limite') {
+            await page.screenshot({ path: path.join(OUT, `${String(n).padStart(2, '0')}-limite-freemium.png`) });
+            await page.keyboard.press('Escape');
+            await page.getByRole('button', { name: /Modifier l'application/i }).first().click({ force: true });
+            await page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 });
+            return `limite freemium affichée, projet existant ouvert ${new URL(page.url()).pathname}`;
+        }
+        projetCree = new URL(page.url()).pathname.split('/project/')[1]?.split('/')[0] ?? '';
+        return `éditeur ${new URL(page.url()).pathname}`;
+    });
+
+    await etape(page, 'builder-editeur', async () => {
+        await page.waitForTimeout(8000);
+        if (!/\/project\//.test(new URL(page.url()).pathname)) throw faux(`pas dans l'éditeur : ${page.url()}`);
+        // 30/11 : l'éditeur tombait sur la page d'erreur de Next (« This page couldn't load ») sans que l'étape le voie.
+        const erreurBrute = await page
+            .getByText(/Application error|Unhandled|TRPCClientError|Failed to start sandbox|couldn.t load|Reload to try again/i)
+            .count();
+        if (erreurBrute) throw faux('erreur brute affichée');
+        // Visible, pas seulement présent : le 30/11 il était dans le DOM mais caché sous le voile « Démarrage de votre projet… ».
+        if (!(await page.getByText(/Aperçu bientôt disponible/i).first().isVisible())) throw faux('« Aperçu bientôt disponible » non visible');
+        if (await page.getByText(/Démarrage de votre projet|Chargement de vos composants/i).first().isVisible().catch(() => false)) {
+            throw faux('voile de chargement affiché sans bac à sable');
+        }
+        return 'éditeur ouvert, « Aperçu bientôt disponible » affiché';
+    });
+
+    if (IA_CLE) {
+        await etape(page, 'hub-branchement-ia', async () => {
+            const rep = await page.request.post(`${HUB}/api/ia/branchement`, {
+                headers: { Origin: HUB, 'Content-Type': 'application/json' },
+                data: { fournisseur: IA_FOURNISSEUR, modele: IA_MODELE || undefined, cle: IA_CLE },
+            });
+            if (!rep.ok()) throw faux(`branchement refusé : HTTP ${rep.status()} ${(await rep.text()).slice(0, 120)}`);
+            iaBranchee = true;
+            return `${IA_FOURNISSEUR} branché au compte (${IA_MODELE || 'modèle par défaut'})`;
+        });
+
+        await etape(page, 'builder-question-ia', async () => {
+            const champ = page.locator('textarea').first();
+            await champ.waitFor({ timeout: 20_000 });
+            await champ.fill('Combien font 7 fois 6 ? Réponds par le nombre seul.');
+            await champ.press('Enter');
+            const reponse = page.getByText(/\b42\b/);
+            const erreur = page
+                .locator('[data-veridian-ia]')
+                .or(page.getByText(/Connecter Claude|erreur|indisponible|limite|limit|Identité Veridian|Reconnectez/i));
+            const premier = await Promise.race([
+                reponse.first().waitFor({ timeout: 120_000 }).then(() => 'reponse'),
+                erreur.first().waitFor({ timeout: 120_000 }).then(() => 'erreur'),
+            ]);
+            if (premier === 'erreur') throw faux(`erreur affichée : ${(await erreur.first().innerText()).slice(0, 160)}`);
+            return 'réponse de l’assistant reçue (42)';
+        });
+    }
+} finally {
+    if (iaBranchee) {
+        const rep = await page.request
+            .delete(`${HUB}/api/ia/branchement?fournisseur=${IA_FOURNISSEUR}`, { headers: { Origin: HUB } })
+            .catch((e) => ({ ok: () => false, status: () => String(e) }));
+        console.log(`débranchement IA : ${rep.ok() ? 'fait' : `ÉCHEC ${rep.status()} : retirer à la main`}`);
+    }
+    if (projetCree) {
+        // Même chemin que l'app (tRPC project.delete, session du navigateur), jamais la base en direct.
+        const rep = await page.request
+            .post(`${BUILDER}/api/trpc/project.delete`, { headers: { Origin: BUILDER }, data: { json: { id: projetCree } } })
+            .catch((e) => ({ ok: () => false, status: () => String(e) }));
+        console.log(`suppression du projet ${projetCree} : ${rep.ok() ? 'faite' : `ÉCHEC ${rep.status()}`}`);
+        journal.push({ etape: 'nettoyage-projet', etat: rep.ok() ? 'VRAI' : 'NON_ABOUTI', detail: projetCree, url: '', capture: '' });
+    }
+    writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, date: new Date().toISOString() }, null, 2));
+    await navigateur.close();
+}
+const pire = journal.some((r) => r.etat === 'FAUX') || erreursJs.length ? 1 : journal.some((r) => r.etat === 'NON_ABOUTI') ? 2 : 0;
+console.log(`verdict : ${['VRAI', 'FAUX', 'NON_ABOUTI'][pire]} (${erreursJs.length} erreur(s) JS)`);
+process.exit(pire);

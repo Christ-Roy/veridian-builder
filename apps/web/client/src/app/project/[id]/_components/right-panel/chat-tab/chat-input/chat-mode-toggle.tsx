@@ -7,6 +7,7 @@ import { HoverOnlyTooltip } from '../../../editor-bar/hover-tooltip';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface ChatModeToggleProps {
     chatMode: ChatType;
@@ -15,6 +16,7 @@ interface ChatModeToggleProps {
 }
 
 export const ChatModeToggle = observer(({ chatMode, onChatModeChange, disabled = false }: ChatModeToggleProps) => {
+    const t = useTranslations('editorChrome');
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
@@ -31,7 +33,7 @@ export const ChatModeToggle = observer(({ chatMode, onChatModeChange, disabled =
         };
 
         const getCurrentModeLabel = () => {
-            return chatMode === ChatType.EDIT ? 'Build' : 'Ask';
+            return chatMode === ChatType.EDIT ? t('chat.mode.build') : t('chat.mode.ask');
         };
 
         const Icon = getCurrentModeIcon();
@@ -42,7 +44,7 @@ export const ChatModeToggle = observer(({ chatMode, onChatModeChange, disabled =
                     className='mb-1'
                     content={
                         <span>
-                            Open mode menu
+                            {t('chat.mode.openMenu')}
                         </span>
                     }
                     side="top"
@@ -86,7 +88,7 @@ export const ChatModeToggle = observer(({ chatMode, onChatModeChange, disabled =
                     )}
                 >
                     <Icons.Build className="w-4 h-4" />
-                    <span>Build</span>
+                    <span>{t('chat.mode.build')}</span>
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     onClick={() => onChatModeChange(ChatType.ASK)}
@@ -96,7 +98,7 @@ export const ChatModeToggle = observer(({ chatMode, onChatModeChange, disabled =
                     )}
                 >
                     <Icons.Ask className="w-4 h-4" />
-                    <span>Ask</span>
+                    <span>{t('chat.mode.ask')}</span>
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

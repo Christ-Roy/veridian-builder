@@ -5,11 +5,13 @@ import { api } from '@/trpc/react';
 import { LocalForageKeys, Routes } from '@/utils/constants';
 import { SandboxTemplates, Templates } from '@onlook/constants';
 import localforage from 'localforage';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
 export function useCreateBlankProject() {
+    const t = useTranslations('ui.hooks');
     const { data: user } = api.user.get.useQuery();
     const { mutateAsync: forkSandbox } = api.sandbox.fork.useMutation();
     const { mutateAsync: createProject } = api.project.create.useMutation();
@@ -38,8 +40,8 @@ export function useCreateBlankProject() {
 
             const newProject = await createProject({
                 project: {
-                    name: 'New Project',
-                    description: 'Your new blank project',
+                    name: t('blankProjectName'),
+                    description: t('blankProjectDesc'),
                     tags: ['blank'],
                 },
                 sandboxId,
@@ -55,11 +57,11 @@ export function useCreateBlankProject() {
             const errorMessage = error instanceof Error ? error.message : String(error);
 
             if (errorMessage.includes('502') || errorMessage.includes('sandbox')) {
-                toast.error('Sandbox service temporarily unavailable', {
-                    description: 'Please try again in a few moments. Our servers may be experiencing high load.',
+                toast.error(t('serviceUnavailable'), {
+                    description: t('serviceUnavailableDesc'),
                 });
             } else {
-                toast.error('Failed to create project', {
+                toast.error(t('createProjectFailed'), {
                     description: errorMessage,
                 });
             }

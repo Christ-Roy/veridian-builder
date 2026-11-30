@@ -1,4 +1,4 @@
-import { type ChatMessage } from '@onlook/models';
+import type { ChatMessage } from '@onlook/models';
 import { useChat } from '../../../../_hooks/use-chat';
 import { ChatInput } from '../chat-input';
 import { ChatMessages } from '../chat-messages';

@@ -10,8 +10,10 @@ import { motion } from 'motion/react';
 import { useState } from 'react';
 import { RestartSandboxButton } from './restart-sandbox-button';
 import { Terminal } from './terminal';
+import { useTranslations } from 'next-intl';
 
 export const TerminalArea = observer(({ children }: { children: React.ReactNode }) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const branches = editorEngine.branches;
 
@@ -66,7 +68,7 @@ export const TerminalArea = observer(({ children }: { children: React.ReactNode 
                                 <Icons.Terminal />
                             </button>
                         </TooltipTrigger>
-                        <TooltipContent sideOffset={5} hideArrow>Toggle Terminal</TooltipContent>
+                        <TooltipContent sideOffset={5} hideArrow>{t('bottomBar.toggleTerminal')}</TooltipContent>
                     </Tooltip>
                 </motion.div>
             ) : (
@@ -81,7 +83,7 @@ export const TerminalArea = observer(({ children }: { children: React.ReactNode 
                         transition={{ duration: 0.7 }}
                         className="text-small text-foreground-secondary ml-2 select-none"
                     >
-                        Terminal
+                        {t('bottomBar.terminal')}
                     </motion.span>
                     <div className="flex items-center gap-1">
                         <motion.div layout>{/* <RunButton /> */}</motion.div>
@@ -95,7 +97,7 @@ export const TerminalArea = observer(({ children }: { children: React.ReactNode 
                                     <Icons.ChevronDown />
                                 </button>
                             </TooltipTrigger>
-                            <TooltipContent sideOffset={5} hideArrow>Toggle Terminal</TooltipContent>
+                            <TooltipContent sideOffset={5} hideArrow>{t('bottomBar.toggleTerminal')}</TooltipContent>
                         </Tooltip>
                     </div>
                 </motion.div>
@@ -140,7 +142,7 @@ export const TerminalArea = observer(({ children }: { children: React.ReactNode 
                     </Tabs>
                 ) : (
                     <div className="flex items-center justify-center h-full text-muted-foreground">
-                        <span className="text-sm">No terminal sessions available</span>
+                        <span className="text-sm">{t('bottomBar.noTerminalSessions')}</span>
                     </div>
                 )}
             </div >

@@ -1,5 +1,5 @@
 import { JS_FILE_EXTENSIONS } from '@onlook/constants';
-import { type FileOperations } from '@onlook/utility';
+import type { FileOperations } from '@onlook/utility';
 import { describe, expect, test } from 'bun:test';
 import fs from 'fs';
 import path from 'path';

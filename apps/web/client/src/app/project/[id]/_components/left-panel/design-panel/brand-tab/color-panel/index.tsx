@@ -5,11 +5,13 @@ import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import type { Color } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { ColorNameInput } from './color-name-input';
 import { BrandPalletGroup } from './color-pallet-group';
 
 const ColorPanel = observer(() => {
+    const t = useTranslations('leftPanel');
     const [theme, setTheme] = useState<SystemTheme>(SystemTheme.LIGHT);
     const [isAddingNewGroup, setIsAddingNewGroup] = useState(false);
 
@@ -86,7 +88,7 @@ const ColorPanel = observer(() => {
                 >
                     <Icons.ArrowLeft className="h-4 w-4" />
                 </Button>
-                <h2 className="text-foreground text-sm font-normal">Brand Colors</h2>
+                <h2 className="text-foreground text-sm font-normal">{t('brand.colors')}</h2>
             </div>
             {/* Theme Toggle */}
             <div className="border-border mt-[2.5rem] flex gap-2 border-b px-4 py-3">
@@ -99,7 +101,7 @@ const ColorPanel = observer(() => {
                     onClick={() => setTheme(SystemTheme.LIGHT)}
                 >
                     <Icons.Sun className="h-4 w-4" />
-                    Light mode
+                    {t('brand.color.lightMode')}
                 </Button>
                 <Button
                     variant={theme === SystemTheme.DARK ? 'default' : 'outline'}
@@ -110,7 +112,7 @@ const ColorPanel = observer(() => {
                     onClick={() => setTheme(SystemTheme.DARK)}
                 >
                     <Icons.Moon className="h-4 w-4" />
-                    Dark mode
+                    {t('brand.color.darkMode')}
                 </Button>
             </div>
 
@@ -146,14 +148,14 @@ const ColorPanel = observer(() => {
                         className="text-muted-foreground hover:text-foreground bg-background-secondary hover:bg-background-secondary/70 h-10 w-full rounded-lg border border-white/5 text-sm"
                         onClick={() => setIsAddingNewGroup(true)}
                     >
-                        Add a new group
+                        {t('brand.color.addGroup')}
                     </Button>
                 )}
             </div>
 
             {/* Color Palette section */}
             <div className="border-border flex flex-col gap-4 border-b px-4 py-[18px]">
-                <h3 className="mb-1 text-sm font-medium">Default Colors</h3>
+                <h3 className="mb-1 text-sm font-medium">{t('brand.color.defaults')}</h3>
                 {Object.entries(colorDefaults).map(([colorName, colors]) => (
                     <BrandPalletGroup
                         key={colorName}

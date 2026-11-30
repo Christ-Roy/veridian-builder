@@ -23,7 +23,7 @@ import { FOCUS_CHAT_INPUT_EVENT } from '@/components/store/editor/chat';
 import { transKeys } from '@/i18n/keys';
 import { validateImageLimit } from '../context-pills/helpers';
 import { InputContextPills } from '../context-pills/input-context-pills';
-import { type SuggestionsRef } from '../suggestions';
+import type { SuggestionsRef } from '../suggestions';
 import { ActionButtons } from './action-buttons';
 import { ChatContextWindow } from './chat-context';
 import { ChatModeToggle } from './chat-mode-toggle';
@@ -155,14 +155,14 @@ export const ChatInput = observer(
                 setInputValue('');
             } catch (error) {
                 console.error('Error sending message', error);
-                toast.error('Failed to send message. Please try again.');
+                toast.error(t('editorChrome.chat.input.sendFailed'));
                 setInputValue(savedInput);
             }
         }
 
         const getPlaceholderText = () => {
             if (chatMode === ChatType.ASK) {
-                return 'Ask a question about your project...';
+                return t('editorChrome.chat.input.askPlaceholder');
             }
             return t(transKeys.editor.panels.edit.tabs.chat.input.placeholder);
         };
@@ -178,7 +178,7 @@ export const ChatInput = observer(
             const imageFiles = extractImageFiles(e.clipboardData.items);
             if (imageFiles.length > 0) {
                 e.preventDefault();
-                void handleImageEvents(imageFiles, 'Pasted image');
+                void handleImageEvents(imageFiles, t('editorChrome.chat.input.pastedImage'));
             }
         };
 
@@ -210,13 +210,13 @@ export const ChatInput = observer(
                             editorEngine.branches.activeBranch.id,
                         );
                         if (!branchData) {
-                            toast.error('Failed to get branch data');
+                            toast.error(t('editorChrome.chat.input.branchDataFailed'));
                             return;
                         }
 
                         const fileContent = await branchData.codeEditor.readFile(data.originPath);
                         if (!fileContent) {
-                            toast.error('Failed to load image file');
+                            toast.error(t('editorChrome.chat.input.imageLoadFailed'));
                             return;
                         }
 
@@ -233,7 +233,7 @@ export const ChatInput = observer(
                             mimeType: data.mimeType,
                         };
                         editorEngine.chat.context.addContexts([imageContext]);
-                        toast.success('Image added to chat');
+                        toast.success(t('editorChrome.chat.input.imageAdded'));
                         return;
                     }
                 } catch (error) {
@@ -289,14 +289,14 @@ export const ChatInput = observer(
                     imageContexts.push(contextImage);
                 } catch (error) {
                     console.error(`Failed to process image ${file.name}:`, error);
-                    toast.error(`Failed to process image: ${file.name}`);
+                    toast.error(t('editorChrome.chat.input.processImageFailed', { name: file.name }));
                 }
             }
 
             if (imageContexts.length > 0) {
                 editorEngine.chat.context.addContexts(imageContexts);
                 if (imageContexts.length > 1) {
-                    toast.success(`Added ${imageContexts.length} images to chat`);
+                    toast.success(t('editorChrome.chat.input.imagesAdded', { count: String(imageContexts.length) }));
                 }
             }
         };
@@ -319,7 +319,7 @@ export const ChatInput = observer(
                 const framesWithViews = editorEngine.frames.getAll().filter((f) => !!f.view);
 
                 if (framesWithViews.length === 0) {
-                    throw new Error('No active frame available for screenshot');
+                    throw new Error(t('editorChrome.chat.input.noFrame'));
                 }
 
                 let screenshotData = null;
@@ -343,7 +343,7 @@ export const ChatInput = observer(
                 }
 
                 if (!screenshotData) {
-                    throw new Error('No screenshot data');
+                    throw new Error(t('editorChrome.chat.input.noScreenshotData'));
                 }
 
                 const contextImage: ImageMessageContext = {
@@ -352,12 +352,12 @@ export const ChatInput = observer(
                     source: 'external',
                     content: screenshotData,
                     mimeType: mimeType,
-                    displayName: 'Screenshot',
+                    displayName: t('editorChrome.chat.input.screenshot'),
                 };
                 editorEngine.chat.context.addContexts([contextImage]);
-                toast.success('Screenshot added to chat');
+                toast.success(t('editorChrome.chat.input.screenshotAdded'));
             } catch (error) {
-                toast.error('Failed to capture screenshot. Error: ' + error);
+                toast.error(t('editorChrome.chat.input.screenshotFailed', { error: String(error) }));
             }
         };
 
@@ -460,7 +460,7 @@ export const ChatInput = observer(
                                     </Button>
                                 </TooltipTrigger>
                                 <TooltipContent side="top" sideOffset={6} hideArrow>
-                                    {'Stop response'}
+                                    {t('editorChrome.chat.input.stop')}
                                 </TooltipContent>
                             </Tooltip>
                         ) : (

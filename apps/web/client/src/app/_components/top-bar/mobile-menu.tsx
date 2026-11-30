@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import * as Portal from '@radix-ui/react-portal';
 
@@ -15,6 +16,7 @@ interface MobileMenuProps {
 }
 
 export function MobileMenu({ isOpen, onOpenChange }: MobileMenuProps) {
+    const t = useTranslations('pages.topBar');
     // Handle body scroll lock with class instead of direct style manipulation
     useEffect(() => {
         if (isOpen) {
@@ -34,7 +36,7 @@ export function MobileMenu({ isOpen, onOpenChange }: MobileMenuProps) {
             <button
                 onClick={() => onOpenChange(!isOpen)}
                 className="text-foreground-secondary flex items-center justify-center p-3 hover:opacity-80 md:hidden"
-                aria-label={isOpen ? 'Close menu' : 'Open menu'}
+                aria-label={isOpen ? t('closeMenu') : t('openMenu')}
             >
                 <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path
@@ -117,7 +119,7 @@ export function MobileMenu({ isOpen, onOpenChange }: MobileMenuProps) {
                             onClick={() => onOpenChange(false)}
                             className="bg-foreground-primary text-background block w-full rounded-lg px-4 py-3 text-center text-sm font-medium transition-opacity hover:opacity-90"
                         >
-                            Book a Demo
+                            {t('bookDemo')}
                         </a>
                     </div>
                 </div>

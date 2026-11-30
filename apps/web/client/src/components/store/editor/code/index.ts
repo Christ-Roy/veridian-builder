@@ -1,9 +1,10 @@
-import { type Action, type CodeDiffRequest, type FileToRequests } from '@onlook/models';
+import type { Action, CodeDiffRequest, FileToRequests } from '@onlook/models';
+import { tToast } from '@/utils/intl-toast';
 import { toast } from '@onlook/ui/sonner';
 import { assertNever } from '@onlook/utility';
 import { makeAutoObservable } from 'mobx';
 
-import { type EditorEngine } from '@/components/store/editor/engine';
+import type { EditorEngine } from '@/components/store/editor/engine';
 import {
     getEditTextRequests,
     getGroupRequests,
@@ -38,8 +39,8 @@ export class CodeManager {
             }
         } catch (error) {
             console.error('Error writing requests:', error);
-            toast.error('Error writing requests', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(tToast('writeRequestsError', 'Error writing requests'), {
+                description: error instanceof Error ? error.message : tToast('unknownError', 'Unknown error'),
             });
             this.editorEngine.branches.activeError.addCodeApplicationError(error instanceof Error ? error.message : 'Unknown error', action);
         }

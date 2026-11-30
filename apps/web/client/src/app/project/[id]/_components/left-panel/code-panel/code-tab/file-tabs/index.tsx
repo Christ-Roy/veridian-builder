@@ -8,6 +8,7 @@ import {
 } from '@onlook/ui/dropdown-menu';
 import { Icons } from '@onlook/ui/icons';
 import { pathsEqual } from '@onlook/utility';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef } from 'react';
 import type { EditorFile } from '../shared/types';
 import { FileTab } from './file-tab';
@@ -27,6 +28,7 @@ export const FileTabs = ({
     onCloseFile,
     onCloseAllFiles,
 }: FileTabsProps) => {
+    const t = useTranslations('leftPanel');
     const ref = useRef<HTMLDivElement>(null);
 
     // Scroll to active tab when it changes
@@ -78,14 +80,14 @@ export const FileTabs = ({
                             disabled={!activeFile}
                             className="cursor-pointer"
                         >
-                            Close file
+                            {t('code.tabs.closeFile')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             onClick={onCloseAllFiles}
                             disabled={openedFiles.length === 0}
                             className="cursor-pointer"
                         >
-                            Close all
+                            {t('code.tabs.closeAll')}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

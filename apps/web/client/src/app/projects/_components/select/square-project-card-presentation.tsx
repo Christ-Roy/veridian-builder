@@ -1,7 +1,8 @@
 'use client';
 
 import type { Project } from '@onlook/models';
-import { timeAgo } from '@onlook/utility';
+import { depuis } from '@onlook/utility';
+import { useLocale } from 'next-intl';
 import { useMemo } from 'react';
 
 interface SquareProjectCardPresentationProps {
@@ -25,7 +26,8 @@ export function SquareProjectCardPresentation({
     HighlightText,
     onClick,
 }: SquareProjectCardPresentationProps) {
-    const lastUpdated = useMemo(() => timeAgo(project.metadata.updatedAt), [project.metadata.updatedAt]);
+    const locale = useLocale();
+    const lastUpdated = useMemo(() => depuis(project.metadata.updatedAt, locale), [project.metadata.updatedAt, locale]);
 
     const handleClick = () => {
         onClick?.(project);
@@ -83,7 +85,7 @@ export function SquareProjectCardPresentation({
                         )}
                     </div>
                     <div className="text-white/70 text-xs mb-1 drop-shadow-lg flex items-center">
-                        <span>{lastUpdated} ago</span>
+                        <span>{lastUpdated}</span>
                     </div>
                 </div>
             </div>

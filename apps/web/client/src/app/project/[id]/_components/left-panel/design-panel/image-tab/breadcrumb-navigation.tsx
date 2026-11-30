@@ -2,6 +2,7 @@
 
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@onlook/ui/breadcrumb';
 import { Icons } from '@onlook/ui/icons';
+import { useTranslations } from 'next-intl';
 import type { BreadcrumbSegment } from './types';
 
 interface BreadcrumbNavigationProps {
@@ -10,6 +11,7 @@ interface BreadcrumbNavigationProps {
 }
 
 export const BreadcrumbNavigation = ({ breadcrumbSegments, onNavigate }: BreadcrumbNavigationProps) => {
+    const t = useTranslations('leftPanel');
     return (
         <Breadcrumb>
             <BreadcrumbList className='gap-1 sm:gap-1'>
@@ -18,7 +20,7 @@ export const BreadcrumbNavigation = ({ breadcrumbSegments, onNavigate }: Breadcr
                         className="cursor-pointer hover:text-foreground-primary"
                         onClick={() => onNavigate('/')}
                     >
-                        Root
+                        {t('images.root')}
                     </BreadcrumbLink>
                 </BreadcrumbItem>
                 {breadcrumbSegments.map((segment, index) => (

@@ -1,12 +1,14 @@
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
 import { Icons } from '@onlook/ui/icons/index';
+import { useTranslations } from 'next-intl';
 import { InvitationRow } from './invitation-row';
 import { InviteMemberInput } from './invite-member-input';
 import { MemberRow } from './member-row';
 import { SuggestedTeammates } from './suggested-teammates';
 
 export const MembersContent = () => {
+    const t = useTranslations('pages.members');
     const editorEngine = useEditorEngine();
     const projectId = editorEngine.projectId;
     const { data: members, isLoading: loadingMembers } = api.member.list.useQuery({
@@ -19,14 +21,14 @@ export const MembersContent = () => {
     if (loadingMembers && loadingInvitations) {
         return <div className="h-32 gap-2 p-3 text-muted-foreground text-sm flex items-center justify-center">
             <Icons.LoadingSpinner className="h-6 w-6 animate-spin text-foreground-primary" />
-            <div className="text-sm">Loading members...</div>
+            <div className="text-sm">{t('loading')}</div>
         </div>;
     }
 
     return (
         <>
             <div className="border-b border-b-[0.5px] p-3 text-muted-foreground text-sm">
-                Invite Team Members
+                {t('inviteTitle')}
             </div>
             <InviteMemberInput projectId={projectId} />
             {members?.map((member) => (

@@ -1,16 +1,18 @@
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
 import { DefaultSettings } from '@onlook/constants';
-import { type PageMetadata } from '@onlook/models';
+import type { PageMetadata } from '@onlook/models';
 import { Icons } from '@onlook/ui/icons';
 import { toast } from '@onlook/ui/sonner';
 import { createSecureUrl } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { MetadataForm } from './metadata-form';
 import { useMetadataForm } from './use-metadata-form';
 
 export const SiteTab = observer(() => {
+    const t = useTranslations('ui.site');
     const editorEngine = useEditorEngine();
     const { data: domains } = api.domain.getAll.useQuery({ projectId: editorEngine.projectId });
     const baseUrl = domains?.published?.url ?? domains?.preview?.url;
@@ -79,7 +81,7 @@ export const SiteTab = observer(() => {
                     await editorEngine.image.upload(uploadedFavicon, DefaultSettings.IMAGE_FOLDER);
                     faviconPath = `/${uploadedFavicon.name}`;
                 } catch (error) {
-                    toast.error('Failed to upload favicon. Please try again.');
+                    toast.error(t('faviconUploadFailed'));
                     return;
                 }
                 updatedMetadata.icons = {
@@ -112,11 +114,11 @@ export const SiteTab = observer(() => {
             await editorEngine.pages.updateMetadataPage('/', updatedMetadata);
             setUploadedFavicon(null);
             setIsDirty(false);
-            toast.success('Site metadata has been updated successfully.', {});
+            toast.success(t('siteUpdated'), {});
         } catch (error) {
             console.error('Failed to update metadata:', error);
-            toast.error('Failed to update site metadata. Please try again.', {
-                description: 'Failed to update site metadata. Please try again.',
+            toast.error(t('siteUpdateFailed'), {
+                description: t('siteUpdateFailed'),
             });
         } finally {
             setIsSaving(false);
@@ -126,14 +128,14 @@ export const SiteTab = observer(() => {
     return (
         <div className="text-sm">
             <div className="flex flex-col gap-2 p-6">
-                <h2 className="text-lg">Site Settings</h2>
+                <h2 className="text-lg">{t('siteSettings')}</h2>
             </div>
             <div className="relative">
                 {editorEngine.pages.isScanning ? (
                     <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
                         <div className="flex items-center gap-3 text-foreground-secondary">
                             <Icons.LoadingSpinner className="h-5 w-5 animate-spin" />
-                            <span className="text-sm">Fetching metadata...</span>
+                            <span className="text-sm">{t('fetching')}</span>
                         </div>
                     </div>
                 ) : (

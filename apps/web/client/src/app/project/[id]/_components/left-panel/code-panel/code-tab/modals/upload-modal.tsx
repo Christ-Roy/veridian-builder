@@ -13,6 +13,7 @@ import { toast } from '@onlook/ui/sonner';
 import { cn } from '@onlook/ui/utils';
 import { isBinaryFile } from '@onlook/utility';
 import path from 'path';
+import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 interface UploadModalProps {
@@ -30,6 +31,7 @@ export const UploadModal = ({
     onSuccess,
     onCreateFile,
 }: UploadModalProps) => {
+    const t = useTranslations('leftPanel');
 
     const [currentPath, setCurrentPath] = useState(basePath);
     const [selectedFiles, setSelectedFiles] = useState<FileList | null>(null);
@@ -103,7 +105,7 @@ export const UploadModal = ({
             }
 
             const fileCount = selectedFiles.length;
-            toast(`${fileCount} file${fileCount > 1 ? 's' : ''} uploaded successfully!`);
+            toast(t('code.uploadModal.uploaded', { count: fileCount }));
 
             setSelectedFiles(null);
             setCurrentPath(basePath);
@@ -111,7 +113,7 @@ export const UploadModal = ({
             onSuccess?.();
         } catch (error) {
             console.error('Failed to upload files:', error);
-            toast.error(`Failed to upload files: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            toast.error(t('code.uploadModal.failed', { error: error instanceof Error ? error.message : t('common.unknownError') }));
         } finally {
             setIsLoading(false);
         }
@@ -135,16 +137,16 @@ export const UploadModal = ({
         }}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Upload Files</DialogTitle>
+                    <DialogTitle>{t('code.uploadModal.title')}</DialogTitle>
                     <DialogDescription>
-                        Upload files to your project
+                        {t('code.uploadModal.description')}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-4 py-4">
                     <div className="space-y-2">
                         <Label htmlFor="path">
-                            Directory Path
+                            {t('code.folderModal.directoryPath')}
                         </Label>
                         <Input
                             id="path"
@@ -155,13 +157,13 @@ export const UploadModal = ({
                             className="text-sm"
                         />
                         <p className="text-xs text-muted-foreground">
-                            Path where files will be uploaded
+                            {t('code.uploadModal.pathHint')}
                         </p>
                     </div>
 
                     <div className="space-y-2">
                         <Label htmlFor="file-upload">
-                            Select Files
+                            {t('code.uploadModal.selectFiles')}
                         </Label>
                         <div
                             className={cn(
@@ -187,7 +189,7 @@ export const UploadModal = ({
                                 {selectedFiles && selectedFiles.length > 0 ? (
                                     <div className="space-y-2">
                                         <p className="text-sm font-medium text-green-500">
-                                            {selectedFiles.length} file{selectedFiles.length > 1 ? 's' : ''} selected
+                                            {t('code.uploadModal.filesSelected', { count: selectedFiles.length })}
                                         </p>
                                         <div className="text-xs text-muted-foreground space-y-1">
                                             {Array.from(selectedFiles).map((file, index) => (
@@ -205,16 +207,16 @@ export const UploadModal = ({
                                             }}
                                             disabled={isLoading}
                                         >
-                                            Clear Selection
+                                            {t('code.uploadModal.clearSelection')}
                                         </Button>
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
                                         <p className="text-sm">
-                                            Drag and drop files here, or click to select
+                                            {t('code.uploadModal.dropHint')}
                                         </p>
                                         <p className="text-xs text-muted-foreground">
-                                            Multiple files can be selected
+                                            {t('code.uploadModal.multipleHint')}
                                         </p>
                                     </div>
                                 )}
@@ -229,14 +231,14 @@ export const UploadModal = ({
                         onClick={() => setShow(false)}
                         disabled={isLoading}
                     >
-                        Cancel
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         variant="outline"
                         onClick={handleSubmit}
                         disabled={isLoading || !selectedFiles || selectedFiles.length === 0}
                     >
-                        {isLoading ? 'Uploading...' : `Upload ${selectedFiles?.length || 0} file${selectedFiles && selectedFiles.length > 1 ? 's' : ''}`}
+                        {isLoading ? t('code.uploadModal.uploading') : t('code.uploadModal.upload', { count: selectedFiles?.length || 0 })}
                     </Button>
                 </DialogFooter>
             </DialogContent>

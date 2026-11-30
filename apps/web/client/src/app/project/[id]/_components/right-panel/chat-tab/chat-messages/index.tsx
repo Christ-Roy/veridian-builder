@@ -3,7 +3,7 @@
 import type { EditMessage } from '@/app/project/[id]/_hooks/use-chat';
 import { useEditorEngine } from '@/components/store/editor';
 import { transKeys } from '@/i18n/keys';
-import { type ChatMessage } from '@onlook/models/chat';
+import type { ChatMessage } from '@onlook/models/chat';
 import {
     Conversation,
     ConversationContent,
@@ -81,7 +81,7 @@ export const ChatMessages = observer(({
                 {error && <ErrorMessage error={error} />}
                 {isStreaming && <div className="flex w-full h-full flex-row items-center gap-2 px-4 my-2 text-small content-start text-foreground-secondary">
                     <Icons.LoadingSpinner className="animate-spin" />
-                    <p>Thinking ...</p>
+                    <p>{t('editorChrome.chat.thinking')}</p>
                 </div>}
             </ConversationContent>
             <ConversationScrollButton />

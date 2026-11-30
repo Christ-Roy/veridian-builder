@@ -8,6 +8,7 @@ import { MessageContextType } from '@onlook/models';
 import { toast } from '@onlook/ui/sonner';
 import { pathsEqual } from '@onlook/utility';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { CodeEditorArea } from './file-content';
 import { FileTabs } from './file-tabs';
@@ -58,6 +59,7 @@ const createEditorFile = async (filePath: string, content: string | Uint8Array):
 }
 
 export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, branchId }, ref) => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const editorViewsRef = useRef<Map<string, EditorView>>(new Map());
     const navigationTarget = useCodeNavigation();
@@ -266,7 +268,7 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
             }
         } catch (error) {
             console.error('Failed to save file:', error);
-            alert(`Failed to save: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            alert(t('code.toast.saveFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }));
         }
     };
 
@@ -286,7 +288,7 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
             setShowLocalUnsavedDialog(false);
         } catch (error) {
             console.error('Failed to save files:', error);
-            alert(`Failed to save: ${error instanceof Error ? error.message : 'Unknown error'}`);
+            alert(t('code.toast.saveFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }));
         }
     };
 
@@ -385,9 +387,9 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
         toast.promise(
             branchData.codeEditor.moveFile(oldPath, newPath),
             {
-                loading: `Renaming ${fileName}...`,
-                success: `Renamed to ${newFileName}`,
-                error: (error) => `Failed to rename: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                loading: t('code.toast.renaming', { name: fileName }),
+                success: t('code.toast.renamed', { name: newFileName }),
+                error: (error) => t('code.toast.renameFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }),
             }
         );
     };
@@ -408,9 +410,9 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
         toast.promise(
             branchData.codeEditor.deleteFile(path),
             {
-                loading: `Deleting ${fileName}...`,
-                success: `${isDirectory ? 'Folder' : 'File'} "${fileName}" deleted`,
-                error: (error) => `Failed to delete: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                loading: t('code.toast.deleting', { name: fileName }),
+                success: t(isDirectory ? 'code.toast.folderDeleted' : 'code.toast.fileDeleted', { name: fileName }),
+                error: (error) => t('code.toast.deleteFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }),
             }
         );
     };
@@ -425,9 +427,9 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
         await toast.promise(
             branchData.codeEditor.writeFile(filePath, content),
             {
-                loading: `Creating ${fileName}...`,
-                success: `File "${fileName}" created`,
-                error: (error) => `Failed to create file: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                loading: t('code.toast.creating', { name: fileName }),
+                success: t('code.toast.fileCreated', { name: fileName }),
+                error: (error) => t('code.toast.createFileFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }),
             }
         );
     };
@@ -442,9 +444,9 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
         await toast.promise(
             branchData.codeEditor.createDirectory(folderPath),
             {
-                loading: `Creating ${folderName}...`,
-                success: `Folder "${folderName}" created`,
-                error: (error) => `Failed to create folder: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                loading: t('code.toast.creating', { name: folderName }),
+                success: t('code.toast.folderCreated', { name: folderName }),
+                error: (error) => t('code.toast.createFolderFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }),
             }
         );
     };
@@ -470,14 +472,14 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
             // Validate selection indices
             if (typeof selection.from !== 'number' || typeof selection.to !== 'number') {
                 console.error('Invalid selection: from and to must be numbers', selection);
-                toast.error('Invalid selection');
+                toast.error(t('code.toast.invalidSelection'));
                 return;
             }
 
             // Ensure from < to
             if (selection.from >= selection.to) {
                 console.error('Invalid selection: from must be less than to', selection);
-                toast.error('Invalid selection range');
+                toast.error(t('code.toast.invalidSelectionRange'));
                 return;
             }
 
@@ -488,7 +490,7 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
             // Double-check after clamping
             if (from >= to) {
                 console.error('Invalid selection after clamping', { from, to, contentLength: content.length });
-                toast.error('Selection is out of bounds');
+                toast.error(t('code.toast.selectionOutOfBounds'));
                 return;
             }
 
@@ -509,12 +511,12 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
                 branchId: branchId,
             }]);
 
-            toast.success('Selection added to chat context');
+            toast.success(t('code.toast.selectionAdded'));
         } catch (error) {
             console.error('Error adding selection to chat:', error);
-            toast.error('Failed to add selection to chat');
+            toast.error(t('code.toast.selectionFailed'));
         }
-    }, [selectedFilePath, activeEditorFile, branchId, editorEngine.chat.context]);
+    }, [selectedFilePath, activeEditorFile, branchId, editorEngine.chat.context, t]);
 
     // Cleanup editor instances when component unmounts
     useEffect(() => {
@@ -550,12 +552,12 @@ export const CodeTab = memo(forwardRef<CodeTabRef, CodeTabProps>(({ projectId, b
                 content: contentString,
             }]);
 
-            toast.success('File added to chat');
+            toast.success(t('code.toast.fileAdded'));
         } catch (error) {
             console.error('Failed to add file to chat:', error);
-            toast.error('Failed to add file to chat');
+            toast.error(t('code.toast.fileAddFailed'));
         }
-    }, [branchId, branchData, editorEngine.chat.context]);
+    }, [branchId, branchData, editorEngine.chat.context, t]);
 
 
     return (

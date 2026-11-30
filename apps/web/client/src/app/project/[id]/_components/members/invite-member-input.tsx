@@ -3,9 +3,11 @@ import { ProjectRole } from '@onlook/models';
 import { Button } from '@onlook/ui/button';
 import { Input } from '@onlook/ui/input';
 import { toast } from '@onlook/ui/sonner';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 export const InviteMemberInput = ({ projectId }: { projectId: string }) => {
+    const t = useTranslations('pages.members');
     const apiUtils = api.useUtils();
     const [email, setEmail] = useState('');
     const [selectedRole, setSelectedRole] = useState<ProjectRole>(ProjectRole.ADMIN);
@@ -17,7 +19,7 @@ export const InviteMemberInput = ({ projectId }: { projectId: string }) => {
             apiUtils.invitation.suggested.invalidate();
         },
         onError: (error) => {
-            toast.error('Failed to invite member', {
+            toast.error(t('inviteFailed'), {
                 description: error instanceof Error ? error.message : String(error),
             });
         },
@@ -46,7 +48,7 @@ export const InviteMemberInput = ({ projectId }: { projectId: string }) => {
                 <Input
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Add email address"
+                    placeholder={t('emailPlaceholder')}
                     className="flex-1"
                 />
                 {/* <Select
@@ -66,7 +68,7 @@ export const InviteMemberInput = ({ projectId }: { projectId: string }) => {
                 </Select> */}
             </div>
             <Button type="submit" disabled={!email || isLoading}>
-                Invite
+                {t('invite')}
             </Button>
         </form>
     );

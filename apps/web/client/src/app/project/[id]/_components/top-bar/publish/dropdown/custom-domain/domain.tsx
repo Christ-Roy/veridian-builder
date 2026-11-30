@@ -1,46 +1,44 @@
 import { DeploymentStatus } from "@onlook/models";
 import { timeAgo } from "@onlook/utility";
 import { ActionSection } from "./action";
-import { NoCustomDomain } from "./no-domain";
 import { useCustomDomainContext } from "./provider";
+import { useTranslations } from 'next-intl';
+import { Icons } from '@onlook/ui/icons';
 
 export const DomainSection = () => {
-    const { isPro, customDomain, deployment, isDeploying } = useCustomDomainContext();
+    const t = useTranslations('editorChrome');
+    const { customDomain, deployment, isDeploying } = useCustomDomainContext();
 
     if (!customDomain) {
-        return 'Something went wrong';
-    }
-
-    if (!isPro) {
-        return <NoCustomDomain />
+        return t('publish.somethingWrong');
     }
 
     return (
         <>
             <div className="flex items-center w-full">
                 <h3 className="">
-                    Custom Domain
+                    {t('publish.customDomainTitle')}
                 </h3>
                 {deployment && deployment?.status === DeploymentStatus.COMPLETED && (
                     <div className="ml-auto flex items-center gap-2">
-                        <p className="text-green-300">Live</p>
+                        <p className="text-green-300">{t('publish.live')}</p>
                         <p>•</p>
-                        <p>Updated {timeAgo(deployment.updatedAt)} ago</p>
+                        <p>{t('publish.updatedAgo', { time: timeAgo(deployment.updatedAt) })}</p>
                     </div>
                 )}
                 {deployment?.status === DeploymentStatus.FAILED && (
                     <div className="ml-auto flex items-center gap-2">
-                        <p className="text-red-500">Error</p>
+                        <p className="text-red-500">{t('publish.error')}</p>
                     </div>
                 )}
                 {deployment?.status === DeploymentStatus.CANCELLED && (
                     <div className="ml-auto flex items-center gap-2">
-                        <p className="text-foreground-secondary">Cancelled</p>
+                        <p className="text-foreground-secondary">{t('publish.cancelled')}</p>
                     </div>
                 )}
                 {isDeploying && (
                     <div className="ml-auto flex items-center gap-2">
-                        <p className="">Updating • In progress</p>
+                        <p className="">{t('publish.updatingInProgress')}</p>
                     </div>
                 )}
             </div>

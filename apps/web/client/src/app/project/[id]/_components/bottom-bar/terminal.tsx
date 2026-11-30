@@ -4,7 +4,7 @@ import '@xterm/xterm/css/xterm.css';
 
 import { useEditorEngine } from '@/components/store/editor';
 import { cn } from '@onlook/ui/utils';
-import { type ITheme } from '@xterm/xterm';
+import type { ITheme } from '@xterm/xterm';
 import { observer } from 'mobx-react-lite';
 import { useTheme } from 'next-themes';
 import { memo, useEffect, useRef } from 'react';

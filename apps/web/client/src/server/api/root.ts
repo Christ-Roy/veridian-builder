@@ -10,11 +10,9 @@ import {
     publishRouter,
     sandboxRouter,
     settingsRouter,
-    subscriptionRouter,
     usageRouter,
     userCanvasRouter,
     userRouter,
-    utilsRouter,
 } from './routers';
 import { branchRouter } from './routers/project/branch';
 
@@ -33,11 +31,9 @@ export const appRouter = createTRPCRouter({
     chat: chatRouter,
     frame: frameRouter,
     userCanvas: userCanvasRouter,
-    utils: utilsRouter,
     member: memberRouter,
     domain: domainRouter,
     github: githubRouter,
-    subscription: subscriptionRouter,
     usage: usageRouter,
     publish: publishRouter,
 });

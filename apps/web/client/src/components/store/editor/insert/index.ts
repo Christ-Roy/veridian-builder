@@ -8,14 +8,7 @@ import type {
     RectDimensions,
 } from '@onlook/models';
 import { EditorMode, InsertMode } from '@onlook/models';
-import {
-    type ActionElement,
-    type ActionLocation,
-    type ActionTarget,
-    type InsertElementAction,
-    type RemoveElementAction,
-    type UpdateStyleAction,
-} from '@onlook/models/actions';
+import type { ActionElement, ActionLocation, ActionTarget, InsertElementAction, RemoveElementAction, UpdateStyleAction } from '@onlook/models/actions';
 import { StyleChangeType } from '@onlook/models/style';
 import { colors } from '@onlook/ui/tokens';
 import { canHaveBackgroundImage, createDomId, createOid, urlToRelativePath } from '@onlook/utility';

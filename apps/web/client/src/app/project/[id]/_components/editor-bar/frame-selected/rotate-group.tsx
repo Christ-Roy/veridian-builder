@@ -1,12 +1,14 @@
 import React from 'react';
 import { Icons } from '@onlook/ui/icons';
-import { type FrameData } from '@/components/store/editor/frames';
+import type { FrameData } from '@/components/store/editor/frames';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export function RotateGroup({ frameData }: { frameData: FrameData }) {
+    const t = useTranslations('editorChrome');
     return (
-        <HoverOnlyTooltip content="Rotate Device" side="bottom" sideOffset={10}>
+        <HoverOnlyTooltip content={t('editorBar.frame.rotate')} side="bottom" sideOffset={10}>
             <ToolbarButton
                 className="w-9"
                 onClick={() => {

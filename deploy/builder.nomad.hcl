@@ -1,0 +1,227 @@
+# builder.nomad.hcl : déploiement PROD de Veridian Builder (builder.app.veridian.site).
+#
+# La CI injecte le tag d'image (`-var image_tag=<sha7>`), aucun défaut figé. Secrets et adresses : Nomad Variable
+# `nomad/jobs/builder` (DATABASE_URL complète, OIDC, sessions, IA, atelier), jamais dans ce dépôt public.
+# Migrations Drizzle : tâche prestart `migrer` (idempotente, verrou consultatif), avant l'app.
+
+variable "image_tag" {
+  type        = string
+  description = "Tag de l'image Builder promue en prod (injecté par la CI, aucun défaut figé)."
+}
+
+variable "image_repo" {
+  type        = string
+  description = "Dépôt d'image GHCR de Builder."
+  default     = "ghcr.io/christ-roy/veridian-builder"
+}
+
+job "builder" {
+  datacenters = ["veridian-eu"]
+  type        = "service"
+  priority    = 80
+
+  # veridian-contract:start
+  # veridian.contract.version=1
+  # veridian.managed_by=repo
+  # veridian.environment=production
+  # veridian.tier=saas-prod
+  # veridian.criticality=C
+  # veridian.owner=growth
+  # veridian.objective=internal-99.0
+  # veridian.rto_minutes=30
+  # veridian.rpo_minutes=1440
+  # veridian.state=stateless
+  # veridian.mobility=portable
+  # veridian.preemptible=false
+  # veridian.staging_job=none
+  # veridian.promotion_policy=main-direct
+  # veridian-contract:end
+
+  meta {
+    veridian_domaine = "saas"
+  }
+
+  group "app" {
+    count = 1
+
+    constraint {
+      attribute = "${meta.role}"
+      operator  = "set_contains"
+      value     = "app"
+    }
+
+    restart {
+      attempts = 10
+      interval = "10m"
+      delay    = "5s"
+      mode     = "delay"
+    }
+
+    update {
+      max_parallel     = 1
+      canary           = 1
+      auto_promote     = true
+      min_healthy_time = "15s"
+      healthy_deadline = "5m"
+      auto_revert      = true
+    }
+
+    network {
+      mode = "bridge"
+      port "http" {
+        to           = 3000
+        host_network = "tailscale"
+      }
+    }
+
+    service {
+      name     = "builder"
+      provider = "nomad"
+      port     = "http"
+      tags = [
+        "traefik.enable=true",
+        "traefik.http.routers.builderprod.rule=Host(`builder.app.veridian.site`)",
+        "traefik.http.routers.builderprod.entrypoints=websecure",
+        "traefik.http.routers.builderprod.tls=true",
+        "traefik.http.routers.builderprod.tls.certresolver=letsencrypt",
+        "traefik.http.routers.builderprod.middlewares=retry-idempotent@file",
+        "traefik.http.services.builderprod.loadbalancer.healthcheck.path=/api/health",
+        "traefik.http.services.builderprod.loadbalancer.healthcheck.interval=5s",
+        "traefik.http.services.builderprod.loadbalancer.healthcheck.timeout=3s",
+      ]
+      check {
+        type     = "http"
+        path     = "/api/health"
+        interval = "15s"
+        timeout  = "5s"
+        check_restart {
+          limit = 4
+          grace = "90s"
+        }
+      }
+    }
+
+    # Migrations Drizzle avant l'app (idempotentes, verrou consultatif) : un échec bloque le démarrage, jamais une app sur un
+    # schéma en retard.
+    task "builder-migrer" {
+      driver = "docker"
+      user   = "nextjs"
+
+      lifecycle {
+        hook    = "prestart"
+        sidecar = false
+      }
+
+      config {
+        image           = "${var.image_repo}:${var.image_tag}"
+        command         = "node"
+        args            = ["/opt/migrer/migrer.mjs"]
+        security_opt    = ["no-new-privileges:true"]
+        readonly_rootfs = true
+        cap_drop        = ["ALL"]
+        labels = {
+          "site.veridian.job"   = "${NOMAD_JOB_NAME}"
+          "site.veridian.group" = "${NOMAD_GROUP_NAME}"
+          "site.veridian.task"  = "${NOMAD_TASK_NAME}"
+          "site.veridian.node"  = "${node.unique.name}"
+          "site.veridian.tier"  = "saas-prod"
+          "site.veridian.app"   = "builder"
+        }
+      }
+
+      template {
+        destination = "secrets/migrer.env"
+        perms       = "600"
+        env         = true
+        data        = <<EOH
+{{ with nomadVar "nomad/jobs/builder" }}
+DATABASE_URL={{ .DATABASE_URL }}
+{{ end }}
+EOH
+      }
+
+      resources {
+        cpu    = 100
+        memory = 128
+      }
+    }
+
+    task "builder" {
+      driver         = "docker"
+      user           = "nextjs"
+      shutdown_delay = "10s"
+      kill_timeout   = "30s"
+
+      # Droit de dispatcher les ateliers des projets (job builder-projet) par la Task API de Nomad, sans jeton rangé.
+      identity {
+        env  = true
+        file = false
+      }
+
+      config {
+        image           = "${var.image_repo}:${var.image_tag}"
+        ports           = ["http"]
+        security_opt    = ["no-new-privileges:true"]
+        readonly_rootfs = true
+        cap_drop        = ["ALL"]
+        labels = {
+          "site.veridian.job"   = "${NOMAD_JOB_NAME}"
+          "site.veridian.group" = "${NOMAD_GROUP_NAME}"
+          "site.veridian.task"  = "${NOMAD_TASK_NAME}"
+          "site.veridian.node"  = "${node.unique.name}"
+          "site.veridian.tier"  = "saas-prod"
+          "site.veridian.app"   = "builder"
+        }
+        mount {
+          type     = "tmpfs"
+          target   = "/tmp"
+          readonly = false
+          tmpfs_options { size = 67108864 }
+        }
+        mount {
+          type     = "tmpfs"
+          target   = "/app/apps/web/client/.next/cache"
+          readonly = false
+          # mode 1777 (1023 en décimal) : sans lui le tmpfs appartient à root et Next (utilisateur nextjs) ne peut pas
+          # y écrire le cache des images (EACCES mesuré en prod le 30/11).
+          tmpfs_options {
+            size = 134217728
+            mode = 1023
+          }
+        }
+      }
+
+      template {
+        destination = "secrets/app.env"
+        perms       = "600"
+        env         = true
+        data        = <<EOH
+NODE_ENV=production
+HOSTNAME=0.0.0.0
+PORT=3000
+APP_URL=https://builder.app.veridian.site
+VERIDIAN_HUB_URL=https://app.veridian.site
+OIDC_ISSUER=https://app.veridian.site/oidc
+OIDC_CLIENT_ID=builder-KtdmixWBuWpE
+NEXT_PUBLIC_VERIDIAN_HUB_URL=https://app.veridian.site
+# Relais IA du Hub : ouvert à veridian-builder par le Hub le 30/11 (authentification sondée en prod). « eteint » coupe
+# tout appel au Hub ; le chat montre alors « Connecter Claude ».
+IA_RELAIS=actif
+# Domaines du contenu utilisateur, tranchés par Robert le 30/11 (jamais sous .veridian.site).
+APERCU_DOMAINE=agence-veridian.fr
+SITES_DOMAINE=agence-veridian.fr
+{{ with nomadVar "nomad/jobs/builder" }}
+{{ range $k, $v := . }}{{ if ne $k "PG_SAAS_PASSWORD" }}{{ $k }}={{ $v }}
+{{ end }}{{ end }}
+{{ end }}
+EOH
+      }
+
+      resources {
+        cpu        = 400
+        memory     = 384
+        memory_max = 1024
+      }
+    }
+  }
+}

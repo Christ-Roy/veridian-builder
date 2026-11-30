@@ -3,9 +3,11 @@ import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons/index';
 import { toast } from '@onlook/ui/sonner';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 export const NoVersions = observer(() => {
+    const t = useTranslations('ui.versions');
     const editorEngine = useEditorEngine();
     const [isCreating, setIsCreating] = useState(false);
 
@@ -15,19 +17,18 @@ export const NoVersions = observer(() => {
             const branchData = editorEngine.branches.activeBranchData;
 
             if (!branchData) {
-                throw new Error('No active branch available to create backup');
+                throw new Error(t('noBackupAvailable'));
             }
 
             const result = await branchData.sandbox.gitManager.createCommit('Initial commit');
             if (!result.success) {
-                throw new Error(result.error || 'Failed to create backup');
+                throw new Error(result.error || t('backupFailed'));
             }
 
-            toast.success('Backup created successfully!');
-            editorEngine.posthog.capture('versions_create_first_commit');
+            toast.success(t('backupCreated'));
         } catch (error) {
-            toast.error('Failed to create backup', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('backupFailed'), {
+                description: error instanceof Error ? error.message : t('unknownError'),
             });
         } finally {
             setIsCreating(false);
@@ -36,9 +37,9 @@ export const NoVersions = observer(() => {
 
     return (
         <div className="flex flex-col items-center gap-2 border border-dashed rounded p-12 mt-4">
-            <div className="">No backups</div>
+            <div className="">{t('noBackups')}</div>
             <div className="text-muted-foreground text-center">
-                Create your first backup with the <br /> current version
+                {t('createFirst')}
             </div>
             <Button
                 variant="outline"
@@ -51,7 +52,7 @@ export const NoVersions = observer(() => {
                 ) : (
                     <Icons.Plus className="h-4 w-4 mr-2" />
                 )}
-                {isCreating ? 'Saving...' : 'Create backup'}
+                {isCreating ? t('saving') : t('createBackup')}
             </Button>
         </div>
     );

@@ -61,7 +61,7 @@ export const TopBar = observer(() => {
                             </div>
                         </TooltipTrigger>
                         <TooltipContent side="bottom" className="mt-1" hideArrow>
-                            <p>Profile</p>
+                            <p>{t('editorChrome.topBar.profile')}</p>
                         </TooltipContent>
                     </Tooltip>
                 </div>

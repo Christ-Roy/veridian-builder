@@ -1,7 +1,8 @@
 import { createClient as createTRPCClient } from '@/trpc/request-server';
-import { createClient as createSupabaseClient } from '@/utils/supabase/request-server';
+import { sessionCourante } from '@/lib/auth/session';
+import { limiteAtteinte } from '@/lib/plans';
 import { UsageType, type Usage } from '@onlook/models';
-import { type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 
 export const checkMessageLimit = async (req: NextRequest): Promise<{
     exceeded: boolean;
@@ -11,7 +12,7 @@ export const checkMessageLimit = async (req: NextRequest): Promise<{
     const usage = await api.usage.get();
 
     const dailyUsage = usage.daily;
-    const dailyExceeded = dailyUsage.usageCount >= dailyUsage.limitCount;
+    const dailyExceeded = limiteAtteinte(dailyUsage.usageCount, dailyUsage.limitCount);
     if (dailyExceeded) {
         return {
             exceeded: true,
@@ -20,7 +21,7 @@ export const checkMessageLimit = async (req: NextRequest): Promise<{
     }
 
     const monthlyUsage = usage.monthly;
-    const monthlyExceeded = monthlyUsage.usageCount >= monthlyUsage.limitCount;
+    const monthlyExceeded = limiteAtteinte(monthlyUsage.usageCount, monthlyUsage.limitCount);
     if (monthlyExceeded) {
         return {
             exceeded: true,
@@ -34,18 +35,16 @@ export const checkMessageLimit = async (req: NextRequest): Promise<{
     };
 }
 
-export const getSupabaseUser = async (request: NextRequest) => {
-    const supabase = await createSupabaseClient(request);
-    const { data: { user } } = await supabase.auth.getUser();
-    return user;
+/** Utilisateur de la session de l'app (cookie + table sessions). */
+export const getSessionUser = async (_request: NextRequest) => {
+    return sessionCourante();
 }
 
 export const incrementUsage = async (req: NextRequest, traceId?: string): Promise<{
     usageRecordId: string | undefined,
-    rateLimitId: string | undefined,
 } | null> => {
     try {
-        const user = await getSupabaseUser(req);
+        const user = await getSessionUser(req);
         if (!user) {
             throw new Error('User not found');
         }
@@ -56,7 +55,6 @@ export const incrementUsage = async (req: NextRequest, traceId?: string): Promis
         });
         return {
             usageRecordId: incrementRes?.usageRecordId,
-            rateLimitId: incrementRes?.rateLimitId,
         };
     } catch (error) {
         console.error('Error in chat usage increment', error);
@@ -68,21 +66,14 @@ export const decrementUsage = async (
     req: NextRequest,
     usageRecord: {
         usageRecordId: string | undefined,
-        rateLimitId: string | undefined,
     } | null
 ): Promise<void> => {
     try {
-        if (!usageRecord) {
-            return;
-        }
-        const { usageRecordId, rateLimitId } = usageRecord;
-        // We should call revertIncrement even if only one of the IDs is available
-        // For free plan users, rateLimitId will be undefined but we still want to delete the usage record
-        if (!usageRecordId && !rateLimitId) {
+        if (!usageRecord?.usageRecordId) {
             return;
         }
         const { api } = await createTRPCClient(req);
-        await api.usage.revertIncrement({ usageRecordId, rateLimitId });
+        await api.usage.revertIncrement({ usageRecordId: usageRecord.usageRecordId });
     } catch (error) {
         console.error('Error in chat usage decrement', error);
     }

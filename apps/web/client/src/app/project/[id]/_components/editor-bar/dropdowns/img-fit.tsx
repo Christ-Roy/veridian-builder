@@ -8,10 +8,12 @@ import { useEffect, useState } from 'react';
 import { useDropdownControl } from '../hooks/use-dropdown-manager';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 type ObjectFitValue = 'fill' | 'contain' | 'cover' | 'none' | 'scale-down';
 
 export const ImgFit = () => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const { isOpen, onOpenChange } = useDropdownControl({ 
         id: 'img-fit-dropdown' 
@@ -43,17 +45,17 @@ export const ImgFit = () => {
                         <Icons.Image className="h-4 w-4 min-h-4 min-w-4" />
                         <span className="text-sm">
                             {objectFit === 'cover'
-                                ? 'Cover'
+                                ? t('editorBar.imgFit.cover')
                                 : objectFit === 'contain'
-                                    ? 'Contain'
-                                    : 'Fill'}
+                                    ? t('editorBar.imgFit.contain')
+                                    : t('editorBar.imgFit.fill')}
                         </span>
                 </ToolbarButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="min-w-[120px] mt-2 p-1 rounded-lg">
                 <div className="p-2 space-y-2">
                     <div className="space-y-1">
-                        <span className="text-sm text-muted-foreground">Type</span>
+                        <span className="text-sm text-muted-foreground">{t('editorBar.display.type')}</span>
                         <div className="flex gap-1">
                             <button
                                 onClick={() => handleFitChange('cover')}
@@ -62,7 +64,7 @@ export const ImgFit = () => {
                                         : 'text-muted-foreground hover:bg-background-tertiary/10'
                                     }`}
                             >
-                                Cover
+                                {t('editorBar.imgFit.cover')}
                             </button>
                             <button
                                 onClick={() => handleFitChange('contain')}
@@ -71,7 +73,7 @@ export const ImgFit = () => {
                                         : 'text-muted-foreground hover:bg-background-tertiary/10'
                                     }`}
                             >
-                                Contain
+                                {t('editorBar.imgFit.contain')}
                             </button>
                             <button
                                 onClick={() => handleFitChange('fill')}
@@ -80,7 +82,7 @@ export const ImgFit = () => {
                                         : 'text-muted-foreground hover:bg-background-tertiary/10'
                                     }`}
                             >
-                                Fill
+                                {t('editorBar.imgFit.fill')}
                             </button>
                         </div>
                     </div>

@@ -1,5 +1,5 @@
 import type { Message as DbMessage } from "@onlook/db";
-import { type ChatMessage } from "@onlook/models";
+import type { ChatMessage } from "@onlook/models";
 
 export const fromDbMessage = (message: DbMessage): ChatMessage => {
     return {

@@ -1,0 +1,1353 @@
+{
+    "projects": {
+        "create": {
+            "settings": {
+                "title": "Paramètres",
+                "tooltip": "Configurer les paramètres du nouveau projet"
+            },
+            "success": "Projet créé avec succès.",
+            "steps": {
+                "count": "{current} sur {total}",
+                "error": "Les données du projet sont manquantes."
+            },
+            "methods": {
+                "new": "Créer un nouveau projet",
+                "load": "Ouvrir un projet existant"
+            },
+            "loading": {
+                "title": "Préparation de votre nouvelle application Veridian Builder...",
+                "description": "Cela peut prendre quelques secondes",
+                "cancel": "Annuler"
+            },
+            "error": {
+                "title": "Erreur lors de la création de votre application Veridian Builder",
+                "backToPrompt": "Retour à la description"
+            }
+        },
+        "select": {
+            "empty": "Aucun projet trouvé",
+            "sort": {
+                "recent": "Modifiés récemment",
+                "name": "Nom du projet"
+            },
+            "lastEdited": "Dernière modification il y a {time}"
+        },
+        "actions": {
+            "import": "Importer un projet",
+            "close": "Fermer",
+            "about": "À propos de Veridian Builder",
+            "signOut": "Se déconnecter",
+            "editApp": "Modifier l'application",
+            "projectSettings": "Paramètres du projet",
+            "showInExplorer": "Afficher dans l'explorateur",
+            "renameProject": "Renommer le projet",
+            "deleteProject": "Supprimer le projet",
+            "cloneProject": "Dupliquer le projet",
+            "cancel": "Annuler",
+            "delete": "Supprimer",
+            "rename": "Renommer",
+            "clone": "Dupliquer",
+            "goToAllProjects": "Voir tous les projets",
+            "newProject": "Nouveau projet",
+            "blankProject": "Projet vierge",
+            "startFromScratch": "Partir de zéro",
+            "importProject": "Importer un projet",
+            "subscriptions": "Abonnements",
+            "settings": "Paramètres",
+            "downloadCode": "Télécharger le code",
+            "downloadingCode": "Préparation du téléchargement...",
+            "downloadSuccess": "Le téléchargement a démarré",
+            "downloadError": "Impossible de préparer le téléchargement",
+            "recentProjects": "Projets récents",
+            "create": "Créer",
+            "creating": "Création…"
+        },
+        "dialogs": {
+            "delete": {
+                "title": "Voulez-vous vraiment supprimer ce projet ?",
+                "description": "Cette action est irréversible. Votre projet et toutes les données associées seront définitivement supprimés.",
+                "moveToTrash": "Mettre aussi le dossier à la corbeille"
+            },
+            "rename": {
+                "title": "Renommer le projet",
+                "label": "Nom du projet",
+                "error": "Le nom du projet ne peut pas être vide"
+            },
+            "clone": {
+                "title": "Dupliquer le projet",
+                "label": "Nom du projet",
+                "placeholder": "Saisissez le nom du projet dupliqué",
+                "error": "Le nom du projet ne peut pas être vide"
+            }
+        },
+        "prompt": {
+            "title": "Quel type de site souhaitez-vous créer ?",
+            "description": "Décrivez-nous votre projet, avec le plus de détails possible.",
+            "input": {
+                "placeholder": "Collez une capture d'écran de référence, décrivez votre idée librement...",
+                "imageUpload": "Ajouter une image de référence",
+                "fileReference": "Référence de fichier",
+                "submit": "Commencer à construire votre site"
+            },
+            "blankStart": "Partir d'une page vierge"
+        }
+    },
+    "welcome": {
+        "title": "Bienvenue sur Veridian Builder",
+        "titleReturn": "Bon retour sur Veridian Builder",
+        "description": "Un éditeur visuel de nouvelle génération qui permet aux designers et aux chefs de produit de créer des expériences web avec l'IA.",
+        "alpha": "Alpha",
+        "login": {
+            "github": "Se connecter avec GitHub",
+            "google": "Se connecter avec Google",
+            "lastUsed": "Vous l'avez utilisé la dernière fois",
+            "loginToEdit": "Se connecter pour modifier",
+            "shareProjects": "Aucune carte bancaire requise • Un site en quelques secondes",
+            "connect": "Se connecter",
+            "failed": "La connexion a échoué, veuillez réessayer."
+        },
+        "terms": {
+            "agreement": "En vous inscrivant, vous acceptez notre",
+            "privacy": "Politique de confidentialité",
+            "and": "et nos",
+            "tos": "Conditions d'utilisation"
+        },
+        "version": "Version {version}"
+    },
+    "pricing": {
+        "plans": {
+            "basic": {
+                "name": "Basique",
+                "price": "0 €/mois",
+                "description": "Prototypez et expérimentez en code en toute simplicité.",
+                "features": [
+                    "Accès à l'éditeur visuel de code",
+                    "Projets illimités",
+                    "{dailyMessages} messages de chat IA par jour",
+                    "{monthlyMessages} messages IA par mois",
+                    "Limité à 1 capture d'écran par conversation"
+                ]
+            },
+            "pro": {
+                "name": "Pro",
+                "price": "20 €/mois",
+                "description": "La créativité sans limites. Créez des sites remarquables avec l'IA.",
+                "features": [
+                    "Accès à l'éditeur visuel de code",
+                    "Projets illimités",
+                    "Messages de chat IA illimités par jour",
+                    "Conversations mensuelles illimitées",
+                    "Suppression du filigrane Veridian Builder",
+                    "1 domaine personnalisé gratuit hébergé avec Veridian Builder",
+                    "Support prioritaire"
+                ]
+            },
+            "launch": {
+                "name": "Lancement",
+                "price": "50 €/mois",
+                "description": "Idéal pour les jeunes entreprises et les équipes en croissance",
+                "features": [
+                    "Messages quotidiens illimités",
+                    "Support prioritaire",
+                    "Intégrations avancées",
+                    "Fonctions de collaboration en équipe"
+                ]
+            },
+            "scale": {
+                "name": "Échelle",
+                "price": "100 €/mois",
+                "description": "Des fonctions de niveau entreprise pour les grandes équipes",
+                "features": [
+                    "Tout le plan Lancement",
+                    "Gestionnaire de compte dédié",
+                    "Intégrations sur mesure",
+                    "Analyses avancées",
+                    "Support premium 24h/24 et 7j/7"
+                ]
+            }
+        },
+        "titles": {
+            "choosePlan": "Choisissez votre formule",
+            "proMember": "Merci d'être membre Pro !"
+        },
+        "buttons": {
+            "currentPlan": "Formule actuelle",
+            "getPro": "Passer en Pro",
+            "manageSubscription": "Gérer l'abonnement"
+        },
+        "loading": {
+            "checkingPayment": "Vérification du paiement..."
+        },
+        "toasts": {
+            "checkingOut": {
+                "title": "Passage en caisse",
+                "description": "Vous allez être redirigé pour finaliser le paiement."
+            },
+            "redirectingToStripe": {
+                "title": "Redirection en cours",
+                "description": "Vous allez être redirigé pour gérer votre abonnement."
+            },
+            "error": {
+                "title": "Erreur",
+                "description": "Impossible de lancer le paiement. Veuillez réessayer."
+            }
+        },
+        "footer": {
+            "unusedMessages": "Les messages de chat non utilisés sont reportés au mois suivant."
+        }
+    },
+    "editor": {
+        "modes": {
+            "design": {
+                "name": "Design",
+                "description": "Modifier le design de votre site",
+                "tooltip": "Passer en mode Design"
+            },
+            "code": {
+                "name": "Code",
+                "description": "Modifier le code de votre site",
+                "tooltip": "Passer en mode Code"
+            },
+            "preview": {
+                "name": "Aperçu",
+                "description": "Prévisualiser et tester le fonctionnement de votre site",
+                "tooltip": "Passer en mode Aperçu"
+            }
+        },
+        "toolbar": {
+            "tools": {
+                "select": {
+                    "name": "Sélectionner",
+                    "tooltip": "Sélectionner et modifier des éléments"
+                },
+                "pan": {
+                    "name": "Déplacer",
+                    "tooltip": "Se déplacer dans le canevas"
+                },
+                "insertDiv": {
+                    "name": "Insérer un conteneur",
+                    "tooltip": "Ajouter un nouvel élément conteneur"
+                },
+                "insertText": {
+                    "name": "Insérer du texte",
+                    "tooltip": "Ajouter un nouvel élément de texte"
+                }
+            },
+            "versionHistory": "Historique des versions"
+        },
+        "panels": {
+            "edit": {
+                "tabs": {
+                    "chat": {
+                        "name": "Chat",
+                        "emptyState": "Sélectionnez un élément pour discuter avec l'IA",
+                        "emptyStateStart": "Démarrez le projet pour discuter",
+                        "input": {
+                            "placeholder": "Saisissez votre message...",
+                            "tooltip": "Discuter avec l'IA de l'élément sélectionné"
+                        },
+                        "mode": {
+                            "tooltip": "Basculer entre les modes Construire et Demander"
+                        },
+                        "controls": {
+                            "newChat": "Nouvelle conversation",
+                            "history": "Historique des conversations"
+                        },
+                        "settings": {
+                            "showSuggestions": "Afficher les suggestions",
+                            "showMiniChat": "Afficher le mini-chat",
+                            "autoApplyCode": "Appliquer automatiquement les résultats",
+                            "expandCodeBlocks": "Afficher le code pendant la génération"
+                        },
+                        "miniChat": {
+                            "button": "Discuter avec l'IA"
+                        },
+                        "openInCode": {
+                            "button": "Ouvrir dans le code"
+                        }
+                    },
+                    "styles": {
+                        "name": "Styles",
+                        "emptyState": "Sélectionnez un élément pour modifier ses propriétés de style",
+                        "groups": {
+                            "position": "Position et dimensions",
+                            "layout": "Flexbox et mise en page",
+                            "style": "Styles",
+                            "text": "Texte"
+                        },
+                        "tailwind": {
+                            "title": "Classes Tailwind",
+                            "placeholder": "Ajoutez vos classes Tailwind ici",
+                            "componentClasses": {
+                                "title": "Classes du composant principal",
+                                "tooltip": "Les modifications s'appliquent au code du composant. C'est le comportement par défaut."
+                            },
+                            "instanceClasses": {
+                                "title": "Classes de l'instance",
+                                "tooltip": "Les modifications s'appliquent au code de l'instance."
+                            }
+                        }
+                    }
+                }
+            },
+            "layers": {
+                "name": "Calques",
+                "tabs": {
+                    "layers": "Calques",
+                    "pages": "Pages",
+                    "components": "Éléments",
+                    "images": "Images",
+                    "windows": {
+                        "name": "Fenêtres",
+                        "emptyState": "Sélectionnez une fenêtre pour modifier ses réglages"
+                    },
+                    "brand": "Marque",
+                    "branches": "Branches",
+                    "apps": "Applications"
+                }
+            }
+        },
+        "settings": {
+            "preferences": {
+                "language": "Langue",
+                "theme": "Thème",
+                "deleteWarning": "Avertissement de suppression",
+                "analytics": "Statistiques",
+                "editor": {
+                    "ide": "Éditeur",
+                    "shouldWarnDelete": "Avertir lors de la suppression d'éléments",
+                    "enableAnalytics": "Activer les statistiques"
+                },
+                "shortcuts": "Raccourcis"
+            }
+        },
+        "frame": {
+            "startDesigning": {
+                "prefix": "Appuyez sur ",
+                "action": "Lancer",
+                "suffix": " pour commencer à concevoir votre application"
+            },
+            "playButton": "Lancer",
+            "waitingForApp": "En attente du démarrage de l'application..."
+        },
+        "runButton": {
+            "portInUse": "Port déjà utilisé",
+            "loading": "Chargement",
+            "play": "Lancer",
+            "retry": "Réessayer",
+            "stop": "Arrêter"
+        },
+        "zoom": {
+            "level": "Niveau de zoom",
+            "in": "Zoom avant",
+            "out": "Zoom arrière",
+            "fit": "Ajuster à l'écran",
+            "reset": "Zoom 100 %",
+            "double": "Zoom 200 %"
+        }
+    },
+    "help": {
+        "menu": {
+            "reloadOnlook": "Recharger Veridian Builder",
+            "theme": {
+                "title": "Thème",
+                "light": "Clair",
+                "dark": "Sombre",
+                "system": "Système"
+            },
+            "language": "Langue",
+            "openSettings": "Ouvrir les paramètres",
+            "contactUs": {
+                "title": "Nous contacter",
+                "website": "Site web",
+                "discord": "Discord",
+                "github": "GitHub",
+                "email": "E-mail"
+            },
+            "reportIssue": "Signaler un problème",
+            "shortcuts": "Raccourcis"
+        }
+    },
+    "pages": {
+        "notFound": {
+            "message": "Il semble que vous vous soyez aventuré en terrain inconnu. Laissez-nous vous aider à retrouver votre chemin.",
+            "backHome": "Retour à l'accueil"
+        },
+        "login": {
+            "backgroundAlt": "Dunes sombres de Veridian Builder",
+            "error": "Désolé, une erreur est survenue"
+        },
+        "topBar": {
+            "closeMenu": "Fermer le menu",
+            "openMenu": "Ouvrir le menu",
+            "bookDemo": "Réserver une démo",
+            "projects": "Projets",
+            "signIn": "Se connecter"
+        },
+        "invitation": {
+            "loginRequired": "Vous devez être connecté pour accepter cette invitation",
+            "loginOrSignup": "Se connecter ou s'inscrire",
+            "acceptError": "Erreur lors de l'acceptation de l'invitation",
+            "backHome": "Retour à l'accueil",
+            "loginOtherAccount": "Se connecter avec un autre compte",
+            "notFoundTitle": "Invitation introuvable",
+            "notFoundMessage": "L'invitation que vous cherchez n'existe pas ou a expiré.",
+            "joinTitle": "Rejoignez {inviter} sur Veridian Builder",
+            "joinDescription": "{inviter} vous a invité à rejoindre son projet",
+            "accept": "Accepter l'invitation"
+        },
+        "authRedirect": {
+            "title": "Redirection en cours...",
+            "description": "Veuillez patienter pendant que nous vous redirigeons."
+        },
+        "members": {
+            "inviteTooltip": "Inviter des membres de l'équipe",
+            "linkCopied": "Lien d'invitation copié dans le presse-papiers",
+            "linkCopyFailed": "Impossible de copier le lien d'invitation",
+            "pendingInvitation": "Invitation en attente",
+            "copied": "Copié dans le presse-papiers",
+            "copyLink": "Copier le lien d'invitation",
+            "cancelInvitation": "Annuler l'invitation",
+            "inviteFailed": "Impossible d'inviter ce membre",
+            "emailPlaceholder": "Ajouter une adresse e-mail",
+            "invite": "Inviter",
+            "suggestedTitle": "Coéquipiers suggérés",
+            "suggestedDescription": "Invitez des personnes pertinentes à collaborer",
+            "loading": "Chargement des membres...",
+            "inviteTitle": "Inviter des membres de l'équipe"
+        },
+        "branch": {
+            "forking": "Duplication en cours...",
+            "fork": "Dupliquer dans une nouvelle branche",
+            "manage": "Gérer la branche",
+            "title": "Branches",
+            "none": "Aucune branche trouvée"
+        },
+        "contextMenu": {
+            "addToChat": "Ajouter au chat IA",
+            "newChat": "Nouveau chat IA",
+            "group": "Grouper",
+            "ungroup": "Dégrouper",
+            "editText": "Modifier le texte",
+            "copy": "Copier",
+            "paste": "Coller",
+            "cut": "Couper",
+            "duplicate": "Dupliquer",
+            "delete": "Supprimer",
+            "viewInstanceCode": "Voir le code de l'instance",
+            "viewComponentIn": "Voir le composant dans {ide}",
+            "viewElementIn": "Voir l'élément dans {ide}"
+        },
+        "cloneDialog": {
+            "cloneName": "{name} (copie)",
+            "clonedProject": "Projet cloné",
+            "noProject": "Aucun projet à cloner",
+            "success": "Projet cloné avec succès",
+            "sandboxUnavailable": "Service de bac à sable temporairement indisponible",
+            "sandboxUnavailableDescription": "Veuillez réessayer dans quelques instants. Nos serveurs sont peut-être très sollicités.",
+            "failed": "Impossible de cloner le projet",
+            "title": "Cloner le projet",
+            "description": "Créez une copie de ce projet en conservant toutes les branches et tous les paramètres.",
+            "projectName": "Nom du projet",
+            "namePlaceholder": "Saisissez un nom pour le projet cloné",
+            "nameEmpty": "Le nom du projet ne peut pas être vide",
+            "cancel": "Annuler",
+            "cloning": "Clonage en cours..."
+        },
+        "editor": {
+            "startError": "Erreur au démarrage du projet : {error}",
+            "goHome": "Aller à l'accueil",
+            "loading": "Chargement du projet..."
+        },
+        "import": {
+            "cancel": "Annuler",
+            "localAria": "Importer un projet local",
+            "localTitle": "Importer un projet local",
+            "localDescription": "Sélectionnez un dossier de votre ordinateur pour commencer à travailler sur votre projet dans Veridian Builder.",
+            "githubAria": "Se connecter à GitHub",
+            "githubTitle": "Importer depuis GitHub",
+            "githubDescription": "Connectez votre compte GitHub pour accéder à vos dépôts et travailler dessus"
+        },
+        "githubInstall": {
+            "missingParam": "Paramètre {param} manquant",
+            "connectingTitle": "Connexion à GitHub",
+            "connectingDescription": "Nous configurons votre intégration",
+            "successTitle": "Tout est prêt !",
+            "successDescription": "Votre compte GitHub est maintenant connecté",
+            "errorTitle": "Une erreur est survenue",
+            "tryAgain": "Réessayer",
+            "returnToImport": "Retour à l'import"
+        },
+        "projects": {
+            "cloneName": "{name} (copie)",
+            "clone": "Cloner",
+            "templateRemoved": "Retiré des modèles",
+            "templateAdded": "Ajouté aux modèles",
+            "templateUpdateFailed": "Impossible de mettre à jour l'étiquette de modèle",
+            "unmarkTemplate": "Retirer des modèles",
+            "convertTemplate": "Convertir en modèle",
+            "sortAlphabetical": "Alphabétique",
+            "sortDateCreated": "Date de création",
+            "sortLastViewed": "Dernière consultation",
+            "orderOldest": "Plus anciens d'abord",
+            "orderNewest": "Plus récents d'abord",
+            "loading": "Chargement des projets...",
+            "noProjects": "Aucun projet trouvé",
+            "createToStart": "Créez un nouveau projet pour commencer",
+            "createBlank": "Créer un projet vierge",
+            "recent": "Projets récents",
+            "adjustSearch": "Essayez de modifier vos termes de recherche",
+            "create": "Créer",
+            "title": "Projets",
+            "toggleLayout": "Changer la disposition",
+            "sortBy": "Trier par",
+            "order": "Ordre",
+            "noDescription": "Aucune description disponible",
+            "renameProject": "Renommer le projet",
+            "cloneProject": "Cloner le projet",
+            "deleteProject": "Supprimer le projet",
+            "editApp": "Modifier l'application",
+            "scrollLeft": "Défiler vers la gauche",
+            "scrollRight": "Défiler vers la droite",
+            "newProjectName": "Nouveau projet",
+            "newProjectDescription": "Votre nouveau projet vierge",
+            "createFailed": "Impossible de créer le projet",
+            "searchPlaceholder": "Rechercher des projets",
+            "clearSearch": "Effacer la recherche"
+        },
+        "templates": {
+            "noDescription": "Aucune description disponible",
+            "noneFound": "Aucun modèle trouvé",
+            "adjustSearch": "Essayez de modifier vos termes de recherche",
+            "imageFailed": "Échec du chargement",
+            "noImage": "Aucune image disponible",
+            "cardAria": "Modèle : {title} - {description}",
+            "previewAlt": "Aperçu du modèle {title}",
+            "new": "Nouveau",
+            "removeFavorite": "Retirer des favoris",
+            "addFavorite": "Ajouter aux favoris",
+            "markFavorite": "Marquer comme favori",
+            "creating": "Création en cours...",
+            "useTemplate": "Utiliser le modèle",
+            "options": "Options du modèle",
+            "preview": "Aperçu",
+            "edit": "Modifier",
+            "removeTemplate": "Retirer le modèle",
+            "dataUnavailable": "Données du modèle indisponibles",
+            "created": "Nouveau projet créé à partir du modèle {title} !",
+            "sandboxUnavailable": "Service de bac à sable temporairement indisponible",
+            "sandboxUnavailableDescription": "Veuillez réessayer dans quelques instants. Nos serveurs sont peut-être très sollicités.",
+            "createFailed": "Impossible de créer le projet à partir du modèle",
+            "noBranches": "Aucune branche trouvée pour ce modèle"
+        },
+        "importFlow": {
+            "settingUp": "Configuration du projet...",
+            "settingUpDescription": "Nous configurons votre projet",
+            "cancel": "Annuler",
+            "retry": "Réessayer",
+            "notNextJs": "Ce n'est pas un projet NextJS",
+            "verifyingTitle": "Vérification de la compatibilité avec Veridian Builder",
+            "verifyingDescription": "Nous vérifions que ce projet peut fonctionner avec Veridian Builder",
+            "validTitle": "Projet vérifié",
+            "validDescription": "Votre projet est prêt à être importé dans Veridian Builder",
+            "invalidTitle": "Ce projet ne fonctionnera pas avec Veridian Builder",
+            "invalidDescription": "Veridian Builder ne fonctionne qu'avec des projets NextJS + React + Tailwind",
+            "finishSetup": "Terminer la configuration",
+            "selectOtherFolder": "Choisir un autre dossier",
+            "noValidFiles": "Aucun fichier valide dans le dossier sélectionné",
+            "noProjectName": "Aucun nom de projet trouvé dans le dossier sélectionné",
+            "processFailed": "Impossible de traiter le projet",
+            "noFilesDropped": "Aucun fichier dans le dossier déposé",
+            "selectFolderTitle": "Sélectionnez le dossier de votre projet",
+            "selectFolderDescription": "C'est ici que nous référencerons votre application",
+            "uploading": "Envoi en cours...",
+            "clickToSelect": "Cliquez pour sélectionner votre dossier",
+            "continue": "Continuer",
+            "createFailed": "Impossible de créer le projet",
+            "noUser": "Aucun utilisateur trouvé",
+            "noRepoSelected": "Aucun dépôt sélectionné",
+            "importFailed": "Impossible d'importer le dépôt",
+            "validateFailed": "Impossible de valider le dépôt",
+            "fetchOrgsFailed": "Impossible de récupérer les organisations",
+            "fetchReposFailed": "Impossible de récupérer les dépôts",
+            "connectTitle": "Se connecter à GitHub",
+            "connectDescription": "Travaillez sur du vrai code directement dans Veridian Builder",
+            "appConnected": "Application GitHub déjà connectée",
+            "installApp": "Installer l'application GitHub Veridian Builder",
+            "appConnectedDescription": "Vous pouvez accéder à vos dépôts via l'application GitHub",
+            "installAppDescription": "Obtenez un accès sécurisé aux dépôts avec des permissions fines",
+            "installAppButton": "Installer l'application GitHub",
+            "setupTitle": "Configurez votre projet",
+            "setupDescription": "Sélectionnez le dépôt à importer",
+            "organization": "Organisation (facultatif)",
+            "allRepos": "Tous les dépôts",
+            "loadingOrgs": "Chargement des organisations...",
+            "repository": "Dépôt",
+            "refreshRepos": "Actualiser les dépôts",
+            "searchRepos": "Rechercher des dépôts",
+            "loadingRepos": "Chargement des dépôts...",
+            "noReposMatch": "Aucun dépôt ne correspond à votre recherche",
+            "noReposForOrg": "Aucun dépôt trouvé pour {org}",
+            "noRepos": "Aucun dépôt trouvé",
+            "selected": "Sélectionné :",
+            "configure": "Configurer",
+            "import": "Importer"
+        }
+    },
+    "editorChrome": {
+        "previewUnavailable": "Aperçu bientôt disponible",
+        "topBar": {
+            "profile": "Profil",
+            "stoppingProject": "Arrêt du projet...",
+            "unknownError": "Erreur inconnue",
+            "cloneProject": "Cloner ce projet"
+        },
+        "publish": {
+            "publish": "Publier",
+            "update": "Mettre à jour",
+            "live": "En ligne",
+            "publishing": "Publication en cours",
+            "error": "Erreur",
+            "cancelled": "Annulé",
+            "somethingWrong": "Une erreur est survenue",
+            "baseDomain": "Domaine de base",
+            "customDomainLabel": "Domaine personnalisé",
+            "cancel": "Annuler",
+            "copied": "Copié dans le presse-papiers",
+            "customDomainTitle": "Domaine personnalisé",
+            "linkCustomDomain": "Associer un domaine personnalisé",
+            "publishTo": "Publier sur {url}",
+            "tryAgain": "Réessayer la mise à jour",
+            "updatedAgo": "Mis à jour il y a {time}",
+            "updatingInProgress": "Mise à jour • En cours",
+            "createDomainFailed": "Impossible de créer le domaine d'aperçu",
+            "noProject": "Aucun projet trouvé",
+            "baseDomainTitle": "Domaine de base",
+            "creatingDomain": "Création du domaine...",
+            "publishMySite": "Publier mon site",
+            "advancedSettings": "Paramètres avancés"
+        },
+        "bottomBar": {
+            "sessionUnavailable": "Session du bac à sable indisponible",
+            "restartSuccess": "Bac à sable redémarré avec succès",
+            "restartFailed": "Échec du redémarrage du bac à sable",
+            "restartError": "Une erreur est survenue lors du redémarrage du bac à sable",
+            "restartSandbox": "Redémarrer le bac à sable",
+            "toggleTerminal": "Afficher/masquer le terminal",
+            "terminal": "Terminal",
+            "noTerminalSessions": "Aucune session de terminal disponible"
+        },
+        "editorBar": {
+            "mixed": "Mixte",
+            "allSides": "Tous les côtés",
+            "individual": "Individuel",
+            "theme": {
+                "changeFailed": "Impossible de changer le thème",
+                "system": "Thème du système",
+                "dark": "Thème sombre",
+                "light": "Thème clair"
+            },
+            "frame": {
+                "duplicate": "Dupliquer le cadre",
+                "delete": "Supprimer le cadre",
+                "rotate": "Pivoter l'appareil",
+                "device": "Appareil"
+            },
+            "state": {
+                "state": "État",
+                "default": "Par défaut"
+            },
+            "overflow": {
+                "more": "Plus d'options",
+                "showMore": "Afficher plus de contrôles de la barre d'outils"
+            },
+            "padding": {
+                "title": "Marge intérieure"
+            },
+            "margin": {
+                "title": "Marge extérieure"
+            },
+            "display": {
+                "title": "Affichage",
+                "type": "Type",
+                "gap": "Espacement",
+                "direction": "Direction",
+                "horizontal": "Horizontal",
+                "vertical": "Vertical"
+            },
+            "border": {
+                "title": "Bordure"
+            },
+            "radius": {
+                "title": "Rayon",
+                "full": "Complet"
+            },
+            "width": "Largeur",
+            "height": "Hauteur",
+            "min": "Min",
+            "max": "Max",
+            "borderColor": "Couleur de bordure",
+            "backgroundColor": "Couleur de fond",
+            "opacity": {
+                "title": "Opacité du calque",
+                "percentage": "Pourcentage d'opacité"
+            },
+            "imgFit": {
+                "cover": "Couvrir",
+                "contain": "Contenir",
+                "fill": "Remplir"
+            },
+            "text": {
+                "fontWeight": "Graisse de la police",
+                "color": "Couleur du texte",
+                "align": "Alignement du texte",
+                "fontSize": "Taille de la police",
+                "fontFamily": "Famille de police",
+                "fontFamilySelector": "Sélecteur de famille de police",
+                "sansSerif": "Sans empattement",
+                "noFonts": "Aucune police trouvée",
+                "addFontsFromBrand": "Ajoutez des polices depuis l'onglet Marque",
+                "manageBrandFonts": "Gérer les polices de la marque",
+                "browseMoreFonts": "Parcourir plus de polices",
+                "advancedTypography": "Typographie avancée",
+                "colorLabel": "Couleur",
+                "line": "Ligne",
+                "letter": "Lettre",
+                "capitalize": "Casse",
+                "decorate": "Décoration"
+            },
+            "image": {
+                "fit": {
+                    "fill": "Remplir",
+                    "fit": "Ajuster",
+                    "stretch": "Étirer",
+                    "center": "Centrer",
+                    "tile": "Mosaïque",
+                    "auto": "Auto"
+                },
+                "invalidFile": "Veuillez sélectionner un fichier image valide",
+                "uploadFailed": "Échec de l'envoi de l'image",
+                "fill": "Remplissage d'image",
+                "preview": "Aperçu",
+                "selectFromLibrary": "Choisir dans la bibliothèque",
+                "uploading": "Envoi en cours...",
+                "uploadFromComputer": "Importer depuis l'ordinateur",
+                "removeBackground": "Supprimer l'arrière-plan",
+                "applyFillFailed": "Impossible d'appliquer l'option de remplissage",
+                "removeBackgroundFailed": "Impossible de supprimer l'arrière-plan"
+            },
+            "color": {
+                "collapse": "Réduire",
+                "expand": "Développer",
+                "brand": "Marque",
+                "custom": "Personnalisé",
+                "gradient": "Dégradé",
+                "remove": "Retirer la couleur",
+                "search": "Rechercher des couleurs",
+                "switchToList": "Passer en affichage liste",
+                "switchToGrid": "Passer en affichage grille",
+                "presets": "Préréglages",
+                "toggleView": "Changer le mode d'affichage"
+            },
+            "dimension": {
+                "hug": "Adapté",
+                "fill": "Remplir",
+                "fixed": "Fixe",
+                "relative": "Rel"
+            },
+            "valueInput": "Saisie de la valeur"
+        },
+        "canvas": {
+            "loading": {
+                "m1": "Démarrage de votre projet...",
+                "m2": "Cela peut prendre une ou deux minutes...",
+                "m3": "Initialisation de l'environnement de développement...",
+                "m4": "Astuce : utilisez MAJ+clic pour ajouter plusieurs éléments du canevas à votre demande",
+                "m5": "Si votre projet est volumineux, cela peut prendre un moment...",
+                "m6": "Astuce : cliquez sur l'icône « Branche » pour créer une nouvelle version de votre projet sur le canevas",
+                "m7": "Préparation de l'éditeur visuel...",
+                "m8": "Astuce : double-cliquez sur un élément pour l'ouvrir dans l'éditeur de code",
+                "m9": "Patientez... il semble que le projet soit volumineux...",
+                "m10": "Merci de votre patience... un instant...",
+                "m11": "Chargement de vos composants et ressources...",
+                "m12": "Astuce : sélectionnez plusieurs fenêtres en cliquant et en glissant sur le canevas",
+                "m13": "Nous préparons tout pour vous...",
+                "m14": "Encore une petite minute...",
+                "m15": "Hmmmmm...",
+                "m16": "Vous pouvez essayer d'actualiser votre onglet...",
+                "m17": "Le chargement ne se termine pas ? Essayez d'actualiser votre navigateur...",
+                "m18": "Si vous voyez ce message, c'est probablement parce que votre projet est volumineux...",
+                "m19": "Veridian Builder y travaille toujours...",
+                "m20": "Si le chargement ne se termine toujours pas, contactez le support avec le bouton ? en bas à gauche"
+            },
+            "connectionSlow": "Connexion lente, nouvelle tentative...",
+            "reconnecting": "Reconnexion à {name}...",
+            "outOfView": "Votre canevas est hors de vue",
+            "recenter": "Recentrer le canevas",
+            "sending": "Envoi du message...",
+            "sent": "Message envoyé",
+            "sendFailed": "Échec de l'envoi du message",
+            "chatInput": "Saisie du message de discussion",
+            "openInCode": "Ouvrir dans le code",
+            "branch": "Branche",
+            "goBack": "Retour",
+            "goForward": "Avancer",
+            "refreshPage": "Actualiser la page",
+            "previewNewTab": "Aperçu dans un nouvel onglet",
+            "page": "Page",
+            "scanningPages": "Analyse des pages...",
+            "noPages": "Aucune page disponible",
+            "newPage": "Nouvelle page",
+            "managePages": "Gérer les pages",
+            "elementNotInCode": "Élément introuvable dans le panneau de code",
+            "dropFailed": "Impossible de déposer l'élément",
+            "unknownError": "Erreur inconnue"
+        },
+        "chat": {
+            "newChat": "Nouvelle discussion",
+            "aiLoading": "L'IA est encore en cours de chargement",
+            "loadingMessages": "Chargement des messages...",
+            "revert": {
+                "selectOne": "Veuillez sélectionner au moins une branche à restaurer",
+                "failedAll": "Impossible de restaurer toutes les branches sélectionnées",
+                "failed": "Impossible de restaurer les branches",
+                "title": "Restaurer plusieurs branches",
+                "description": "Sélectionnez les branches à ramener à leur état précédent.",
+                "selectNone": "Tout désélectionner",
+                "selectAll": "Tout sélectionner",
+                "restoreSelected": "Restaurer la sélection"
+            },
+            "unknownError": "Erreur inconnue",
+            "cancel": "Annuler",
+            "restoring": "Restauration...",
+            "input": {
+                "selectElement": "Sélectionnez un élément pour commencer",
+                "addImageOrScreenshot": "Ajouter une image ou une capture",
+                "uploadImage": "Importer une image",
+                "addScreenshot": "Ajouter une capture d'écran",
+                "removeFromQueue": "Retirer de la file",
+                "sendFailed": "Impossible d'envoyer le message. Veuillez réessayer.",
+                "askPlaceholder": "Posez une question sur votre projet...",
+                "pastedImage": "Image collée",
+                "branchDataFailed": "Impossible de récupérer les données de la branche",
+                "imageLoadFailed": "Impossible de charger le fichier image",
+                "imageAdded": "Image ajoutée à la discussion",
+                "processImageFailed": "Impossible de traiter l'image : {name}",
+                "imagesAdded": "{count} images ajoutées à la discussion",
+                "noFrame": "Aucun cadre actif disponible pour la capture d'écran",
+                "noScreenshotData": "Aucune donnée de capture d'écran",
+                "screenshot": "Capture d'écran",
+                "screenshotAdded": "Capture d'écran ajoutée à la discussion",
+                "screenshotFailed": "Impossible de réaliser la capture d'écran. Erreur : {error}",
+                "stop": "Arrêter la réponse"
+            },
+            "searchedWeb": "Recherche sur le web",
+            "history": {
+                "today": "Aujourd'hui",
+                "title": "Historique des discussions",
+                "newConversation": "Nouvelle conversation",
+                "deleteConversation": "Supprimer la conversation",
+                "deleteConfirmTitle": "Voulez-vous vraiment supprimer cette conversation ?",
+                "deleteConfirmDescription": "Cette action est irréversible. Votre conversation sera supprimée définitivement.",
+                "delete": "Supprimer"
+            },
+            "errors": {
+                "sendFixFailed": "Impossible d'envoyer la demande de correction. Veuillez réessayer.",
+                "one": "Erreur",
+                "many": "{count} erreurs",
+                "youHave": "Vous avez {count} erreurs",
+                "fix": "Corriger"
+            },
+            "mode": {
+                "build": "Construire",
+                "ask": "Demander",
+                "openMenu": "Ouvrir le menu des modes"
+            },
+            "thinking": "Réflexion en cours ...",
+            "bash": {
+                "noSession": "Échec de l'exécution de la commande : aucune session disponible",
+                "failed": "Échec de l'exécution de la commande",
+                "unexpected": "Une erreur inattendue est survenue",
+                "runAgain": "Exécuter à nouveau",
+                "run": "Exécuter la commande"
+            },
+            "copied": "Copié",
+            "copy": "Copier",
+            "user": {
+                "resubmitFailed": "Impossible de renvoyer le message",
+                "editing": "Modification du message...",
+                "resubmitted": "Message renvoyé avec succès",
+                "submit": "Envoyer",
+                "retry": "Réessayer",
+                "edit": "Modifier",
+                "restoreHere": "Restaurer à ce point",
+                "restoreBranch": "Restaurer la branche",
+                "selectMultiple": "Sélectionner plusieurs branches..."
+            }
+        }
+    },
+    "leftPanel": {
+        "common": {
+            "cancel": "Annuler",
+            "delete": "Supprimer",
+            "rename": "Renommer",
+            "unknownError": "Erreur inconnue"
+        },
+        "code": {
+            "menu": {
+                "addToChat": "Ajouter au chat",
+                "copyPath": "Copier le chemin"
+            },
+            "deleteFolderTitle": "Supprimer le dossier",
+            "deleteFileTitle": "Supprimer le fichier",
+            "deleteFolderDescription": "Voulez-vous vraiment supprimer \"{name}\" ? Le dossier et tout son contenu seront définitivement supprimés.",
+            "deleteFileDescription": "Voulez-vous vraiment supprimer \"{name}\" ? Cette action est irréversible.",
+            "folderModal": {
+                "title": "Créer un nouveau dossier",
+                "description": "Créer un nouveau dossier",
+                "directoryPath": "Chemin du répertoire",
+                "pathHint": "Chemin où le dossier sera créé",
+                "folderName": "Nom du dossier",
+                "fullPath": "Chemin complet :",
+                "creating": "Création du dossier...",
+                "create": "Créer le dossier",
+                "failed": "Échec de la création du dossier"
+            },
+            "fileModal": {
+                "title": "Créer un nouveau fichier",
+                "description": "Créer un nouveau fichier",
+                "pathHint": "Chemin où le fichier sera créé",
+                "fileName": "Nom du fichier",
+                "create": "Créer le fichier",
+                "creating": "Création du fichier...",
+                "failed": "Échec de la création du fichier"
+            },
+            "header": {
+                "viewFiles": "Voir les fichiers",
+                "createNewFile": "Créer un fichier",
+                "uploadFile": "Téléverser un fichier",
+                "createOrUpload": "Créer ou téléverser un fichier",
+                "newFolder": "Nouveau dossier",
+                "saving": "Enregistrement...",
+                "save": "Enregistrer",
+                "savingChanges": "Enregistrement des modifications...",
+                "saveChanges": "Enregistrer les modifications"
+            },
+            "uploadModal": {
+                "title": "Téléverser des fichiers",
+                "description": "Téléversez des fichiers dans votre projet",
+                "pathHint": "Chemin où les fichiers seront téléversés",
+                "selectFiles": "Sélectionner des fichiers",
+                "filesSelected": "{count, plural, one {# fichier sélectionné} other {# fichiers sélectionnés}}",
+                "clearSelection": "Effacer la sélection",
+                "dropHint": "Glissez-déposez des fichiers ici, ou cliquez pour sélectionner",
+                "multipleHint": "Vous pouvez sélectionner plusieurs fichiers",
+                "uploading": "Téléversement...",
+                "upload": "{count, plural, one {Téléverser # fichier} other {Téléverser # fichiers}}",
+                "uploaded": "{count, plural, one {# fichier téléversé avec succès !} other {# fichiers téléversés avec succès !}}",
+                "failed": "Échec du téléversement des fichiers : {error}"
+            },
+            "tree": {
+                "loading": "Chargement des fichiers...",
+                "empty": "Aucun fichier trouvé",
+                "noMatch": "Aucun fichier ne correspond à votre recherche",
+                "searchPlaceholder": "Rechercher des fichiers"
+            },
+            "unsaved": {
+                "message": "Vous avez des modifications non enregistrées. Voulez-vous vraiment fermer ce fichier ?",
+                "messageMultiple": "Vous avez des modifications non enregistrées. Voulez-vous vraiment fermer {count} fichiers ?",
+                "discard": "Abandonner",
+                "save": "Enregistrer"
+            },
+            "tabs": {
+                "closeFile": "Fermer le fichier",
+                "closeAll": "Tout fermer"
+            },
+            "editor": {
+                "videoUnsupported": "Votre navigateur ne prend pas en charge la balise vidéo."
+            },
+            "toast": {
+                "renaming": "Renommage de {name}...",
+                "renamed": "Renommé en {name}",
+                "renameFailed": "Échec du renommage : {error}",
+                "deleting": "Suppression de {name}...",
+                "folderDeleted": "Dossier \"{name}\" supprimé",
+                "fileDeleted": "Fichier \"{name}\" supprimé",
+                "deleteFailed": "Échec de la suppression : {error}",
+                "creating": "Création de {name}...",
+                "fileCreated": "Fichier \"{name}\" créé",
+                "createFileFailed": "Échec de la création du fichier : {error}",
+                "folderCreated": "Dossier \"{name}\" créé",
+                "createFolderFailed": "Échec de la création du dossier : {error}",
+                "saveFailed": "Échec de l'enregistrement : {error}",
+                "invalidSelection": "Sélection invalide",
+                "invalidSelectionRange": "Plage de sélection invalide",
+                "selectionOutOfBounds": "La sélection est hors limites",
+                "selectionAdded": "Sélection ajoutée au contexte du chat",
+                "selectionFailed": "Échec de l'ajout de la sélection au chat",
+                "fileAdded": "Fichier ajouté au chat",
+                "fileAddFailed": "Échec de l'ajout du fichier au chat"
+            },
+            "emptyState": "Ouvrez un fichier ou sélectionnez un élément de la page."
+        },
+        "branches": {
+            "title": "Branches",
+            "manage": "Gérer la branche",
+            "settings": "Paramètres de la branche",
+            "name": "Nom",
+            "active": "Active",
+            "actions": "Actions",
+            "fork": "Dupliquer",
+            "forking": "Duplication...",
+            "deleting": "Suppression...",
+            "deleteTitle": "Supprimer la branche",
+            "cannotDeleteLast": "Impossible de supprimer la dernière branche",
+            "noTarget": "Aucune branche cible disponible pour le basculement",
+            "created": "Créée il y a {time}",
+            "lastModified": "Dernière modification il y a {time}",
+            "renamed": "Branche renommée en \"{name}\"",
+            "renameFailed": "Échec du renommage de la branche",
+            "tryAgain": "Veuillez réessayer.",
+            "forked": "Branche dupliquée avec succès",
+            "forkFailed": "Échec de la duplication de la branche",
+            "deleted": "Branche supprimée avec succès",
+            "deleteFailed": "Échec de la suppression de la branche"
+        },
+        "windows": {
+            "frameNotFound": "Cadre introuvable",
+            "settings": "Paramètres de la fenêtre",
+            "deviceSettings": "Paramètres de l'appareil",
+            "theme": "Thème",
+            "themeFailed": "Échec du changement de thème",
+            "frameDimensions": "Dimensions du cadre",
+            "device": "Appareil",
+            "selectDevice": "Sélectionner un appareil",
+            "custom": "Personnalisé",
+            "orientation": "Orientation",
+            "width": "Largeur",
+            "height": "Hauteur"
+        },
+        "help": {
+            "open": "Ouvrir l'aide"
+        },
+        "pages": {
+            "searchPlaceholder": "Rechercher des pages",
+            "create": "Créer une page",
+            "noneFound": "Aucune page trouvée",
+            "modal": {
+                "createTitle": "Créer une nouvelle page",
+                "renameTitle": "Renommer la page",
+                "createButton": "Créer la page",
+                "renameButton": "Renommer la page",
+                "creating": "Création...",
+                "renaming": "Renommage...",
+                "invalidName": "Nom de page invalide",
+                "alreadyExists": "Cette page existe déjà",
+                "created": "Page créée !",
+                "renamed": "Page renommée !",
+                "createFailed": "Échec de la création de la page. Veuillez réessayer.",
+                "renameFailed": "Échec du renommage de la page. Veuillez réessayer.",
+                "description": "Cette page sera accessible à l'adresse /{path} sur votre site",
+                "placeholder": "a-propos ou [blog] pour une page dynamique"
+            },
+            "node": {
+                "createNew": "Créer une nouvelle page",
+                "duplicate": "Dupliquer la page",
+                "deleteFailed": "Échec de la suppression de la page",
+                "duplicated": "Page dupliquée !",
+                "duplicateFailed": "Échec de la duplication de la page"
+            }
+        },
+        "images": {
+            "renamed": "Image renommée avec succès",
+            "renameFailed": "Échec du renommage de l'image : {error}",
+            "deleted": "Image supprimée avec succès",
+            "deleteFailed": "Échec de la suppression de l'image : {error}",
+            "addedToChat": "Image ajoutée au chat",
+            "addToChatFailed": "Échec de l'ajout de l'image au chat",
+            "loading": "Chargement des images...",
+            "error": "Erreur : {message}",
+            "searchPlaceholder": "Rechercher des images et des vidéos...",
+            "upload": "Téléverser des images et des vidéos",
+            "uploading": "Téléversement des images et des vidéos...",
+            "noMatch": "Aucune image ou vidéo ne correspond à votre recherche",
+            "empty": "Aucune image ou vidéo dans ce dossier",
+            "folders": "Dossiers",
+            "root": "Racine",
+            "item": {
+                "renameFailed": "Échec du renommage du fichier",
+                "deleteFailed": "Échec de la suppression du fichier",
+                "deleteImageTitle": "Supprimer l'image",
+                "deleteVideoTitle": "Supprimer la vidéo",
+                "deleteDescription": "Voulez-vous vraiment supprimer {name} ? Cette action est irréversible."
+            }
+        },
+        "brand": {
+            "colors": "Couleurs de la marque",
+            "manageColors": "Gérer les couleurs de la marque",
+            "fonts": "Polices du site",
+            "manageFonts": "Gérer les polices du site",
+            "font": {
+                "scanning": "Analyse des polices...",
+                "noneAdded": "Aucune police ajoutée",
+                "add": "Ajouter",
+                "default": "(Par défaut)",
+                "unsetDefault": "Retirer la police par défaut",
+                "setDefault": "Définir comme police par défaut",
+                "remove": "Retirer",
+                "title": "Polices",
+                "searchPlaceholder": "Rechercher une nouvelle police...",
+                "added": "Polices ajoutées",
+                "searchResults": "Résultats de la recherche",
+                "browse": "Parcourir de nouvelles polices",
+                "noResults": "Aucun résultat trouvé",
+                "loading": "Chargement...",
+                "loadMore": "Charger plus de polices",
+                "uploadCustom": "Téléverser une police personnalisée",
+                "uploaded": "Polices téléversées avec succès",
+                "uploadFailed": "Échec du téléversement des polices",
+                "searchFailed": "Échec de la recherche de polices",
+                "loadMoreFailed": "Échec du chargement de polices supplémentaires"
+            },
+            "color": {
+                "name": "Nom de la couleur",
+                "nameEmpty": "Le nom de la couleur ne peut pas être vide",
+                "nameInvalidChars": "Le nom de la couleur ne peut contenir que du texte, des chiffres et des espaces",
+                "nameStartsWithNumber": "Le nom de la couleur ne peut pas commencer par un chiffre",
+                "nameExists": "Ce nom de couleur existe déjà",
+                "namePlaceholder": "Saisissez un nom de couleur",
+                "lightMode": "Mode clair",
+                "darkMode": "Mode sombre",
+                "addGroup": "Ajouter un nouveau groupe",
+                "defaults": "Couleurs par défaut",
+                "edit": "Modifier la couleur",
+                "duplicate": "Dupliquer",
+                "resetOverride": "Réinitialiser la surcharge"
+            },
+            "upload": {
+                "uploading": "Téléversement...",
+                "title": "Téléverser une police",
+                "clickOrDrag": "Cliquez pour téléverser ou glissez-déposez",
+                "formats": "Pour une compatibilité maximale avec les navigateurs, téléversez aux formats TTF, OTF, EOT et WOFF.",
+                "save": "Enregistrer les fichiers de police"
+            }
+        }
+    },
+    "ui": {
+        "settings": {
+            "title": "Paramètres",
+            "globalSettings": "Paramètres globaux",
+            "projectSection": "Projet",
+            "pagesSettings": "Paramètres des pages",
+            "tabAccount": "Compte",
+            "tabSubscription": "Abonnement",
+            "tabSite": "Site",
+            "tabDomain": "Domaine",
+            "tabProject": "Projet",
+            "tabVersions": "Versions",
+            "tabAdvanced": "Avancé",
+            "comingSoon": "Bientôt disponible...",
+            "deleteAccount": "Supprimer le compte",
+            "deleteAccountDesc": "Supprimer définitivement votre compte et toutes les données associées",
+            "delete": "Supprimer",
+            "deleteFailed": "Échec de la suppression du compte",
+            "deleteSuccess": "Compte supprimé avec succès",
+            "deleteDialogTitle": "Supprimer le compte : en êtes-vous sûr ?",
+            "deleteWill": "La suppression de votre compte entraînera :",
+            "deleteBullet1": "La suppression définitive de votre compte et l'impossibilité de créer de nouveaux projets.",
+            "deleteBullet2": "La suppression de tous vos projets des serveurs de Veridian Builder.",
+            "deleteBullet3": "Vous ne pourrez pas créer un nouveau compte avec la même adresse e-mail.",
+            "deleteBullet4": "Votre historique de discussion et les autres données associées à votre compte seront aussi supprimés définitivement.",
+            "deleteBullet5": "La suppression du compte n'annule pas automatiquement votre abonnement ni vos fonctionnalités payantes.",
+            "deleteBullet6": "Cette action est définitive et irréversible.",
+            "deleteEmailLabel": "Veuillez saisir l'adresse e-mail de votre compte :",
+            "deleteConfirmLabel": "Pour continuer, saisissez « DELETE » dans le champ ci-dessous :",
+            "cancel": "Annuler",
+            "locked": "Verrouillé",
+            "finalTitle": "Confirmation finale",
+            "finalDesc": "C'est votre dernière chance d'annuler. Voulez-vous vraiment supprimer définitivement votre compte et toutes les données associées ?",
+            "finalConfirm": "Oui, supprimer mon compte"
+        },
+        "avatar": {
+            "subscription": "Abonnement",
+            "settings": "Paramètres",
+            "feedback": "Envoyer un retour",
+            "signOut": "Se déconnecter"
+        },
+        "versions": {
+            "today": "Aujourd'hui",
+            "yesterday": "Hier",
+            "gitNotInit": "Git n'est pas initialisé",
+            "backupFailed": "Échec de la création de la sauvegarde",
+            "unknownError": "Erreur inconnue",
+            "backupCreated": "Sauvegarde créée avec succès !",
+            "title": "Versions sauvegardées",
+            "selectBranch": "Sélectionner une branche",
+            "newBackup": "Nouvelle sauvegarde",
+            "defaultName": "Sauvegarde",
+            "ago": "il y a {time}",
+            "noActiveBranch": "Aucune branche active",
+            "renameFailed": "Échec du renommage de la sauvegarde",
+            "renameSuccess": "Sauvegarde renommée avec succès !",
+            "renamedTo": "Renommée en : « {name} »",
+            "restoreFailed": "Échec de la restauration de la sauvegarde",
+            "restored": "Restaurée",
+            "rename": "Renommer",
+            "renameTooltip": "Renommer la sauvegarde pour la retrouver plus facilement",
+            "restoring": "Restauration...",
+            "restore": "Restaurer",
+            "restoreTooltip": "Restaurer le projet à cette version",
+            "noBackupAvailable": "Aucune branche active disponible pour créer une sauvegarde",
+            "noBackups": "Aucune sauvegarde",
+            "createFirst": "Créez votre première sauvegarde avec la version actuelle",
+            "saving": "Enregistrement...",
+            "createBackup": "Créer une sauvegarde"
+        },
+        "site": {
+            "faviconUploadFailed": "Échec de l'envoi du favicon. Veuillez réessayer.",
+            "siteUpdated": "Les métadonnées du site ont été mises à jour.",
+            "siteUpdateFailed": "Échec de la mise à jour des métadonnées du site. Veuillez réessayer.",
+            "siteSettings": "Paramètres du site",
+            "fetching": "Récupération des métadonnées...",
+            "pageUpdated": "Les métadonnées de la page ont été mises à jour.",
+            "pageUpdateFailed": "Échec de la mise à jour des métadonnées de la page. Veuillez réessayer.",
+            "pageSettings": "Paramètres de la page",
+            "uploadImage": "Téléverser une image",
+            "defaultTitle": "Ma nouvelle application",
+            "defaultDescription": "Généré par Veridian Builder",
+            "title": "Titre",
+            "titleSettings": "Paramètres du titre",
+            "defaultTitleLabel": "Titre par défaut",
+            "defaultTitlePlaceholder": "Titre par défaut",
+            "absoluteTitle": "Titre absolu",
+            "absoluteTitleDesc": "Ignore le modèle de la mise en page parente lorsqu'il est défini.",
+            "absoluteTitlePlaceholder": "Titre absolu",
+            "titleTemplate": "Modèle de titre",
+            "titleTemplateDesc": "Utilisez %s comme espace réservé pour les titres des pages enfants (ex. : « %s | Mon site »)",
+            "titleTemplatePlaceholder": "%s | Mon site",
+            "pageDescription": "Description de la page",
+            "pageDescriptionDesc": "Ces informations apparaîtront dans les moteurs de recherche sous le titre de votre page.",
+            "searchPreview": "Aperçu dans les moteurs de recherche",
+            "imagery": "Images",
+            "socialPreview": "Aperçu pour les réseaux sociaux",
+            "socialPreviewDesc": "Recadrée à 1200 × 630 pixels",
+            "favicon": "Favicon",
+            "faviconDesc": "C'est la petite icône affichée dans les moteurs de recherche et dans votre navigateur. Elle doit mesurer 64 × 64 pixels.",
+            "discard": "Annuler les modifications",
+            "saving": "Enregistrement...",
+            "save": "Enregistrer les modifications"
+        },
+        "project": {
+            "updated": "Paramètres du projet mis à jour.",
+            "updateFailed": "Échec de la mise à jour des paramètres du projet. Veuillez réessayer.",
+            "metadata": "Métadonnées",
+            "name": "Nom",
+            "commands": "Commandes",
+            "commandsWarning": "Ne modifiez ces valeurs que si vous savez ce que vous faites !",
+            "install": "Installation",
+            "run": "Exécution",
+            "build": "Build",
+            "discard": "Annuler les modifications",
+            "saving": "Enregistrement...",
+            "save": "Enregistrer les modifications",
+            "invalidId": "Identifiant de projet invalide",
+            "notFound": "Projet introuvable",
+            "loadFailed": "Échec du chargement du projet : {error}",
+            "unknownError": "Erreur inconnue",
+            "accessDenied": "Accès refusé",
+            "contactOwner": "Veuillez contacter le propriétaire du projet pour demander l'accès.",
+            "pleaseEmail": "Veuillez écrire à ",
+            "ifError": " si vous pensez qu'il s'agit d'une erreur.",
+            "backToProjects": "Retour aux projets"
+        },
+        "domain": {
+            "unpublishing": "Le projet est en cours de dépublication",
+            "deploymentId": "ID de déploiement : {id}",
+            "unpublishFailed": "Échec de la dépublication du projet",
+            "tryAgain": "Veuillez réessayer.",
+            "dangerZone": "Zone de danger",
+            "notPublished": "Votre domaine n'est pas publié",
+            "unpublishFrom": "Dépublier de {url}",
+            "unpublishingBtn": "Dépublication...",
+            "unpublish": "Dépublier",
+            "noPreview": "Aucun domaine d'aperçu trouvé",
+            "baseDomain": "Domaine de base",
+            "url": "URL",
+            "updatedAgo": "Mis à jour il y a {time}",
+            "notPublishedShort": "Non publié"
+        },
+        "customDomain": {
+            "title": "Domaine personnalisé",
+            "setup": "Configurer",
+            "loading": "Chargement...",
+            "edit": "Modifier",
+            "customUrl": "URL personnalisée",
+            "inputDomain": "Saisissez votre domaine",
+            "inputDomainOrPrevious": "Saisissez votre domaine ou réutilisez un précédent",
+            "previouslyUsed": "Vous avez déjà utilisé ces domaines :",
+            "reuse": "Réutiliser le domaine",
+            "notFound": "Aucun domaine personnalisé trouvé",
+            "updatedAgo": "Mis à jour il y a {time}",
+            "verified": "Vérifié",
+            "remove": "Supprimer le domaine",
+            "type": "Type",
+            "host": "Hôte",
+            "value": "Valeur",
+            "configure": "Configuration",
+            "configureDesc": "Vos enregistrements DNS doivent être configurés avec ces valeurs.",
+            "verifySetup": "Vérifier la configuration",
+            "errCreate": "Échec de la création de la vérification du domaine",
+            "errNoRemove": "Aucune demande de vérification à supprimer",
+            "errRemove": "Échec de la suppression de la demande de vérification",
+            "errNoVerify": "Aucune demande de vérification à valider",
+            "errVerify": "Échec de la vérification du domaine",
+            "verifiedToast": "Domaine vérifié",
+            "errReuse": "Échec de la réutilisation du domaine",
+            "errRemoveVerified": "Échec de la suppression du domaine vérifié"
+        },
+        "hooks": {
+            "completeRequestFailed": "Échec de la finalisation de la demande de création",
+            "resumeRequestFailed": "Échec de la reprise de la demande de création",
+            "unknownError": "Erreur inconnue",
+            "blankProjectName": "Nouveau projet",
+            "blankProjectDesc": "Votre nouveau projet vierge",
+            "serviceUnavailable": "Service temporairement indisponible",
+            "serviceUnavailableDesc": "Veuillez réessayer dans quelques instants. Nos serveurs sont peut-être très sollicités.",
+            "createProjectFailed": "Échec de la création du projet"
+        },
+        "toasts": {
+            "unknownError": "Erreur inconnue",
+            "writeRequestsError": "Erreur lors de l'écriture des modifications",
+            "forkBranchFailed": "Échec de la duplication de la branche",
+            "blankSandboxFailed": "Échec de la création de l'environnement vierge",
+            "cannotDeleteElement": "Impossible de supprimer l'élément",
+            "newConversationError": "Erreur lors du démarrage d'une nouvelle conversation.",
+            "branchNotFound": "Branche introuvable",
+            "saveBeforeRestoreFailed": "Échec de la sauvegarde avant la restauration",
+            "restored": "Sauvegarde restaurée !",
+            "branchRestored": "La branche « {name} » a été restaurée",
+            "restoreCheckpointFailed": "Échec de la restauration du point de contrôle",
+            "toolUnavailable": "L'outil « {tool} » n'est pas disponible en mode question",
+            "toolUnavailableDesc": "Passez en mode construction pour utiliser cet outil.",
+            "deploymentCreated": "Déploiement créé",
+            "deploymentId": "ID de déploiement : {id}",
+            "deploymentSuccess": "Déploiement réussi !",
+            "publishFailed": "Échec de la publication du déploiement",
+            "unpublishFailed": "Échec de la dépublication du déploiement",
+            "noDeployment": "Aucun déploiement trouvé",
+            "deploymentCancelled": "Déploiement annulé",
+            "cancelFailed": "Échec de l'annulation du déploiement"
+        }
+    },
+    "publication": {
+        "published": "Site publié",
+        "publishedDescription": "En ligne à {url}",
+        "publishFailed": "Échec de la publication",
+        "unpublished": "Site dépublié",
+        "unpublishFailed": "Échec de la dépublication",
+        "domainUnavailable": "Le domaine personnalisé n’est pas encore disponible",
+        "cancelUnavailable": "Annulation impossible : la publication est un seul envoi",
+        "statusLive": "Site en ligne",
+        "statusUnpublished": "Site dépublié"
+    }
+}

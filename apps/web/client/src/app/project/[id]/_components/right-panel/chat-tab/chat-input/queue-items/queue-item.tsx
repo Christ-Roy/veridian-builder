@@ -1,13 +1,15 @@
-import { type QueuedMessage } from '@onlook/models';
+import type { QueuedMessage } from '@onlook/models';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@onlook/ui/tooltip';
+import { useTranslations } from 'next-intl';
 
 export const QueuedMessageItem = ({ message, removeFromQueue }: {
     message: QueuedMessage;
     index: number;
     removeFromQueue: (id: string) => void;
 }) => {
+    const t = useTranslations('editorChrome');
     return (
         <div className="flex flex-row w-full py-1.5 items-center rounded-md hover:bg-background-onlook cursor-default select-none group relative transition-none overflow-hidden">
             <Icons.ChatBubble className="flex-none mr-2 ml-3 text-muted-foreground group-hover:text-foreground" />
@@ -30,7 +32,7 @@ export const QueuedMessageItem = ({ message, removeFromQueue }: {
                 </TooltipTrigger>
                 <TooltipContent side="top" hideArrow>
                     <p className="font-normal">
-                        Remove from queue
+                        {t('chat.input.removeFromQueue')}
                     </p>
                 </TooltipContent>
             </Tooltip>

@@ -2,6 +2,7 @@ import { EditorView, keymap, ViewUpdate } from '@codemirror/view';
 import type { CodeNavigationTarget } from '@onlook/models';
 import { convertToBase64DataUrl, getMimeType, isVideoFile } from '@onlook/utility';
 import CodeMirror from '@uiw/react-codemirror';
+import { useTranslations } from 'next-intl';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import type { BinaryEditorFile, EditorFile } from '../shared/types';
 import { getBasicSetup, getExtensions, highlightElementRange, scrollToLineColumn } from './code-mirror-config';
@@ -30,6 +31,7 @@ export const CodeEditor = ({
     onAddSelectionToChat,
     onFocusChatInput,
 }: CodeEditorProps) => {
+    const t = useTranslations('leftPanel');
     const [currentSelection, setCurrentSelection] = useState<{ from: number; to: number; text: string } | null>(null);
     const [selectionAddedToChat, setSelectionAddedToChat] = useState(false);
     const [showButton, setShowButton] = useState(false);
@@ -177,7 +179,7 @@ export const CodeEditor = ({
                             controls
                             className="w-full h-full object-contain p-5"
                         >
-                            Your browser does not support the video tag.
+                            {t('code.editor.videoUnsupported')}
                         </video>
                     ) : (
                         <img

@@ -1,5 +1,5 @@
 import type { WebSocketSession } from '@codesandbox/sdk';
-import { type SandboxFile } from '@onlook/models';
+import type { SandboxFile } from '@onlook/models';
 import { isImageFile } from '@onlook/utility';
 
 export function getFileFromContent(filePath: string, content: string | Uint8Array) {

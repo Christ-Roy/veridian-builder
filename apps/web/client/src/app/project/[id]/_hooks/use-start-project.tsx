@@ -2,7 +2,7 @@
 
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
-import { type ProjectCreateRequest } from '@onlook/db';
+import type { ProjectCreateRequest } from '@onlook/db';
 import {
     ChatType,
     CreateRequestContextType,
@@ -12,6 +12,7 @@ import {
     type MessageContext,
 } from '@onlook/models';
 import { toast } from '@onlook/ui/sonner';
+import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { useTabActive } from '../_hooks/use-tab-active';
 import { v4 as uuidv4 } from 'uuid';
@@ -23,6 +24,7 @@ interface ProjectReadyState {
 }
 
 export const useStartProject = () => {
+    const t = useTranslations('ui.hooks');
     const editorEngine = useEditorEngine();
     const sandbox = editorEngine.activeSandbox;
     const [error, setError] = useState<string | null>(null);
@@ -131,15 +133,15 @@ export const useStartProject = () => {
                 });
             } catch (error) {
                 console.error('Failed to update create request', error);
-                toast.error('Failed to complete create request', {
-                    description: error instanceof Error ? error.message : 'Unknown error',
+                toast.error(t('completeRequestFailed'), {
+                    description: error instanceof Error ? error.message : t('unknownError'),
                 });
             }
         } catch (error) {
             processedRequestIdRef.current = null; // Allow retry on failure
             console.error('Failed to resume create request', error);
-            toast.error('Failed to resume create request', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(t('resumeRequestFailed'), {
+                description: error instanceof Error ? error.message : t('unknownError'),
             });
         }
     };

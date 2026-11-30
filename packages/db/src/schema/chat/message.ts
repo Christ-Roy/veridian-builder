@@ -1,5 +1,5 @@
 import type { ChatMessage } from "@onlook/models";
-import { type MessageCheckpoints, type MessageContext } from "@onlook/models";
+import type { MessageCheckpoints, MessageContext } from "@onlook/models";
 import type { LanguageModelUsage } from 'ai';
 import { relations } from "drizzle-orm";
 import { boolean, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
@@ -26,7 +26,7 @@ export const messages = pgTable("messages", {
     applied: boolean("applied"),
     commitOid: text("commit_oid"),
     snapshots: jsonb("snapshots").$type<any>(),
-}).enableRLS();
+});
 
 export const messageInsertSchema = createInsertSchema(messages);
 export const messageUpdateSchema = createUpdateSchema(messages);

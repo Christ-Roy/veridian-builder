@@ -5,9 +5,15 @@ import { makeAutoObservable } from 'mobx';
 import type { ErrorManager } from '../error';
 import { CLISessionImpl, CLISessionType, type CLISession, type TerminalSession } from './terminal';
 
+// Le serveur répond PRECONDITION_FAILED quand le bac à sable n'est pas configuré : pas de nouvel essai.
+const estIndisponible = (error: unknown) =>
+    (error as { data?: { code?: string } } | null)?.data?.code === 'PRECONDITION_FAILED';
+
 export class SessionManager {
     provider: Provider | null = null;
     isConnecting = false;
+    // Bac à sable non configuré : l'éditeur reste ouvert, l'aperçu affiche « bientôt disponible ».
+    indisponible = false;
     terminalSessions = new Map<string, CLISession>();
     activeTerminalSessionId = 'cli';
 
@@ -22,7 +28,13 @@ export class SessionManager {
         const MAX_RETRIES = 3;
         const RETRY_DELAY_MS = 2000;
 
-        if (this.isConnecting || this.provider) {
+        if (this.isConnecting || this.provider || this.indisponible) {
+            return;
+        }
+
+        // Projet sans bac à sable (aucun identifiant créé) : rien à connecter.
+        if (!sandboxId) {
+            this.indisponible = true;
             return;
         }
 
@@ -54,6 +66,12 @@ export class SessionManager {
                 this.isConnecting = false;
                 return;
             } catch (error) {
+                if (estIndisponible(error)) {
+                    this.indisponible = true;
+                    this.provider = null;
+                    this.isConnecting = false;
+                    return;
+                }
                 lastError = error instanceof Error ? error : new Error(String(error));
                 console.error(`Failed to start sandbox session (attempt ${attempt + 1}/${MAX_RETRIES + 1}):`, error);
 

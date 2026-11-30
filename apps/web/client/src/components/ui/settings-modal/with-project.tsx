@@ -6,17 +6,16 @@ import { Icons } from '@onlook/ui/icons';
 import { Separator } from '@onlook/ui/separator';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@onlook/ui/tooltip';
 import { cn } from '@onlook/ui/utils';
-import { capitalizeFirstLetter } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import DomainTab from './domain';
-import { SettingsTabValue, type SettingTab } from './helpers';
+import { SettingsTabValue, useSettingsTabLabel, type SettingTab } from './helpers';
 import { PreferencesTab } from './preferences-tab';
 import { ProjectTab } from './project';
 import { SiteTab } from './site';
 import { PageTab } from './site/page';
-import { SubscriptionTab } from './subscription-tab';
 import { VersionsTab } from './versions';
 
 function TruncatedLabelWithTooltip({ label }: { label: string }) {
@@ -47,6 +46,8 @@ function TruncatedLabelWithTooltip({ label }: { label: string }) {
 export const SettingsModalWithProjects = observer(() => {
     const editorEngine = useEditorEngine();
     const stateManager = useStateManager();
+    const t = useTranslations('ui.settings');
+    const tabLabel = useSettingsTabLabel();
     const pagesManager = editorEngine.pages;
 
     const flattenPages = useMemo(() => {
@@ -68,11 +69,6 @@ export const SettingsModalWithProjects = observer(() => {
             label: SettingsTabValue.PREFERENCES,
             icon: <Icons.Person className="mr-2 h-4 w-4" />,
             component: <PreferencesTab />,
-        },
-        {
-            label: SettingsTabValue.SUBSCRIPTION,
-            icon: <Icons.CreditCard className="mr-2 h-4 w-4" />,
-            component: <SubscriptionTab />,
         },
     ];
 
@@ -142,7 +138,7 @@ export const SettingsModalWithProjects = observer(() => {
                             <div className="flex flex-col h-full overflow-hidden">
                                 {/* Top bar - fixed height */}
                                 <div className="shrink-0 flex items-center p-5 pb-4 ml-1 select-none">
-                                    <h1 className="text-title3">Settings</h1>
+                                    <h1 className="text-title3">{t('title')}</h1>
                                     <Button
                                         variant="ghost"
                                         size="icon"
@@ -160,7 +156,7 @@ export const SettingsModalWithProjects = observer(() => {
                                     <div className="flex flex-col overflow-y-scroll select-none">
                                         <div className="shrink-0 w-48 space-y-1 p-5 text-regularPlus">
                                             <p className="text-muted-foreground text-smallPlus ml-2.5 mt-2 mb-0.5">
-                                                Project
+                                                {t('projectSection')}
                                             </p>
                                             <div className="flex items-center gap-1.5 ml-2.5 mb-3 text-muted-foreground/80">
                                                 <Icons.Branch className="min-h-3 min-w-3" />
@@ -183,7 +179,7 @@ export const SettingsModalWithProjects = observer(() => {
                                                     }
                                                 >
                                                     {tab.icon}
-                                                    {capitalizeFirstLetter(tab.label.toLowerCase())}
+                                                    {tabLabel(tab.label)}
                                                 </Button>
                                             ))}
                                         </div>
@@ -192,7 +188,7 @@ export const SettingsModalWithProjects = observer(() => {
                                             <>
                                                 <div className="shrink-0 w-48 space-y-1 p-5 text-regularPlus">
                                                     <p className="text-muted-foreground text-smallPlus ml-2.5 mt-2 mb-2">
-                                                        Pages Settings
+                                                        {t('pagesSettings')}
                                                     </p>
                                                     {pagesTabs.map((tab) => (
                                                         <Button
@@ -212,7 +208,7 @@ export const SettingsModalWithProjects = observer(() => {
                                                             }
                                                         >
                                                             {tab.icon}
-                                                            <TruncatedLabelWithTooltip label={capitalizeFirstLetter(tab.label.toLowerCase())} />
+                                                            <TruncatedLabelWithTooltip label={tabLabel(tab.label)} />
                                                         </Button>
                                                     ))}
                                                 </div>
@@ -221,7 +217,7 @@ export const SettingsModalWithProjects = observer(() => {
                                         )}
                                         <div className="shrink-0 w-48 space-y-1 p-5 text-regularPlus">
                                             <p className="text-muted-foreground text-smallPlus ml-2.5 mt-2 mb-2">
-                                                Global Settings
+                                                {t('globalSettings')}
                                             </p>
                                             {globalTabs.map((tab) => (
                                                 <Button
@@ -238,7 +234,7 @@ export const SettingsModalWithProjects = observer(() => {
                                                     }
                                                 >
                                                     {tab.icon}
-                                                    {capitalizeFirstLetter(tab.label.toLowerCase())}
+                                                    {tabLabel(tab.label)}
                                                 </Button>
                                             ))}
                                         </div>

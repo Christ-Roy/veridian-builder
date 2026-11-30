@@ -1,6 +1,7 @@
 import type { EditorEngine } from '@/components/store/editor/engine';
 import type { ToolCall } from '@ai-sdk/provider-utils';
 import { getToolClassesFromType } from '@onlook/ai';
+import { tToast } from '@/utils/intl-toast';
 import { toast } from '@onlook/ui/sonner';
 
 export async function handleToolCall(toolCall: ToolCall<string, unknown>, editorEngine: EditorEngine, addToolResult: (toolResult: { tool: string, toolCallId: string, output: any }) => Promise<void>) {
@@ -12,8 +13,8 @@ export async function handleToolCall(toolCall: ToolCall<string, unknown>, editor
     try {
         const tool = availableTools.find(tool => tool.toolName === toolName);
         if (!tool) {
-            toast.error(`Tool "${toolName}" not available in ask mode`, {
-                description: `Switch to build mode to use this tool.`,
+            toast.error(tToast('toolUnavailable', `Tool "${toolName}" not available in ask mode`, { tool: toolName }), {
+                description: tToast('toolUnavailableDesc', 'Switch to build mode to use this tool.'),
                 duration: 2000,
             });
 

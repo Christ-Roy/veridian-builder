@@ -2,6 +2,7 @@ import { useEditorEngine } from '@/components/store/editor';
 import { DefaultSettings } from '@onlook/constants';
 import { Button } from '@onlook/ui/button';
 import { urlToRelativePath } from '@onlook/utility/src/image';
+import { useTranslations } from 'next-intl';
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
 export interface FaviconRef {
@@ -137,13 +138,16 @@ Favicon.displayName = 'Favicon';
 
 export const UploadButton: React.FC<{
     onButtonClick: (e: React.MouseEvent) => void;
-}> = ({ onButtonClick }) => (
+}> = ({ onButtonClick }) => {
+    const t = useTranslations('ui.site');
+    return (
     <Button
         variant="secondary"
         className="border-foreground-tertiary/20 mt-2 flex items-center gap-2 rounded border px-4 py-0 backdrop-blur-sm"
         type="button"
         onClick={onButtonClick}
     >
-        <span>Upload Image</span>
+        <span>{t('uploadImage')}</span>
     </Button>
-);
+    );
+};

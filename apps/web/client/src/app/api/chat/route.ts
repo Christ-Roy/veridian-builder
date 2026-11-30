@@ -3,16 +3,18 @@ import { trackEvent } from '@/utils/analytics/server';
 import { createRootAgentStream } from '@onlook/ai';
 import { toDbMessage } from '@onlook/db';
 import { ChatType, type ChatMessage, type ChatMetadata } from '@onlook/models';
-import { type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
-import { checkMessageLimit, decrementUsage, errorHandler, getSupabaseUser, incrementUsage } from './helpers';
+import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
+import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';
+import { reponseErreurChat } from './helpers/reponse';
 
 export async function POST(req: NextRequest) {
     try {
-        const user = await getSupabaseUser(req);
+        const user = await getSessionUser(req);
         if (!user) {
             return new Response(JSON.stringify({
-                error: 'Unauthorized, no user found. Please login again.',
+                error: 'Session expirée. Reconnectez-vous.',
                 code: 401
             }), {
                 status: 401,
@@ -29,7 +31,7 @@ export async function POST(req: NextRequest) {
                 },
             });
             return new Response(JSON.stringify({
-                error: 'Message limit exceeded. Please upgrade to a paid plan.',
+                error: 'Limite de messages atteinte.',
                 code: 402,
                 usage: usageCheckResult.usage,
             }), {
@@ -38,33 +40,28 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        return streamResponse(req, user.id);
+        // `return await` : sans lui, un rejet de streamResponse échappait à ce catch et Next répondait un 500 nu
+        // (le chat n'affichait que « Error », mesuré en prod le 30/11).
+        return await streamResponse(req, user);
     } catch (error: unknown) {
         console.error('Error in chat', error);
-        return new Response(JSON.stringify({
-            error: error instanceof Error ? error.message : String(error),
-            code: 500,
-        }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' }
-        });
+        return reponseErreurChat(error);
     }
 }
 
-export const streamResponse = async (req: NextRequest, userId: string) => {
+export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIdentiteHub) => {
     const body = await req.json();
-    const { messages, chatType, conversationId, projectId } = body as {
+    const { messages, chatType, conversationId } = body as {
         messages: ChatMessage[],
         chatType: ChatType,
         conversationId: string,
-        projectId: string,
     };
     // Updating the usage record and rate limit is done here to avoid
     // abuse in the case where a single user sends many concurrent requests.
     // If the call below fails, the user will not be penalized.
     let usageRecord: {
         usageRecordId: string | undefined;
-        rateLimitId: string | undefined;
+
     } | null = null;
 
     try {
@@ -76,10 +73,7 @@ export const streamResponse = async (req: NextRequest, userId: string) => {
         }
         const stream = createRootAgentStream({
             chatType,
-            conversationId,
-            projectId,
-            userId,
-            traceId,
+            contexte: contexteIaDe(user, conversationId),
             messages,
         });
         return stream.toUIMessageStreamResponse<ChatMessage>(

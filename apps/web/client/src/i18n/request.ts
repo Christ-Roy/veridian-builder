@@ -1,6 +1,6 @@
-import { Language } from '@onlook/constants';
+import { DEFAULT_LANGUAGE, Language } from '@onlook/constants';
 import { getRequestConfig } from 'next-intl/server';
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 
 export default getRequestConfig(async () => {
     const locale = await getLanguage();
@@ -10,29 +10,13 @@ export default getRequestConfig(async () => {
     };
 });
 
+// Le français est la langue par défaut : seul un choix explicite (cookie `locale`) la remplace.
 export async function getLanguage(): Promise<Language> {
     const cookieStore = await cookies();
-    const locale = cookieStore.get('locale');
+    const locale = cookieStore.get('locale')?.value;
 
-    if (locale) {
-        return locale.value as Language;
-    } else {
-        return detectLanguage();
+    if (locale && Object.values(Language).includes(locale as Language)) {
+        return locale as Language;
     }
-}
-
-async function detectLanguage(): Promise<Language> {
-    const headersList = await headers();
-    const acceptLanguage = headersList.get('accept-language') || '';
-
-    // Try to find a matching language from header preferences
-    for (const lang of acceptLanguage.split(',')) {
-        // Get base language code (e.g., 'en' from 'en-US')
-        const langCode = lang.split('-')[0];
-
-        if (Object.values(Language).includes(langCode as Language)) {
-            return langCode as Language;
-        }
-    }
-    return Language.English;
+    return DEFAULT_LANGUAGE;
 }

@@ -1,6 +1,5 @@
 import { env } from '@/env';
 import {
-    authUsers,
     createDefaultUserCanvas,
     projectInvitationInsertSchema,
     projectInvitations,
@@ -9,7 +8,7 @@ import {
     userProjects,
     users,
 } from '@onlook/db';
-import { constructInvitationLink, getResendClient, sendInvitationEmail } from '@onlook/email';
+import { constructInvitationLink, sendInvitationEmail } from '@onlook/email';
 import { ProjectRole } from '@onlook/models';
 import { isFreeEmail } from '@onlook/utility';
 import { TRPCError } from '@trpc/server';
@@ -45,7 +44,6 @@ export const invitationRouter = createTRPCRouter({
 
         return {
             ...invitation,
-            // @ts-expect-error - Drizzle is not typed correctly
             inviter: fromDbUser(invitation.inviter),
         };
     }),
@@ -74,7 +72,6 @@ export const invitationRouter = createTRPCRouter({
         return {
             ...invitation,
             token: null,
-            // @ts-expect-error - Drizzle is not typed correctly
             inviter: fromDbUser(invitation.inviter),
         };
     }),
@@ -124,11 +121,11 @@ export const invitationRouter = createTRPCRouter({
                     const existingUser = await tx
                         .select()
                         .from(userProjects)
-                        .innerJoin(authUsers, eq(authUsers.id, userProjects.userId))
+                        .innerJoin(users, eq(users.id, userProjects.userId))
                         .where(
                             and(
                                 eq(userProjects.projectId, input.projectId),
-                                eq(authUsers.email, input.inviteeEmail),
+                                eq(users.email, input.inviteeEmail),
                             ),
                         )
                         .limit(1);
@@ -155,18 +152,8 @@ export const invitationRouter = createTRPCRouter({
                 })
 
             if (invitation) {
-                if (!env.RESEND_API_KEY) {
-                    throw new TRPCError({
-                        code: 'INTERNAL_SERVER_ERROR',
-                        message: 'RESEND_API_KEY is not set, cannot send email',
-                    });
-                }
-                const emailClient = getResendClient({
-                    apiKey: env.RESEND_API_KEY,
-                });
-
-                const result = await sendInvitationEmail(
-                    emailClient,
+                // Envoi par Notifuse à venir : le point d'extension de @onlook/email journalise seulement.
+                await sendInvitationEmail(
                     {
                         inviteeEmail: input.inviteeEmail,
                         invitedByName: inviter.firstName ?? inviter.displayName ?? undefined,
@@ -272,24 +259,24 @@ export const invitationRouter = createTRPCRouter({
 
             const suggestedUsers = await ctx.db
                 .select()
-                .from(authUsers)
+                .from(users)
                 .leftJoin(
                     userProjects,
                     and(
-                        eq(userProjects.userId, authUsers.id),
+                        eq(userProjects.userId, users.id),
                         eq(userProjects.projectId, input.projectId),
                     ),
                 )
                 .leftJoin(
                     projectInvitations,
                     and(
-                        eq(projectInvitations.inviteeEmail, authUsers.email),
+                        eq(projectInvitations.inviteeEmail, users.email),
                         eq(projectInvitations.projectId, input.projectId),
                     ),
                 )
                 .where(
                     and(
-                        ilike(authUsers.email, `%@${domain}`),
+                        ilike(users.email, `%@${domain}`),
                         isNull(userProjects.userId), // Not in the project
                         isNull(projectInvitations.id), // Not invited
                     ),

@@ -1,4 +1,4 @@
-import { type ActionTarget, type ImageContentData } from '@onlook/models';
+import type { ActionTarget, ImageContentData } from '@onlook/models';
 import { convertToBase64DataUrl, getBaseName, getMimeType, isImageFile, sanitizeFilename, stripImageFolderPrefix } from '@onlook/utility';
 import { makeAutoObservable } from 'mobx';
 import path from 'path';

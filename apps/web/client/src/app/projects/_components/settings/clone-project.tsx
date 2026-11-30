@@ -25,13 +25,13 @@ export function CloneProject({ project, refetch }: { project: Project; refetch: 
     const utils = api.useUtils();
     const { mutateAsync: forkProject } = api.project.fork.useMutation();
     const [showCloneDialog, setShowCloneDialog] = useState(false);
-    const [cloneProjectName, setCloneProjectName] = useState(`${project.name} (Clone)`);
+    const [cloneProjectName, setCloneProjectName] = useState(t('pages.projects.cloneName', { name: project.name }));
     const [isCloningProject, setIsCloningProject] = useState(false);
     const isCloneProjectNameEmpty = useMemo(() => cloneProjectName.trim().length === 0, [cloneProjectName]);
 
     useEffect(() => {
-        setCloneProjectName(`${project.name} (Clone)`);
-    }, [project.name]);
+        setCloneProjectName(t('pages.projects.cloneName', { name: project.name }));
+    }, [project.name, t]);
 
     const handleCloneProject = async () => {
         setIsCloningProject(true);
@@ -46,7 +46,7 @@ export function CloneProject({ project, refetch }: { project: Project; refetch: 
                 utils.project.list.invalidate(),
             ]);
 
-            toast.success('Project cloned successfully');
+            toast.success(t('pages.cloneDialog.success'));
             setShowCloneDialog(false);
             refetch();
         } catch (error) {
@@ -54,11 +54,11 @@ export function CloneProject({ project, refetch }: { project: Project; refetch: 
             const errorMessage = error instanceof Error ? error.message : String(error);
 
             if (errorMessage.includes('502') || errorMessage.includes('sandbox')) {
-                toast.error('Sandbox service temporarily unavailable', {
-                    description: 'Please try again in a few moments. Our servers may be experiencing high load.',
+                toast.error(t('pages.cloneDialog.sandboxUnavailable'), {
+                    description: t('pages.cloneDialog.sandboxUnavailableDescription'),
                 });
             } else {
-                toast.error('Failed to clone project', {
+                toast.error(t('pages.cloneDialog.failed'), {
                     description: errorMessage,
                 });
             }
@@ -77,21 +77,21 @@ export function CloneProject({ project, refetch }: { project: Project; refetch: 
                 className="text-foreground-active hover:!bg-background-onlook hover:!text-foreground-active gap-2"
             >
                 <Icons.Copy className="w-4 h-4" />
-                Clone Project
+                {t('pages.cloneDialog.title')}
             </DropdownMenuItem>
 
             <AlertDialog open={showCloneDialog} onOpenChange={setShowCloneDialog}>
                 <AlertDialogContent>
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Clone Project</AlertDialogTitle>
+                        <AlertDialogTitle>{t('pages.cloneDialog.title')}</AlertDialogTitle>
                     </AlertDialogHeader>
                     <div className="flex flex-col w-full gap-2">
-                        <Label htmlFor="clone-name">Project Name</Label>
+                        <Label htmlFor="clone-name">{t('pages.cloneDialog.projectName')}</Label>
                         <Input
                             id="clone-name"
                             minLength={0}
                             type="text"
-                            placeholder="Enter name for cloned project"
+                            placeholder={t('pages.cloneDialog.namePlaceholder')}
                             value={cloneProjectName || ''}
                             onInput={(e) => setCloneProjectName(e.currentTarget.value)}
                         />
@@ -101,7 +101,7 @@ export function CloneProject({ project, refetch }: { project: Project; refetch: 
                                 isCloneProjectNameEmpty ? 'opacity-100' : 'opacity-0',
                             )}
                         >
-                            Project name can't be empty
+                            {t('pages.cloneDialog.nameEmpty')}
                         </p>
                     </div>
                     <AlertDialogFooter>
@@ -116,10 +116,10 @@ export function CloneProject({ project, refetch }: { project: Project; refetch: 
                             {isCloningProject ? (
                                 <>
                                     <Icons.LoadingSpinner className="mr-2 h-4 w-4 animate-spin" />
-                                    Cloning...
+                                    {t('pages.cloneDialog.cloning')}
                                 </>
                             ) : (
-                                'Clone'
+                                t('pages.projects.clone')
                             )}
                         </Button>
                     </AlertDialogFooter>

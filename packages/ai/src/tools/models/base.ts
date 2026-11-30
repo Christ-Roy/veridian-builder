@@ -1,6 +1,6 @@
 import { tool } from 'ai';
 import type { ComponentType } from 'react';
-import { type z } from 'zod';
+import type { z } from 'zod';
 
 export interface ToolIcon {
     className?: string;

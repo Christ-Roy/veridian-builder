@@ -1,17 +1,14 @@
-import { createClient } from '@/utils/supabase/server';
-import { type Metadata } from 'next';
+import { sessionCourante } from '@/lib/auth/session';
+import type { Metadata } from 'next';
 import { HandleAuth } from './_components/auth';
 
 export const metadata: Metadata = {
-    title: 'Onlook',
-    description: 'Onlook – Invitation',
+    title: 'Veridian Builder',
+    description: 'Veridian Builder – Invitation',
 };
 
 export default async function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
-    const supabase = await createClient();
-    const {
-        data: { session },
-    } = await supabase.auth.getSession();
+    const session = await sessionCourante();
 
     if (!session) {
         return <HandleAuth />;

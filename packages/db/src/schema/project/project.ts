@@ -29,7 +29,7 @@ export const projects = pgTable('projects', {
     // deprecated
     sandboxId: varchar('sandbox_id'),
     sandboxUrl: varchar('sandbox_url'),
-}).enableRLS();
+});
 
 export const projectInsertSchema = createInsertSchema(projects);
 export const projectUpdateSchema = createUpdateSchema(projects, {

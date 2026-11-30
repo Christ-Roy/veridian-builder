@@ -10,11 +10,7 @@ import {
 } from '@onlook/ui/dropdown-menu';
 import { Icons } from '@onlook/ui/icons';
 import { useInputControl } from '../hooks/use-input-control';
-
-const OPTION_OVERRIDES: Record<string, string | undefined> = {
-    Fit: 'Hug',
-    Relative: 'Rel',
-};
+import { useTranslations } from 'next-intl';
 
 interface InputDropdownProps {
     value: number;
@@ -35,7 +31,23 @@ export const InputDropdown = ({
     onDropdownChange,
     onUnitChange,
 }: InputDropdownProps) => {
+    const t = useTranslations('editorChrome');
     const { localValue, handleKeyDown, handleChange } = useInputControl(value, onChange);
+    const optionLabel = (option: string): string => {
+        switch (option) {
+            case 'Hug':
+            case 'Fit':
+                return t('editorBar.dimension.hug');
+            case 'Fill':
+                return t('editorBar.dimension.fill');
+            case 'Fixed':
+                return t('editorBar.dimension.fixed');
+            case 'Relative':
+                return t('editorBar.dimension.relative');
+            default:
+                return option;
+        }
+    };
 
     return (
         <div className="flex items-center">
@@ -48,7 +60,7 @@ export const InputDropdown = ({
                     onChange={(e) => handleChange(e.target.value)}
                     onKeyDown={handleKeyDown}
                     className="w-[40px] bg-transparent text-sm text-white focus:outline-none text-left"
-                    aria-label="Value input"
+                    aria-label={t('editorBar.valueInput')}
                 />
                 <DropdownMenu modal={false}>
                     <DropdownMenuTrigger className="text-sm text-muted-foreground focus:outline-none cursor-pointer hover:text-white transition-colors">
@@ -75,7 +87,7 @@ export const InputDropdown = ({
                     >
                         <div className="flex items-center gap-2">
                             <span className="text-sm text-muted-foreground group-hover:text-white transition-colors">
-                                {OPTION_OVERRIDES[dropdownValue] ?? dropdownValue}
+                                {optionLabel(dropdownValue)}
                             </span>
                         </div>
                         <Icons.ChevronDown className="h-4 w-4 min-h-4 min-w-4 text-muted-foreground group-hover:text-white transition-colors" />
@@ -91,7 +103,7 @@ export const InputDropdown = ({
                             onClick={() => onDropdownChange?.(option)}
                             className="flex items-center px-2 py-1.5 rounded-md cursor-pointer text-muted-foreground text-sm hover:bg-background-tertiary/70 hover:text-white transition-colors border border-border/0 data-[highlighted]:border-border"
                         >
-                            {OPTION_OVERRIDES[option] ?? option}
+                            {optionLabel(option)}
                         </DropdownMenuItem>
                     ))}
                 </DropdownMenuContent>

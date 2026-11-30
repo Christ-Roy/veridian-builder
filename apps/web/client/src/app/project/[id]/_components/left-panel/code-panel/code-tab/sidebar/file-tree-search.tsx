@@ -1,5 +1,6 @@
 import { Icons } from '@onlook/ui/icons';
 import { Input } from '@onlook/ui/input';
+import { useTranslations } from 'next-intl';
 import { forwardRef } from 'react';
 
 interface FileTreeSearchProps {
@@ -17,6 +18,7 @@ export const FileTreeSearch = forwardRef<HTMLInputElement, FileTreeSearchProps>(
     onRefresh,
     onKeyDown
 }, ref) => {
+    const t = useTranslations('leftPanel');
 
     const handleRefresh = () => {
         if (onRefresh) {
@@ -36,7 +38,7 @@ export const FileTreeSearch = forwardRef<HTMLInputElement, FileTreeSearchProps>(
             <Input
                 ref={ref}
                 className="m-2 h-8 text-small pr-8 focus-visible:ring-1 focus-visible:ring-border-secondary/50 focus-visible:ring-offset-0"
-                placeholder="Search files"
+                placeholder={t('code.tree.searchPlaceholder')}
                 value={searchQuery}
                 disabled={isLoading}
                 onChange={(e) => onSearchChange(e.target.value)}

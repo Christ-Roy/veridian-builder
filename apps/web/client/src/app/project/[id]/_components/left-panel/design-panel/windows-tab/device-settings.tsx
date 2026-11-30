@@ -4,9 +4,11 @@ import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { toast } from '@onlook/ui/sonner';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 export const DeviceSettings = observer(({ frameId }: { frameId: string }) => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const frameData = editorEngine.frames.get(frameId);
     const [theme, setTheme] = useState<SystemTheme>(SystemTheme.SYSTEM);
@@ -21,7 +23,7 @@ export const DeviceSettings = observer(({ frameId }: { frameId: string }) => {
 
     if (!frameData) {
         return (
-            <p className="text-sm text-foreground-primary">Frame not found</p>
+            <p className="text-sm text-foreground-primary">{t('windows.frameNotFound')}</p>
         );
     }
 
@@ -36,16 +38,16 @@ export const DeviceSettings = observer(({ frameId }: { frameId: string }) => {
 
         const success = await frameData?.view.setTheme(newTheme);
         if (!success) {
-            toast.error('Failed to change theme');
+            toast.error(t('windows.themeFailed'));
             setTheme(previousTheme);
         }
     }
 
     return (
         <div className="flex flex-col gap-2">
-            <p className="text-sm text-foreground-primary">Device Settings</p>
+            <p className="text-sm text-foreground-primary">{t('windows.deviceSettings')}</p>
             <div className="flex flex-row justify-between items-center">
-                <span className="text-xs text-foreground-secondary">Theme</span>
+                <span className="text-xs text-foreground-secondary">{t('windows.theme')}</span>
                 <div className="flex flex-row p-0.5 w-3/5 bg-background-secondary rounded">
                     <Button
                         size={'icon'}

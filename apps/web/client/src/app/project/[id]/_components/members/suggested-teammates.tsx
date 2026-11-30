@@ -3,12 +3,14 @@ import { ProjectRole } from '@onlook/models';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { Separator } from '@onlook/ui/separator';
+import { useTranslations } from 'next-intl';
 
 interface SuggestedTeammateProps {
     projectId: string;
 }
 
 export const SuggestedTeammates = ({ projectId }: SuggestedTeammateProps) => {
+    const t = useTranslations('pages.members');
     const apiUtils = api.useUtils();
     const { data: suggestedUsers } = api.invitation.suggested.useQuery({ projectId });
     const createInvitationMutation = api.invitation.create.useMutation({
@@ -26,9 +28,9 @@ export const SuggestedTeammates = ({ projectId }: SuggestedTeammateProps) => {
         <div className="flex flex-col gap-2 p-3">
             <Separator />
             <div className="space-y-0.5">
-                <div className="text-sm">Suggested Teammates</div>
+                <div className="text-sm">{t('suggestedTitle')}</div>
                 <div className="text-xs text-muted-foreground">
-                    Invite relevant people to collaborate
+                    {t('suggestedDescription')}
                 </div>
             </div>
             <div className="flex gap-0.5">

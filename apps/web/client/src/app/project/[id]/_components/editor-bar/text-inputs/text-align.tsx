@@ -13,9 +13,11 @@ import { useTextControl, type TextAlign } from '../hooks/use-text-control';
 import { useDropdownControl } from '../hooks/use-dropdown-manager';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export const TextAlignSelector = observer(
     () => {
+        const t = useTranslations('editorChrome');
         const { handleTextAlignChange, textState } = useTextControl();
         const { isOpen, onOpenChange } = useDropdownControl({ 
             id: 'text-align-dropdown' 
@@ -24,7 +26,7 @@ export const TextAlignSelector = observer(
         return (
             <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
                 <HoverOnlyTooltip
-                    content="Text Align"
+                    content={t('editorBar.text.align')}
                     side="bottom"
                     className="mt-1"
                     hideArrow

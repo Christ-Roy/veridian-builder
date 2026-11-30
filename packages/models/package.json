@@ -33,7 +33,7 @@
     "devDependencies": {
         "@onlook/eslint": "*",
         "@onlook/typescript": "*",
-        "ai": "5.0.60",
+        "ai": "5.0.294",
         "eslint": "^9.0.0",
         "typescript": "^5.5.4"
     },

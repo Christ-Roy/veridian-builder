@@ -18,6 +18,7 @@ import { Label } from '@onlook/ui/label';
 import { toast } from '@onlook/ui/sonner';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
@@ -28,19 +29,20 @@ interface CloneProjectDialogProps {
 }
 
 export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: CloneProjectDialogProps) => {
+    const t = useTranslations('pages.cloneDialog');
     const editorEngine = useEditorEngine();
     const router = useRouter();
     const { mutateAsync: cloneProject } = api.project.fork.useMutation();
-    const [cloneProjectName, setCloneProjectName] = useState(projectName ? `${projectName} (Clone)` : '');
+    const [cloneProjectName, setCloneProjectName] = useState(projectName ? t('cloneName', { name: projectName }) : '');
     const [isCloningCurrentProject, setIsCloningCurrentProject] = useState(false);
 
     // Generate default clone name
     const defaultCloneName = useMemo(() => {
         if (projectName) {
-            return `${projectName} (Clone)`;
+            return t('cloneName', { name: projectName });
         }
-        return 'Cloned Project';
-    }, [projectName]);
+        return t('clonedProject');
+    }, [projectName, t]);
 
     const isCloneProjectNameEmpty = useMemo(() => cloneProjectName.trim().length === 0, [cloneProjectName]);
 
@@ -60,7 +62,7 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
 
     const handleCloneCurrentProject = async () => {
         if (!editorEngine.projectId) {
-            toast.error('No project to clone');
+            toast.error(t('noProject'));
             return;
         }
 
@@ -79,7 +81,7 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
             });
 
             if (clonedProject) {
-                toast.success('Project cloned successfully');
+                toast.success(t('success'));
                 onClose();
                 router.push(`${Routes.PROJECT}/${clonedProject.id}`);
             }
@@ -88,11 +90,11 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
             const errorMessage = error instanceof Error ? error.message : String(error);
 
             if (errorMessage.includes('502') || errorMessage.includes('sandbox')) {
-                toast.error('Sandbox service temporarily unavailable', {
-                    description: 'Please try again in a few moments. Our servers may be experiencing high load.',
+                toast.error(t('sandboxUnavailable'), {
+                    description: t('sandboxUnavailableDescription'),
                 });
             } else {
-                toast.error('Failed to clone project', {
+                toast.error(t('failed'), {
                     description: errorMessage,
                 });
             }
@@ -105,17 +107,17 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
         <AlertDialog open={isOpen} onOpenChange={handleOpenChange}>
             <AlertDialogContent>
                 <AlertDialogHeader>
-                    <AlertDialogTitle>Clone Project</AlertDialogTitle>
+                    <AlertDialogTitle>{t('title')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                        Create a copy of this project with all branches and settings preserved.
+                        {t('description')}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <div className="flex flex-col w-full gap-2">
-                    <Label htmlFor="clone-name">Project Name</Label>
+                    <Label htmlFor="clone-name">{t('projectName')}</Label>
                     <Input
                         id="clone-name"
                         type="text"
-                        placeholder="Enter name for cloned project"
+                        placeholder={t('namePlaceholder')}
                         value={cloneProjectName}
                         onChange={(e) => setCloneProjectName(e.target.value)}
                     />
@@ -125,7 +127,7 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
                             isCloneProjectNameEmpty ? 'opacity-100' : 'opacity-0',
                         )}
                     >
-                        Project name can't be empty
+                        {t('nameEmpty')}
                     </p>
                 </div>
                 <AlertDialogFooter>
@@ -134,7 +136,7 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
                         onClick={() => handleOpenChange(false)}
                         disabled={isCloningCurrentProject}
                     >
-                        Cancel
+                        {t('cancel')}
                     </Button>
                     <Button
                         disabled={isCloneProjectNameEmpty || isCloningCurrentProject}
@@ -143,10 +145,10 @@ export const CloneProjectDialog = observer(({ isOpen, onClose, projectName }: Cl
                         {isCloningCurrentProject ? (
                             <>
                                 <Icons.LoadingSpinner className="mr-2 h-4 w-4 animate-spin" />
-                                Cloning...
+                                {t('cloning')}
                             </>
                         ) : (
-                            'Clone Project'
+                            t('title')
                         )}
                     </Button>
                 </AlertDialogFooter>

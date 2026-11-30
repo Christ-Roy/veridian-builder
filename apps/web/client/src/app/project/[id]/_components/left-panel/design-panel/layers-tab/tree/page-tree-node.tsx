@@ -11,6 +11,7 @@ import { toast } from '@onlook/ui/sonner';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { PageModal } from '../../page-tab/page-modal';
 
@@ -25,6 +26,7 @@ interface PageTreeNodeProps {
 }
 
 export const PageTreeNode: React.FC<PageTreeNodeProps> = observer(({ node, style }) => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const [showModal, setShowModal] = useState(false);
     const [modalMode, setModalMode] = useState<'create' | 'rename'>('create');
@@ -70,7 +72,7 @@ export const PageTreeNode: React.FC<PageTreeNodeProps> = observer(({ node, style
             );
         } catch (error) {
             console.error('Failed to delete page:', error);
-            toast.error('Failed to delete page', {
+            toast.error(t('pages.node.deleteFailed'), {
                 description: error instanceof Error ? error.message : String(error),
             });
         }
@@ -80,10 +82,10 @@ export const PageTreeNode: React.FC<PageTreeNodeProps> = observer(({ node, style
         try {
             await editorEngine.pages.duplicatePage(node.data.path, node.data.path);
 
-            toast('Page duplicated!');
+            toast(t('pages.node.duplicated'));
         } catch (error) {
             console.error('Failed to duplicate page:', error);
-            toast.error('Failed to duplicate page', {
+            toast.error(t('pages.node.duplicateFailed'), {
                 description: error instanceof Error ? error.message : String(error),
             });
         }
@@ -91,24 +93,24 @@ export const PageTreeNode: React.FC<PageTreeNodeProps> = observer(({ node, style
 
     const menuItems = [
         {
-            label: 'Create New Page',
+            label: t('pages.node.createNew'),
             action: handleCreate,
             icon: <Icons.File className="mr-2 h-4 w-4" />,
         },
         {
-            label: 'Duplicate Page',
+            label: t('pages.node.duplicate'),
             action: handleDuplicate,
             icon: <Icons.Copy className="mr-2 h-4 w-4" />,
             disabled: node.data.isRoot,
         },
         {
-            label: 'Rename',
+            label: t('common.rename'),
             action: handleRename,
             icon: <Icons.Pencil className="mr-2 h-4 w-4" />,
             disabled: node.data.isRoot,
         },
         {
-            label: 'Delete',
+            label: t('common.delete'),
             action: handleDelete,
             icon: <Icons.Trash className="mr-2 h-4 w-4" />,
             destructive: true,

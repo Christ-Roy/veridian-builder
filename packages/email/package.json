@@ -20,8 +20,7 @@
     },
     "keywords": [
         "onlook",
-        "email",
-        "resend"
+        "email"
     ],
     "author": {
         "name": "Onlook",
@@ -38,9 +37,8 @@
     },
     "dependencies": {
         "@react-email/components": "0.5.7",
-        "react": "19.2.0",
-        "react-dom": "19.2.0",
-        "react-email": "4.3.1",
-        "resend": "^4.5.1"
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "react-email": "4.3.1"
     }
 }

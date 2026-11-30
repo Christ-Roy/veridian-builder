@@ -1,9 +1,5 @@
 import type { DomElement, DomElementStyles, Font } from '@onlook/models';
-import {
-    type Change,
-    type StyleActionTarget,
-    type UpdateStyleAction,
-} from '@onlook/models/actions';
+import type { Change, StyleActionTarget, UpdateStyleAction } from '@onlook/models/actions';
 import { StyleChangeType, type StyleChange } from '@onlook/models/style';
 import { convertFontString } from '@onlook/utility';
 import { makeAutoObservable, reaction } from 'mobx';

@@ -1,10 +1,11 @@
 'use client';
 
-import { getFileUrlFromStorage } from '@/utils/supabase/client';
+import { getFileUrlFromStorage } from '@/lib/stockage/client';
 import { STORAGE_BUCKETS } from '@onlook/constants';
 import type { Project } from '@onlook/models';
 import { Icons } from '@onlook/ui/icons';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { Carousel } from '../carousel';
 import { TemplateCard } from './template-card';
@@ -18,6 +19,7 @@ interface TemplatesProps {
 }
 
 export function Templates({ templateProjects, searchQuery, onTemplateClick, onToggleStar, starredTemplates = new Set() }: TemplatesProps) {
+    const t = useTranslations('pages.templates');
     const filteredTemplatesData = useMemo(() => {
         const filtered = templateProjects.filter(
             (project) =>
@@ -70,7 +72,7 @@ export function Templates({ templateProjects, searchQuery, onTemplateClick, onTo
                             >
                                 <TemplateCard
                                     title={project.name}
-                                    description={project.metadata.description || 'No description available'}
+                                    description={project.metadata.description || t('noDescription')}
                                     image={
                                         project.metadata.previewImg?.url ||
                                         (project.metadata.previewImg?.storagePath
@@ -96,10 +98,10 @@ export function Templates({ templateProjects, searchQuery, onTemplateClick, onTo
                             transition={{ duration: 0.3 }}
                         >
                             <div className="text-foreground-secondary mb-2 text-lg">
-                                No templates found
+                                {t('noneFound')}
                             </div>
                             <div className="text-foreground-tertiary text-sm">
-                                Try adjusting your search terms
+                                {t('adjustSearch')}
                             </div>
                         </motion.div>
                     ) : null}

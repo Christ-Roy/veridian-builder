@@ -6,12 +6,14 @@ import { Button } from '@onlook/ui/button';
 import { Card, CardContent, CardDescription, CardTitle } from '@onlook/ui/card';
 import { Icons } from '@onlook/ui/icons';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 type CallbackState = 'loading' | 'success' | 'error';
 
 export default function GitHubInstallCallbackPage() {
+    const t = useTranslations('pages.githubInstall');
     const router = useRouter();
     const searchParams = useSearchParams();
     const [state, setState] = useState<CallbackState>('loading');
@@ -28,19 +30,19 @@ export default function GitHubInstallCallbackPage() {
 
         if (!installationId) {
             setState('error');
-            setMessage('Missing installation_id parameter');
+            setMessage(t('missingParam', { param: 'installation_id' }));
             return;
         }
 
         if (!setupAction) {
             setState('error');
-            setMessage('Missing setup_action parameter');
+            setMessage(t('missingParam', { param: 'setup_action' }));
             return;
         }
 
         if (!stateParam) {
             setState('error');
-            setMessage('Missing state parameter');
+            setMessage(t('missingParam', { param: 'state' }));
             return;
         }
 
@@ -153,8 +155,8 @@ export default function GitHubInstallCallbackPage() {
                                             indicatorColor="bg-gray-800"
                                             indicatorIcon={Icons.GitHubLogo}
                                             indicatorAnimated={true}
-                                            title="Connecting to GitHub"
-                                            description="We're setting up your integration"
+                                            title={t('connectingTitle')}
+                                            description={t('connectingDescription')}
                                         />
                                     )}
 
@@ -164,8 +166,8 @@ export default function GitHubInstallCallbackPage() {
                                             indicatorColor="bg-green-500"
                                             indicatorIcon={Icons.CheckCircled}
                                             iconAnimated={true}
-                                            title="All set!"
-                                            description="Your GitHub account is now connected"
+                                            title={t('successTitle')}
+                                            description={t('successDescription')}
                                         />
                                     )}
 
@@ -175,7 +177,7 @@ export default function GitHubInstallCallbackPage() {
                                             indicatorColor="bg-red-500"
                                             indicatorIcon={Icons.ExclamationTriangle}
                                             iconAnimated={true}
-                                            title="Something went wrong"
+                                            title={t('errorTitle')}
                                             description={message}
                                             isError={true}
                                             actions={
@@ -185,14 +187,14 @@ export default function GitHubInstallCallbackPage() {
                                                         onClick={() => window.location.reload()}
                                                         className="w-full"
                                                     >
-                                                        Try Again
+                                                        {t('tryAgain')}
                                                     </Button>
                                                     <Button
                                                         variant="outline"
                                                         onClick={() => router.push(Routes.IMPORT_GITHUB)}
                                                         className="w-full"
                                                     >
-                                                        Return to Import
+                                                        {t('returnToImport')}
                                                     </Button>
                                                 </div>
                                             }

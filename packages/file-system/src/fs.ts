@@ -10,7 +10,7 @@ import path from 'path';
 
 import type ZenFS from '@zenfs/core';
 import { getFS } from './config';
-import { type FileChangeEvent, type FileEntry, type FileInfo } from './types';
+import type { FileChangeEvent, FileEntry, FileInfo } from './types';
 
 export class FileSystem {
     private fs: typeof ZenFS | null = null;

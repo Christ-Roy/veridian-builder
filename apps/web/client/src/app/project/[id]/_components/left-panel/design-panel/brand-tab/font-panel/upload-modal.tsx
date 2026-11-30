@@ -7,6 +7,7 @@ import {
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useState, useRef } from 'react';
 import type { FontFile } from './font-files';
 import FontFiles from './font-files';
@@ -21,6 +22,7 @@ interface UploadModalProps {
 
 const UploadModal = observer(
     ({ isOpen, onOpenChange, onUpload, isUploading = false }: UploadModalProps) => {
+        const t = useTranslations('leftPanel');
         const [fontFiles, setFontFiles] = useState<FontFile[]>([]);
         const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -128,14 +130,14 @@ const UploadModal = observer(
                             <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/60 backdrop-blur-sm">
                                 <Icons.LoadingSpinner className="w-4 h-4 mr-2 animate-spin" />
                                 <span className="text-primary text-base font-medium">
-                                    Uploading...
+                                    {t('brand.upload.uploading')}
                                 </span>
                             </div>
                         )}
 
                         <div className="flex items-center justify-between p-6 pt-4 pb-3">
                             <AlertDialogTitle className="text-left text-base font-medium">
-                                Upload a font
+                                {t('brand.upload.title')}
                             </AlertDialogTitle>
                             <Button
                                 variant="ghost"
@@ -196,12 +198,10 @@ const UploadModal = observer(
                                     </svg>
                                 </div>
                                 <p className="text-primary text-center mb-1">
-                                    Click to upload or drag and drop
+                                    {t('brand.upload.clickOrDrag')}
                                 </p>
                                 <p className="text-sm text-muted-foreground text-center">
-                                    For maximum browser support, upload in
-                                    <br />
-                                    TTF, OTF, EOT and WOFF formats.
+                                    {t('brand.upload.formats')}
                                 </p>
                                 <input
                                     ref={fileInputRef}
@@ -229,7 +229,7 @@ const UploadModal = observer(
                                     disabled={isUploading}
                                     className="text-sm"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </Button>
                                 <Button
                                     variant="default"
@@ -240,10 +240,10 @@ const UploadModal = observer(
                                     {isUploading ? (
                                         <>
                                             <Icons.LoadingSpinner className="w-4 h-4 mr-2 animate-spin" />
-                                            Uploading...
+                                            {t('brand.upload.uploading')}
                                         </>
                                     ) : (
-                                        'Save font files'
+                                        t('brand.upload.save')
                                     )}
                                 </Button>
                             </AlertDialogFooter>
