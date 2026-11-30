@@ -31,20 +31,23 @@ export class SurveillanceFichiers {
     private readonly exclusions: string[];
     private readonly surEvenement: (e: EvenementFichier) => void;
     private readonly delaiMs: number;
+    private readonly maxEntrees: number;
 
     constructor(
         racine: string,
         exclusions: string[] = EXCLUSIONS_PAR_DEFAUT,
         surEvenement: (e: EvenementFichier) => void,
         delaiMs = 30,
+        maxEntrees = 100_000,
     ) {
         this.racine = racine;
         this.exclusions = exclusions;
         this.surEvenement = surEvenement;
         this.delaiMs = delaiMs;
+        this.maxEntrees = maxEntrees;
     }
 
-    /** Balayage initial (hors exclusions) pour distinguer un ajout d'une modification. */
+    /** Balayage initial (hors exclusions) pour distinguer un ajout d'une modification. Borné : arbre trop grand = refus. */
     private async balayer(dossier: string): Promise<void> {
         const entrees = await readdir(dossier, { withFileTypes: true }).catch(() => []);
         for (const e of entrees) {
@@ -54,13 +57,17 @@ export class SurveillanceFichiers {
             const rel = path.relative(this.racine, abs);
             if (estExclu(rel, this.exclusions)) continue;
             this.connus.add(rel);
+            if (this.connus.size > this.maxEntrees) throw Object.assign(new Error('arbre_trop_grand'), { code: 'arbre_trop_grand' });
             if (e.isDirectory()) await this.balayer(abs);
+            if (this.arret) return;
         }
     }
 
     async demarrer(): Promise<void> {
         await this.balayer(this.racine);
-        this.watcher = watch(this.racine, { recursive: true, persistent: true }, (_type, nom) => {
+        // arrêté pendant le balayage : on ne crée aucun watcher (sinon il resterait ouvert sans propriétaire)
+        if (this.arret) return;
+        const w = watch(this.racine, { recursive: true, persistent: true }, (_type, nom) => {
             if (!nom || this.arret) return;
             const rel = String(nom);
             if (estExclu(rel, this.exclusions)) return;
@@ -75,6 +82,9 @@ export class SurveillanceFichiers {
                 }, this.delaiMs),
             );
         });
+        // erreur du watcher (limite inotify, dossier disparu) : arrêt propre, jamais une exception non gérée
+        w.on('error', () => void this.arreter());
+        this.watcher = w;
     }
 
     private async traiter(rel: string): Promise<void> {

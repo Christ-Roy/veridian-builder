@@ -11,6 +11,8 @@ export interface TokenPayload {
     p: string;
     /** expiration, en secondes depuis l'époque Unix */
     exp: number;
+    /** émission, en secondes : exigée pour les verbes destructeurs (un jeton antérieur au démarrage du démon est refusé) */
+    iat?: number;
 }
 
 const b64 = (buf: Buffer) => buf.toString('base64url');
