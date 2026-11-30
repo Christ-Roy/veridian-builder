@@ -20,7 +20,8 @@ export const MESSAGES_IA: Record<IaCodeErreur, string> = {
     [IaCodeErreur.MODELE_HORS_BRANCHEMENT]: "Ce modèle n'est pas disponible avec votre IA branchée.",
     [IaCodeErreur.TROP_DE_DEMANDES]: "Trop de demandes à l'IA. Réessayez dans une minute.",
     [IaCodeErreur.INDISPONIBLE]: "L'IA est momentanément indisponible. Réessayez dans un instant.",
-    [IaCodeErreur.IDENTITE_ABSENTE]: 'Identité Veridian absente de votre session. Reconnectez-vous.',
+    [IaCodeErreur.IDENTITE_ABSENTE]:
+        'Identité Veridian incomplète : votre compte n’a pas d’organisation active. Ouvrez votre espace Veridian, puis reconnectez-vous.',
     [IaCodeErreur.INCONNUE]: "L'IA n'a pas pu répondre. Réessayez.",
 };
 

@@ -1,19 +1,20 @@
 import { api } from '@/trpc/server';
 import { trackEvent } from '@/utils/analytics/server';
-import { createRootAgentStream, IaErreur } from '@onlook/ai';
+import { createRootAgentStream } from '@onlook/ai';
 import { toDbMessage } from '@onlook/db';
-import { ChatType, IaCodeErreur, type ChatMessage, type ChatMetadata } from '@onlook/models';
+import { ChatType, type ChatMessage, type ChatMetadata } from '@onlook/models';
 import type { NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
 import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';
+import { reponseErreurChat } from './helpers/reponse';
 
 export async function POST(req: NextRequest) {
     try {
         const user = await getSessionUser(req);
         if (!user) {
             return new Response(JSON.stringify({
-                error: 'Unauthorized, no user found. Please login again.',
+                error: 'Session expirée. Reconnectez-vous.',
                 code: 401
             }), {
                 status: 401,
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
                 },
             });
             return new Response(JSON.stringify({
-                error: 'Message limit exceeded. Please upgrade to a paid plan.',
+                error: 'Limite de messages atteinte.',
                 code: 402,
                 usage: usageCheckResult.usage,
             }), {
@@ -39,20 +40,12 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        return streamResponse(req, user);
+        // `return await` : sans lui, un rejet de streamResponse échappait à ce catch et Next répondait un 500 nu
+        // (le chat n'affichait que « Error », mesuré en prod le 30/11).
+        return await streamResponse(req, user);
     } catch (error: unknown) {
         console.error('Error in chat', error);
-        // Pas de moteur branché (interrupteur éteint compris) : 409 et carte « Connecter Claude », jamais un 500.
-        const sansMoteur = error instanceof IaErreur && error.code === IaCodeErreur.SANS_MOTEUR;
-        const status = sansMoteur ? 409 : 500;
-        return new Response(JSON.stringify({
-            error: error instanceof Error ? error.message : String(error),
-            code: status,
-            ...(error instanceof IaErreur && { iaCode: error.code }),
-        }), {
-            status,
-            headers: { 'Content-Type': 'application/json' }
-        });
+        return reponseErreurChat(error);
     }
 }
 
