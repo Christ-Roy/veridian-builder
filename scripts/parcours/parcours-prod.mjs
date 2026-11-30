@@ -110,6 +110,20 @@ try {
         });
     }
 
+    // PARCOURS_HORS_ATELIER=1 (tout compte autre que le compte d'essai) : garde avant l'éditeur, par `sandbox.porte`
+    // (lecture seule de la porte : provisionne_max ou ATELIER_COMPTES_AUTORISES). Compte ouvert : arrêt du parcours.
+    if (process.env.PARCOURS_HORS_ATELIER === '1') {
+        const sansAtelier = await etape(page, 'garde-hors-atelier', async () => {
+            // Lecture seule (sandbox.porte) : la porte, rien d'autre. Aucune écriture, aucun dispatch.
+            const rep = await page.request.get(`${BUILDER}/api/trpc/sandbox.porte`, { headers: { Origin: BUILDER } });
+            if (!rep.ok()) throw new Error(`sandbox.porte : HTTP ${rep.status()}`);
+            const { ouvert } = (await rep.json()).result.data.json;
+            if (ouvert) throw faux('compte dans la porte de l’atelier (provisionne_max ou liste ATELIER_COMPTES_AUTORISES) : arrêt');
+            return 'compte hors porte : aucun atelier ouvert, rien dispatché';
+        });
+        if (!sansAtelier) throw new Error('garde hors atelier non franchie : arrêt avant tout dispatch');
+    }
+
     await etape(page, 'builder-projets', async () => {
         await page.waitForLoadState('networkidle').catch(() => undefined);
         await page.waitForTimeout(2000);

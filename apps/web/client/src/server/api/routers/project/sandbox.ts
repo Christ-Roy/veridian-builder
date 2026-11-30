@@ -79,6 +79,11 @@ export const sandboxRouter = createTRPCRouter({
                 traduire(e);
             }
         }),
+    /**
+     * Lecture seule : le compte est-il dans la porte de l'atelier ? Ne dispatche rien, n'écrit rien : la seule
+     * question posée est `atelierOuvertPour` (porte-utilisateur.ts, testée par porte-utilisateur.test.ts).
+     */
+    porte: protectedProcedure.query(async ({ ctx }) => ({ ouvert: await atelierOuvertPour(ctx.db, ctx.user) })),
     /** URL de l'aperçu d'un projet, ou null : l'éditeur et les modèles l'ouvrent sans connaître le domaine. */
     apercu: protectedProcedure
         .input(z.object({ sandboxId: z.string() }))
