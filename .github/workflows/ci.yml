@@ -1,80 +1,145 @@
+# CI/CD de Veridian Builder (dépôt public : runners hébergés par GitHub permis).
+#   push main : vérification, build Next, image GHCR (sha7 + latest), puis déploiement en prod par le verbe du bastion
+#               `veridian-ci-deploy builder` (clé à commande forcée) : put-job, plan, deploy (canari), smoke.
+#   pull request : vérification et build seulement.
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BUN_VERSION: 1.3.1
+  SKIP_ENV_VALIDATION: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
 
 jobs:
-  # TODO: Enable lint job after applying lint fixes and setting appropriate warning limits
-  # Will be handled in follow-up PR to avoid blocking CI setup / bloating this PR
-  # lint:
-  #   name: Lint
-  #   runs-on: ubuntu-latest
-
-  #   steps:
-  #     - uses: actions/checkout@v4
-
-  #     - uses: oven-sh/setup-bun@v1
-  #       with:
-  #         bun-version: 1.3.1
-  #     - name: Cache dependencies
-  #       uses: actions/cache@v4
-  #       with:
-  #         path: |
-  #           ~/.bun/install/cache
-  #         key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
-
-  #     - name: Install dependencies
-  #       run: bun install --frozen
-
-  #     - name: Run linter
-  #       run: bun lint
-
-  typecheck:
-    name: Typecheck
+  verify:
+    name: Typecheck, tests, audit
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v1
+      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.1
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@v4
         with:
-          path: |
-            ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+      - name: Install (frozen)
+        run: bun install --frozen-lockfile
+      - name: Typecheck
+        run: bun run typecheck
+      - name: Tests
+        run: bun run test
+      # Le lint a 14 213 problèmes hérités d'Onlook : il entre ici dès que sa base figée est prouvée (une erreur
+      # nouvelle le fait échouer). L'audit bloque les failles critiques des dépendances d'exécution.
+      - name: Audit (critical, dépendances d'exécution)
+        run: bun audit --prod --audit-level=critical
 
-      - name: Install dependencies
-        run: bun install --frozen
-
-      - name: Run type checking
-        run: bun typecheck
-
-  test:
-    name: Unit Test
+  build:
+    name: Build Next
     runs-on: ubuntu-latest
-
+    needs: verify
     steps:
       - uses: actions/checkout@v4
-
-      - uses: oven-sh/setup-bun@v1
+      - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.3.1
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
+          bun-version: ${{ env.BUN_VERSION }}
+      - uses: actions/cache@v4
         with:
-          path: |
-            ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lockb') }}
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+      - name: Install (frozen)
+        run: bun install --frozen-lockfile
+      - name: Build Next (standalone)
+        run: bun run build:standalone
+        working-directory: apps/web/client
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_SITE_URL: https://builder.app.veridian.site
+          NEXT_PUBLIC_VERIDIAN_HUB_URL: https://app.veridian.site
 
-      - name: Install dependencies
-        run: bun install --frozen
+  docker:
+    name: Image GHCR
+    runs-on: ubuntu-latest
+    needs: [verify, build]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha7: ${{ steps.tags.outputs.sha7 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tags
+        id: tags
+        run: echo "sha7=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          pull: true
+          tags: |
+            ghcr.io/christ-roy/veridian-builder:${{ steps.tags.outputs.sha7 }}
+            ghcr.io/christ-roy/veridian-builder:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      - name: Run tests
-        run: bun test --timeout 30000 --coverage
+  deploy-prod:
+    name: Déploiement prod (verbe bastion veridian-ci-deploy)
+    runs-on: ubuntu-latest
+    needs: [docker]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    env:
+      IMAGE_TAG: ${{ needs.docker.outputs.sha7 }}
+      PROD_URL: https://builder.app.veridian.site
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clé de déploiement
+        run: |
+          mkdir -p ~/.ssh && umask 077
+          printf '%s\n' "${{ secrets.NOMAD_DEPLOY_SSH_KEY }}" > ~/.ssh/id_ed25519
+          ssh-keygen -lf ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ secrets.NOMAD_BASTION_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: put-job prod (HCL du commit, sur stdin)
+        run: ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "put-job prod $IMAGE_TAG" < deploy/builder.nomad.hcl
+      - name: plan prod (lecture seule)
+        run: ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "plan prod $IMAGE_TAG"
+      - name: deploy prod (canari, suivi jusqu'à l'état final)
+        run: ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "deploy prod $IMAGE_TAG"
+      - name: smoke prod (bastion puis public)
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "smoke prod"
+          for i in $(seq 1 6); do
+            CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$PROD_URL/api/health" || echo 000)
+            echo "[$i/6] /api/health -> $CODE"
+            [ "$CODE" = "200" ] && exit 0
+            sleep 10
+          done
+          echo "::error::smoke public en échec"; exit 1
+      - name: Nettoyage
+        if: always()
+        run: |
+          ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "cleanup prod $IMAGE_TAG" || true
+          rm -f ~/.ssh/id_ed25519
