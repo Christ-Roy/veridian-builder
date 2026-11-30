@@ -296,7 +296,7 @@ export const ChatInput = observer(
             if (imageContexts.length > 0) {
                 editorEngine.chat.context.addContexts(imageContexts);
                 if (imageContexts.length > 1) {
-                    toast.success(t('editorChrome.chat.input.imagesAdded', { count: imageContexts.length }));
+                    toast.success(t('editorChrome.chat.input.imagesAdded', { count: String(imageContexts.length) }));
                 }
             }
         };

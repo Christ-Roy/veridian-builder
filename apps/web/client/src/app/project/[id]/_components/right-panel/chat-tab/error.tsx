@@ -64,12 +64,12 @@ export const ErrorSection = observer(({ isStreaming, onSendMessage }: ErrorSecti
                             />
                             <div className="text-start min-w-0 flex-1">
                                 <p className="text-amber-800 dark:text-amber-200 truncate text-small pointer-events-none select-none">
-                                    {errorCount === 1 ? t('chat.errors.one') : t('chat.errors.many', { count: errorCount })}
+                                    {errorCount === 1 ? t('chat.errors.one') : t('chat.errors.many', { count: String(errorCount) })}
                                 </p>
                                 <p className="text-amber-800 dark:text-yellow-200 hidden truncate text-small pointer-events-none select-none max-w-[300px]">
                                     {errorCount === 1
                                         ? allErrors[0]?.content
-                                        : t('chat.errors.youHave', { count: errorCount })}
+                                        : t('chat.errors.youHave', { count: String(errorCount) })}
                                 </p>
                             </div>
                         </div>
