@@ -129,6 +129,20 @@ describe('resoudreHote', () => {
         expect(slugPublicable('api')).toBe(false);
         expect(slugPublicable('boutique-dupont')).toBe(true);
     });
+
+    test('aperçus p-* et a-* : jamais un site publié, ni par slug ni par hôte', () => {
+        expect(slugPublicable('p-boutique')).toBe(false);
+        expect(slugPublicable('a-boutique')).toBe(false);
+        expect(resoudreHote(`p-boutique.${DOMAINE}`, DOMAINE)).toEqual({ type: 'hors' });
+        expect(resoudreHote(`a-boutique.${DOMAINE}`, DOMAINE)).toEqual({ type: 'hors' });
+    });
+
+    test('noms de service réservés : www, smtp, mail, certif et autres', () => {
+        for (const nom of ['www', 'smtp', 'mail', 'certif', 'imap', 'autodiscover']) {
+            expect(slugPublicable(nom)).toBe(false);
+            expect(resoudreHote(`${nom}.${DOMAINE}`, DOMAINE)).toEqual({ type: 'hors' });
+        }
+    });
 });
 
 /* ---------- archive ---------- */
