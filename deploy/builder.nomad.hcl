@@ -290,6 +290,12 @@ IA_RELAIS=actif
 # Domaines du contenu utilisateur, tranchés par Robert le 30/11 (jamais sous .veridian.site).
 APERCU_DOMAINE=agence-veridian.fr
 SITES_DOMAINE=agence-veridian.fr
+# Atelier (bac à sable) allumé le 30/11 derrière la porte : comptes provisionne_max, ou adresses de
+# ATELIER_COMPTES_AUTORISES (Variable nomad/jobs/builder/atelier). Aucun inconnu.
+ATELIER_ACTIF=1
+ATELIER_DEMON_URL_MODELE=https://a-{projet}.agence-veridian.fr
+{{ with nomadVar "nomad/jobs/builder/atelier" }}{{ range $k, $v := . }}{{ $k }}={{ $v }}
+{{ end }}{{ end }}
 {{ with nomadVar "nomad/jobs/builder" }}
 {{ range $k, $v := . }}{{ if ne $k "PG_SAAS_PASSWORD" }}{{ $k }}={{ $v }}
 {{ end }}{{ end }}
