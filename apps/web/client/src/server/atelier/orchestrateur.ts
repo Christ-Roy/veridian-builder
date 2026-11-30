@@ -8,7 +8,8 @@ import { cleDuProjet, signerJeton } from '../publication/jeton';
 
 export const JOB_ATELIER = 'builder-projet';
 const PREFIXE_DISPATCH = `${JOB_ATELIER}/dispatch-`;
-const DUREE_JETON_S = 3600;
+/** 15 min au plus : signerJeton plafonne aussi à DUREE_JETON_MAX_S. Le client renouvelle la session avant l'expiration. */
+const DUREE_JETON_S = 900;
 const PROJET_VALIDE = /^[a-z0-9][a-z0-9-]{7,62}$/i;
 
 export class AtelierIndisponible extends Error {
@@ -60,6 +61,8 @@ type Env = Record<string, string | undefined>;
 
 /** Configuration complète ou rien : sans l'une des variables, l'atelier est désactivé. */
 export function configAtelierDepuisEnv(env: Env): ConfigAtelier | null {
+    // Interrupteur : éteint par défaut, même configuré. Seul ATELIER_ACTIF=1 l'allume.
+    if (env.ATELIER_ACTIF !== '1') return null;
     const { NOMAD_SECRETS_DIR, NOMAD_TOKEN, ATELIER_SECRET, ATELIER_DEMON_URL_MODELE, APERCU_DOMAINE } = env;
     if (!NOMAD_SECRETS_DIR || !NOMAD_TOKEN || !ATELIER_SECRET || !ATELIER_DEMON_URL_MODELE || !APERCU_DOMAINE) {
         return null;

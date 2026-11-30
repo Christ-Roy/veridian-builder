@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { cleDuProjet } from '../publication/jeton';
+import { cleDuProjet, signerJeton } from '../publication/jeton';
 import {
     AtelierIndisponible,
     AtelierRefuse,
@@ -83,8 +83,21 @@ describe('configuration de l atelier', () => {
         ).toBeNull();
     });
 
+    test('interrupteur eteint par defaut : configuration complete sans ATELIER_ACTIF=1 reste sans atelier', () => {
+        expect(
+            configAtelierDepuisEnv({
+                NOMAD_SECRETS_DIR: '/secrets',
+                NOMAD_TOKEN: 'jeton-de-tache',
+                ATELIER_SECRET: SECRET,
+                ATELIER_DEMON_URL_MODELE: 'https://a-{projet}.agence-veridian.fr',
+                APERCU_DOMAINE: 'agence-veridian.fr',
+            }),
+        ).toBeNull();
+    });
+
     test('configuration complete : socket Task API, espace de noms par defaut builder', () => {
         const config = configAtelierDepuisEnv({
+            ATELIER_ACTIF: '1',
             NOMAD_SECRETS_DIR: '/secrets',
             NOMAD_TOKEN: 'jeton-de-tache',
             ATELIER_SECRET: SECRET,
@@ -146,6 +159,27 @@ describe('orchestrateur de l atelier', () => {
         expect(mac).toBeTruthy();
         expect(JSON.parse(Buffer.from(corps ?? '', 'base64url').toString('utf8')).p).toBe(PROJET);
         expect(session.expiration).toBeGreaterThan(MAINTENANT);
+    });
+
+    test('le jeton porte iat (emission) et une vie de 15 min au plus, meme si on en demande davantage', async () => {
+        const { client } = fauxNomad();
+        const session = await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
+        const charge = JSON.parse(Buffer.from(session.jeton.split('.')[0] ?? '', 'base64url').toString('utf8')) as {
+            iat?: number;
+            exp: number;
+        };
+        const iat = Math.floor(MAINTENANT / 1000);
+        expect(charge.iat).toBe(iat);
+        expect(charge.exp - iat).toBeLessThanOrEqual(900);
+        expect(charge.exp - iat).toBeGreaterThan(0);
+        expect(session.expiration).toBe((charge.exp) * 1000);
+        // signerJeton plafonne a 15 min quel que soit le demande
+        const brut = signerJeton(cleDuProjet(SECRET, PROJET), PROJET, 86_400, MAINTENANT);
+        const chargeBrute = JSON.parse(Buffer.from(brut.split('.')[0] ?? '', 'base64url').toString('utf8')) as {
+            iat: number;
+            exp: number;
+        };
+        expect(chargeBrute.exp - chargeBrute.iat).toBe(900);
     });
 
     test('arreter supprime l atelier vivant du projet (purge)', async () => {
