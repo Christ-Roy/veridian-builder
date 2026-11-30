@@ -1,7 +1,7 @@
 import { createClient as createTRPCClient } from '@/trpc/request-server';
 import { sessionCourante } from '@/lib/auth/session';
 import { UsageType, type Usage } from '@onlook/models';
-import { type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 
 export const checkMessageLimit = async (req: NextRequest): Promise<{
     exceeded: boolean;

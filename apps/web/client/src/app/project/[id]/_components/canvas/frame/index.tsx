@@ -1,6 +1,6 @@
 import { useEditorEngine } from '@/components/store/editor';
 import { PreloadScriptState } from '@/components/store/editor/sandbox';
-import { type Frame } from '@onlook/models';
+import type { Frame } from '@onlook/models';
 import { Icons } from '@onlook/ui/icons';
 import { colors } from '@onlook/ui/tokens';
 import { observer } from 'mobx-react-lite';

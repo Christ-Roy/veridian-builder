@@ -1,5 +1,5 @@
 import { sessionCourante } from '@/lib/auth/session';
-import { type Metadata } from 'next';
+import type { Metadata } from 'next';
 import { HandleAuth } from './_components/auth';
 
 export const metadata: Metadata = {

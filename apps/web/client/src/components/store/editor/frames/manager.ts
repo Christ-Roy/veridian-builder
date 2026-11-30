@@ -1,7 +1,7 @@
 import type { IFrameView } from '@/app/project/[id]/_components/canvas/frame/view';
 import { api } from '@/trpc/client';
 import { toDbFrame, toDbPartialFrame } from '@onlook/db';
-import { type Frame } from '@onlook/models';
+import type { Frame } from '@onlook/models';
 import { calculateNonOverlappingPosition } from '@onlook/utility';
 import { debounce } from 'lodash';
 import { makeAutoObservable } from 'mobx';

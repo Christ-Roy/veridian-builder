@@ -1,6 +1,6 @@
 import { exigerSessionCourante } from '@/lib/auth/garde';
 import { Routes } from '@/utils/constants';
-import { type Metadata } from 'next';
+import type { Metadata } from 'next';
 import { ProjectCreationProvider } from './_context';
 
 export const metadata: Metadata = {

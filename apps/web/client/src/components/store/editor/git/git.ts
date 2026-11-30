@@ -2,7 +2,7 @@ import { makeAutoObservable } from 'mobx';
 import stripAnsi from 'strip-ansi';
 
 import { SUPPORT_EMAIL } from '@onlook/constants';
-import { type GitCommit } from '@onlook/git';
+import type { GitCommit } from '@onlook/git';
 
 import type { SandboxManager } from '../sandbox';
 import { prepareCommitMessage, sanitizeCommitMessage, withSyncPaused } from '@/utils/git';

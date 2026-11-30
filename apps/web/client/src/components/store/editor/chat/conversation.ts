@@ -1,5 +1,5 @@
 import { api } from '@/trpc/client';
-import { type ChatConversation } from '@onlook/models';
+import type { ChatConversation } from '@onlook/models';
 import { makeAutoObservable } from 'mobx';
 import { tToast } from '@/utils/intl-toast';
 import { toast } from 'sonner';

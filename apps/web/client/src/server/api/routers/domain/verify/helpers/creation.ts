@@ -1,4 +1,4 @@
-import { type CustomDomainVerification, type DrizzleDb } from '@onlook/db';
+import type { CustomDomainVerification, DrizzleDb } from '@onlook/db';
 import { hebergementEnRemplacement } from '../../hebergeur-indisponible';
 
 // Création d'une demande de vérification : elle dépendait du client Freestyle (retiré).

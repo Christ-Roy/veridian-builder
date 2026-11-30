@@ -1,4 +1,4 @@
-import { type ChatMessage } from '@onlook/models';
+import type { ChatMessage } from '@onlook/models';
 import { convertToModelMessages, type ModelMessage, type ToolUIPart } from 'ai';
 import { getHydratedUserMessage, type HydrateMessageOptions } from '../prompt';
 

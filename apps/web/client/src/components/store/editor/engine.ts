@@ -1,7 +1,7 @@
 import { makeAutoObservable } from 'mobx';
 
 import type { CodeFileSystem } from '@onlook/file-system';
-import { type Branch } from '@onlook/models';
+import type { Branch } from '@onlook/models';
 import { ActionManager } from './action';
 import { ApiManager } from './api';
 import { AstManager } from './ast';
@@ -21,7 +21,7 @@ import { InsertManager } from './insert';
 import { MoveManager } from './move';
 import { OverlayManager } from './overlay';
 import { PagesManager } from './pages';
-import { type SandboxManager } from './sandbox';
+import type { SandboxManager } from './sandbox';
 import { ScreenshotManager } from './screenshot';
 import { SnapManager } from './snap';
 import { StateManager } from './state';

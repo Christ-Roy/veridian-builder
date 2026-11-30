@@ -1,6 +1,6 @@
 'use client';
 
-import { type NextJsProjectValidation } from '@/app/projects/types';
+import type { NextJsProjectValidation } from '@/app/projects/types';
 import { Button } from '@onlook/ui/button';
 import { CardDescription, CardTitle } from '@onlook/ui/card';
 import { Icons } from '@onlook/ui/icons';

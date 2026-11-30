@@ -3,7 +3,7 @@ import { trackEvent } from '@/utils/analytics/server';
 import { createRootAgentStream, IaErreur } from '@onlook/ai';
 import { toDbMessage } from '@onlook/db';
 import { ChatType, IaCodeErreur, type ChatMessage, type ChatMetadata } from '@onlook/models';
-import { type NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
 import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';

@@ -2,7 +2,7 @@ import { SearchReplaceEditTool, SearchReplaceMultiEditFileTool, TerminalCommandT
 import type { ToolUIPart } from 'ai';
 import { observer } from 'mobx-react-lite';
 import stripAnsi from 'strip-ansi';
-import { type z } from 'zod';
+import type { z } from 'zod';
 import { BashCodeDisplay } from '../../code-display/bash-code-display';
 import { CollapsibleCodeBlock } from '../../code-display/collapsible-code-block';
 import { ToolCallSimple } from './tool-call-simple';

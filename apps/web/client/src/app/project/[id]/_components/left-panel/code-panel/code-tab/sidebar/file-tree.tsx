@@ -1,6 +1,6 @@
 'use client';
 
-import { type FileEntry } from '@onlook/file-system/hooks';
+import type { FileEntry } from '@onlook/file-system/hooks';
 import { pathsEqual } from '@onlook/utility';
 import { useTranslations } from 'next-intl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';

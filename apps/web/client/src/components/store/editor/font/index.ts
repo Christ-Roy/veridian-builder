@@ -1,6 +1,6 @@
 'use client';
 
-import { type CodeDiff, type FontUploadFile } from '@onlook/models';
+import type { CodeDiff, FontUploadFile } from '@onlook/models';
 import type { Font } from '@onlook/models/assets';
 import { generate } from '@onlook/parser';
 import { makeAutoObservable } from 'mobx';

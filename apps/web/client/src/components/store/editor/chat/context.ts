@@ -10,8 +10,8 @@ import {
 } from '@onlook/models/chat';
 import { assertNever, type ParsedError } from '@onlook/utility';
 import { makeAutoObservable, reaction } from 'mobx';
-import { type EditorEngine } from '../engine';
-import { type FrameData } from '../frames';
+import type { EditorEngine } from '../engine';
+import type { FrameData } from '../frames';
 
 export class ChatContext {
     private _context: MessageContext[] = [];

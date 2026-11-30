@@ -2,7 +2,7 @@
 
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
-import { type ProjectCreateRequest } from '@onlook/db';
+import type { ProjectCreateRequest } from '@onlook/db';
 import {
     ChatType,
     CreateRequestContextType,

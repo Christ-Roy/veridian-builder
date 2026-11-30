@@ -1,6 +1,6 @@
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
-import { type DrizzleDb } from '@onlook/db';
+import type { DrizzleDb } from '@onlook/db';
 import { DepotDrizzle } from '@/server/publication/depot';
 import { verdictPublication } from '@/server/publication/plans';
 import { ConstructeurAtelier, resolveurDemonDepuisEnv } from '@/server/publication/constructeur';

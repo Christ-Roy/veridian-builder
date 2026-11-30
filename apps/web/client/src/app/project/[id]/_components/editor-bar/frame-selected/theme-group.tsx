@@ -4,7 +4,7 @@ import { toast } from '@onlook/ui/sonner';
 import { useEffect, useState } from 'react';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ToolbarButton } from '../toolbar-button';
-import { type FrameData } from '@/components/store/editor/frames';
+import type { FrameData } from '@/components/store/editor/frames';
 import { useTranslations } from 'next-intl';
 
 export function ThemeGroup({ frameData }: { frameData: FrameData }) {

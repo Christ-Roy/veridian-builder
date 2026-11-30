@@ -1,5 +1,5 @@
 import { ChatType } from '@onlook/models';
-import { type InferUITools, type ToolSet } from 'ai';
+import type { InferUITools, ToolSet } from 'ai';
 import {
     BashEditTool,
     BashReadTool,
