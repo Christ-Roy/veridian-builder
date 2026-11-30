@@ -11,7 +11,10 @@ if [ "${2:-}" = --noeud ]; then # côté nœud, dans le conteneur Playwright de 
 fi
 cd "$(git rev-parse --show-toplevel)" || exit 2
 set -a; . "$HOME/credentials/.all-creds.env"; set +a
-export ESSAI_EMAIL="${BUILDER_ESSAI_EMAIL:?}" ESSAI_MDP="${BUILDER_ESSAI_MDP:?}" ESSAI_INVITE="${BUILDER_ESSAI_INVITE:-}"
+# PARCOURS_COMPTE=E2E : compte de test e2e-sso (son organisation est marquée de test au Hub, donc portée par le jeton
+# OIDC ; un vrai compte n'en porte aucune tant que ROLE_PORTE est fermé). Défaut : le compte d'essai réel.
+C="${PARCOURS_COMPTE:-ESSAI}"; V_EMAIL="BUILDER_${C}_EMAIL"; V_MDP="BUILDER_${C}_MDP"; V_INVITE="BUILDER_${C}_INVITE"
+export ESSAI_EMAIL="${!V_EMAIL:?compte $C absent du coffre}" ESSAI_MDP="${!V_MDP:?}" ESSAI_INVITE="${!V_INVITE:-}"
 # Question à l'assistant (facultative) : PARCOURS_IA=1 branche au compte d'essai, par le Hub, la clé du modèle gratuit
 # du coffre (0 $, celle de la batterie du Hub), le temps du parcours.
 IA_CLE=""; IA_MODELE=""
