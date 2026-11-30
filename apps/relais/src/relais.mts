@@ -31,7 +31,7 @@ const TAILLE_ENTETES = 16_384;
 
 const PAGE_ABSENT =
     '<!doctype html><html lang="fr"><meta charset="utf-8"><title>Atelier indisponible</title>' +
-    '<p>Cet atelier n est pas démarré. Ouvrez le projet depuis Veridian Builder.</p></html>';
+    '<p>Cet atelier n’est pas démarré. Ouvrez le projet depuis Veridian Builder.</p></html>';
 const PAGE_AMONT =
     '<!doctype html><html lang="fr"><meta charset="utf-8"><title>Atelier indisponible</title>' +
     '<p>L atelier ne répond pas. Réessayez dans un instant depuis Veridian Builder.</p></html>';
