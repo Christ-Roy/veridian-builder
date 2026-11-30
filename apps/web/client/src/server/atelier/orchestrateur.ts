@@ -101,15 +101,31 @@ interface JobNomad {
     Status: string;
 }
 
+export interface OptionsOrchestrateur {
+    /** fetch vers le démon (arrêt par le démon) ; injecté par les tests */
+    f?: typeof fetch;
+    pause?: (ms: number) => Promise<void>;
+    /** attente maximale de la mort de l'atelier avant la purge (défaut 90 s) */
+    attenteArretMs?: number;
+}
+
 export class Orchestrateur {
     /** un démarrage à la fois par projet : deux clics ne dispatchent pas deux ateliers */
     private readonly verrous = new Map<string, Promise<unknown>>();
+    private readonly f: typeof fetch;
+    private readonly pause: (ms: number) => Promise<void>;
+    private readonly attenteArretMs: number;
 
     constructor(
         private readonly config: ConfigOrchestrateur,
         private readonly nomad: ClientNomad,
         private readonly maintenant: () => number = Date.now,
-    ) {}
+        options: OptionsOrchestrateur = {},
+    ) {
+        this.f = options.f ?? fetch;
+        this.pause = options.pause ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+        this.attenteArretMs = options.attenteArretMs ?? 90_000;
+    }
 
     /** Démarre l'atelier du projet (ou réutilise le vivant) et rend la session. */
     async demarrer(projet: string): Promise<SessionAtelier> {
@@ -132,9 +148,35 @@ export class Orchestrateur {
                 'DELETE',
                 `/v1/job/${encodeURIComponent(vivant)}?purge=true`,
             );
-            if (r.statut >= 300 && r.statut !== 404) throw erreurStatut(r.statut, 'arrêt');
-            return true;
+            if (r.statut < 300 || r.statut === 404) return true;
+            // Le jeton de l'app peut dispatcher, pas désinscrire un job (403 mesuré en prod le 30/11) : l'atelier est
+            // arrêté par son démon (/v1/fermer, jeton signé du projet et nonce), le job batch se termine seul.
+            if (r.statut === 403 && (await this.fermerParDemon(projet))) return true;
+            throw erreurStatut(r.statut, 'arrêt');
         });
+    }
+
+    /** Arrêt demandé au démon du projet lui-même. true si le démon a accepté. */
+    private async fermerParDemon(projet: string): Promise<boolean> {
+        const s = this.session(projet);
+        const nonce = Array.from(crypto.getRandomValues(new Uint8Array(16)), (o) =>
+            o.toString(16).padStart(2, '0'),
+        ).join('');
+        try {
+            const r = await this.f(`${s.agentUrl.replace(/\/+$/, '')}/v1/fermer`, {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${s.jeton}`,
+                    'X-Nonce': nonce,
+                    'Content-Type': 'application/json',
+                },
+                body: '{}',
+                signal: AbortSignal.timeout(10_000),
+            });
+            return r.ok;
+        } catch {
+            return false;
+        }
     }
 
     /**
@@ -144,6 +186,16 @@ export class Orchestrateur {
     async purger(projet: string): Promise<string> {
         verifierProjet(projet);
         await this.arreter(projet);
+        // La purge refuse un atelier vivant : on attend que Nomad le voie mort (arrêt par le démon : quelques secondes).
+        const debut = this.maintenant();
+        while (await this.trouver(projet)) {
+            if (this.maintenant() - debut >= this.attenteArretMs) {
+                throw new AtelierIndisponible(
+                    'atelier encore vivant après l arrêt : purge reportée',
+                );
+            }
+            await this.pause(2000);
+        }
         return this.enSerie(projet, async () => {
             const r = await this.appel('POST', `/v1/job/${JOB_PURGE}/dispatch`, {
                 Meta: { projet },

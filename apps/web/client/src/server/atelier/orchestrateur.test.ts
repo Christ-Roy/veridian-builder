@@ -28,6 +28,8 @@ function fauxNomad(
     options: {
         refus?: boolean;
         injoignable?: boolean;
+        /** Nomad refuse seulement l'arrêt (DELETE) : le jeton de l'app n'a pas ce droit en prod */
+        arret403?: boolean;
         jobs?: Record<string, { Status: string; projet: string }>;
     } = {},
 ) {
@@ -71,6 +73,8 @@ function fauxNomad(
                 jobs.set(id, { Status: 'pending', Meta: meta });
                 return { statut: 200, corps: { DispatchedJobID: id, EvalID: 'e' } };
             }
+            if (methode === 'DELETE' && options.arret403)
+                return { statut: 403, corps: 'Permission denied' };
             if (methode === 'DELETE' && brut.startsWith('/v1/job/')) {
                 jobs.delete(decodeURIComponent(brut.slice('/v1/job/'.length)));
                 return { statut: 200, corps: {} };
@@ -298,5 +302,79 @@ describe('purge du dossier d un projet supprime', () => {
         await expect(
             new Orchestrateur(CONFIG, client, () => MAINTENANT).purger(PROJET),
         ).rejects.toBeInstanceOf(AtelierRefuse);
+    });
+});
+
+describe('arrêt par le démon quand Nomad refuse (403, prod 30/11)', () => {
+    /** Faux démon : /v1/fermer accepté termine le job batch du projet dans le faux Nomad. */
+    function fauxDemon(jobs: Map<string, unknown>, repond = true) {
+        const appels: { url: string; init?: RequestInit }[] = [];
+        const f = (async (url: string | URL | Request, init?: RequestInit) => {
+            appels.push({ url: String(url), init });
+            if (!repond) throw new Error('connect ECONNREFUSED');
+            if (String(url).endsWith('/v1/fermer')) {
+                for (const id of [...jobs.keys()])
+                    if (id.startsWith('builder-projet/')) jobs.delete(id);
+                return new Response('{"closing":true}', { status: 200 });
+            }
+            return new Response('{}', { status: 404 });
+        }) as typeof fetch;
+        return { f, appels };
+    }
+    const vivant = { 'builder-projet/dispatch-0-vivant': { Status: 'running', projet: PROJET } };
+
+    test('arrêt refusé par Nomad : le démon est fermé (jeton du projet, nonce), et l arrêt réussit', async () => {
+        const { client, jobs } = fauxNomad({ jobs: vivant, arret403: true });
+        const demon = fauxDemon(jobs);
+        const o = new Orchestrateur(CONFIG, client, () => MAINTENANT, {
+            f: demon.f,
+            pause: async () => undefined,
+        });
+        expect(await o.arreter(PROJET)).toBe(true);
+        const appel = demon.appels.find((a) => a.url.endsWith('/v1/fermer'));
+        expect(appel?.url).toBe(`https://a-${PROJET}.agence-veridian.fr/v1/fermer`);
+        const entetes = appel?.init?.headers as Record<string, string>;
+        expect(entetes.Authorization).toMatch(/^Bearer .+\..+/);
+        expect(entetes['X-Nonce']).toMatch(/^[0-9a-f]{32}$/);
+    });
+
+    test('purge après arrêt par le démon : attend la mort de l atelier, puis dispatche builder-purge', async () => {
+        const { client, jobs, appels } = fauxNomad({ jobs: vivant, arret403: true });
+        const demon = fauxDemon(jobs);
+        const o = new Orchestrateur(CONFIG, client, () => MAINTENANT, {
+            f: demon.f,
+            pause: async () => undefined,
+        });
+        await o.purger(PROJET);
+        expect(appels.some((a) => a.chemin.startsWith('/v1/job/builder-purge/dispatch'))).toBe(
+            true,
+        );
+    });
+
+    test('Nomad refuse ET démon injoignable : refus explicite, aucune purge', async () => {
+        const { client, jobs, appels } = fauxNomad({ jobs: vivant, arret403: true });
+        const demon = fauxDemon(jobs, false);
+        const o = new Orchestrateur(CONFIG, client, () => MAINTENANT, {
+            f: demon.f,
+            pause: async () => undefined,
+        });
+        await expect(o.purger(PROJET)).rejects.toBeInstanceOf(AtelierRefuse);
+        expect(appels.some((a) => a.chemin.startsWith('/v1/job/builder-purge/dispatch'))).toBe(
+            false,
+        );
+    });
+
+    test('atelier qui ne meurt pas : purge reportée avec une erreur claire, aucun dispatch', async () => {
+        const { client, appels } = fauxNomad({ jobs: vivant, arret403: true });
+        const f = (async () => new Response('{}', { status: 200 })) as unknown as typeof fetch;
+        const o = new Orchestrateur(CONFIG, client, () => MAINTENANT, {
+            f,
+            pause: async () => undefined,
+            attenteArretMs: 0,
+        });
+        await expect(o.purger(PROJET)).rejects.toBeInstanceOf(AtelierIndisponible);
+        expect(appels.some((a) => a.chemin.startsWith('/v1/job/builder-purge/dispatch'))).toBe(
+            false,
+        );
     });
 });

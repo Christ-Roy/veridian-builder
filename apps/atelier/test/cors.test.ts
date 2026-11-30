@@ -83,3 +83,12 @@ test('jeton refusé : 401 lisible par l éditeur (pas un échec CORS), le jeton 
     assert.equal(r.status, 401);
     assert.equal(r.headers.get('access-control-allow-origin'), EDITEUR);
 });
+
+test('/health n est pas une activité (la sonde de Nomad ne garde pas l atelier en vie) ; un autre appel l est', async () => {
+    const avant = demon.dernierAppel();
+    await new Promise((r) => setTimeout(r, 30));
+    await fetch(`${base}/health`);
+    assert.equal(demon.dernierAppel(), avant);
+    await fetch(`${base}/v1/fs/list`, { method: 'POST', body: '{}' });
+    assert.ok(demon.dernierAppel() > avant);
+});

@@ -229,10 +229,12 @@ export function creerDemon(cfg: ConfigDemon): Demon {
 
     const gerer = async (req: IncomingMessage, res: ServerResponse) => {
         const url = new URL(req.url ?? '/', 'http://d');
-        toucher();
+        // /health n'est PAS une activité : la sonde de Nomad l'appelle toutes les 15 s, et le 30/11 aucun atelier ne
+        // s'arrêtait jamais sur inactivité (réservations gardées indéfiniment sur le nœud).
         if (req.method === 'GET' && url.pathname === '/health') {
             return envoyer(res, 200, { ok: true, version: VERSION_DEMON, projet: cfg.projectId, taches: taches.listeNoms() });
         }
+        toucher();
         const id = verifier(req, url);
         const corps = req.method === 'POST' ? ((await lireCorps(req)) as Record<string, unknown>) : {};
 
