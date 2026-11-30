@@ -120,10 +120,12 @@ job "builder" {
         readonly_rootfs = true
         cap_drop        = ["ALL"]
         labels = {
-          "site.veridian.job"  = "${NOMAD_JOB_NAME}"
-          "site.veridian.task" = "${NOMAD_TASK_NAME}"
-          "site.veridian.tier" = "saas-prod"
-          "site.veridian.app"  = "builder"
+          "site.veridian.job"   = "${NOMAD_JOB_NAME}"
+          "site.veridian.group" = "${NOMAD_GROUP_NAME}"
+          "site.veridian.task"  = "${NOMAD_TASK_NAME}"
+          "site.veridian.node"  = "${node.unique.name}"
+          "site.veridian.tier"  = "saas-prod"
+          "site.veridian.app"   = "builder"
         }
       }
 
