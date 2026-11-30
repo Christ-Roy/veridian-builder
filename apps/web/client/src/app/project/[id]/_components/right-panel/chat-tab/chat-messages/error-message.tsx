@@ -67,7 +67,7 @@ export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) =
         if (parsed && typeof parsed === 'object') {
             if (parsed.code === 402 && parsed.usage) {
                 usage = parsed.usage;
-                errorMessage = parsed.error || 'Message limit exceeded.';
+                errorMessage = parsed.error || 'Limite de messages atteinte.';
             } else {
                 errorMessage = parsed.error || chatError.toString();
             }
@@ -88,7 +88,7 @@ export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) =
         return (
             <div className="flex w-full flex-col items-center justify-center gap-2 text-small px-4 pb-4">
                 <p className="text-foreground-secondary text-mini my-1 text-blue-300 select-none">
-                    You reached your {usage.limitCount} {usage.period === 'day' ? 'daily' : 'monthly'} message limit.
+                    Vous avez atteint votre limite de {usage.limitCount} messages {usage.period === 'day' ? 'par jour' : 'par mois'}.
                 </p>
             </div>
         );

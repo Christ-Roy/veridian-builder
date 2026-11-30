@@ -135,7 +135,11 @@ try {
             .getByText(/Application error|Unhandled|TRPCClientError|Failed to start sandbox|couldn.t load|Reload to try again/i)
             .count();
         if (erreurBrute) throw faux('erreur brute affichée');
-        if ((await page.getByText(/Aperçu bientôt disponible/i).count()) === 0) throw faux('« Aperçu bientôt disponible » absent');
+        // Visible, pas seulement présent : le 30/11 il était dans le DOM mais caché sous le voile « Démarrage de votre projet… ».
+        if (!(await page.getByText(/Aperçu bientôt disponible/i).first().isVisible())) throw faux('« Aperçu bientôt disponible » non visible');
+        if (await page.getByText(/Démarrage de votre projet|Chargement de vos composants/i).first().isVisible().catch(() => false)) {
+            throw faux('voile de chargement affiché sans bac à sable');
+        }
         return 'éditeur ouvert, « Aperçu bientôt disponible » affiché';
     });
 
@@ -156,7 +160,9 @@ try {
             await champ.fill('Combien font 7 fois 6 ? Réponds par le nombre seul.');
             await champ.press('Enter');
             const reponse = page.getByText(/\b42\b/);
-            const erreur = page.locator('[data-veridian-ia]').or(page.getByText(/Connecter Claude|erreur|indisponible/i));
+            const erreur = page
+                .locator('[data-veridian-ia]')
+                .or(page.getByText(/Connecter Claude|erreur|indisponible|limite|limit|Identité Veridian|Reconnectez/i));
             const premier = await Promise.race([
                 reponse.first().waitFor({ timeout: 120_000 }).then(() => 'reponse'),
                 erreur.first().waitFor({ timeout: 120_000 }).then(() => 'erreur'),

@@ -1,5 +1,6 @@
 import { createClient as createTRPCClient } from '@/trpc/request-server';
 import { sessionCourante } from '@/lib/auth/session';
+import { limiteAtteinte } from '@/lib/plans';
 import { UsageType, type Usage } from '@onlook/models';
 import type { NextRequest } from 'next/server';
 
@@ -11,7 +12,7 @@ export const checkMessageLimit = async (req: NextRequest): Promise<{
     const usage = await api.usage.get();
 
     const dailyUsage = usage.daily;
-    const dailyExceeded = dailyUsage.usageCount >= dailyUsage.limitCount;
+    const dailyExceeded = limiteAtteinte(dailyUsage.usageCount, dailyUsage.limitCount);
     if (dailyExceeded) {
         return {
             exceeded: true,
@@ -20,7 +21,7 @@ export const checkMessageLimit = async (req: NextRequest): Promise<{
     }
 
     const monthlyUsage = usage.monthly;
-    const monthlyExceeded = monthlyUsage.usageCount >= monthlyUsage.limitCount;
+    const monthlyExceeded = limiteAtteinte(monthlyUsage.usageCount, monthlyUsage.limitCount);
     if (monthlyExceeded) {
         return {
             exceeded: true,

@@ -115,10 +115,16 @@ export class ConversationManager {
             console.error('No conversation found');
             return;
         }
-        const title = await api.chat.conversation.generateTitle.mutate({
-            conversationId: this.current?.id,
-            content,
-        });
+        // Titre annexe : un échec (IA non connectée, compte sans organisation) ne doit jamais remonter en erreur de page.
+        const title = await api.chat.conversation.generateTitle
+            .mutate({
+                conversationId: this.current?.id,
+                content,
+            })
+            .catch((error: unknown) => {
+                console.warn('Titre de conversation non généré', error);
+                return null;
+            });
         if (!title) {
             console.error('Error generating conversation title. No title returned.');
             return;

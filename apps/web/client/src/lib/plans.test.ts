@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { changementAutorise, depasse, estPlanHub, niveauEffectif, niveauPourPlanHub } from './plans';
+import { changementAutorise, depasse, estPlanHub, niveauEffectif, niveauPourPlanHub, limiteAtteinte } from './plans';
 
 describe('plans', () => {
     test('les plans illimités du Hub ouvrent le niveau provisionne_max, le reste reste en freemium', () => {
@@ -34,5 +34,13 @@ describe('plans', () => {
         expect(estPlanHub('provisionne_max')).toBe(true);
         expect(estPlanHub('banane')).toBe(false);
         expect(estPlanHub(undefined)).toBe(false);
+    });
+
+    test('une limite de messages à -1 est illimitée, une limite positive se dépasse', () => {
+        expect(limiteAtteinte(0, -1)).toBe(false);
+        expect(limiteAtteinte(100000, -1)).toBe(false);
+        expect(limiteAtteinte(4, 5)).toBe(false);
+        expect(limiteAtteinte(5, 5)).toBe(true);
+        expect(limiteAtteinte(0, 0)).toBe(true);
     });
 });

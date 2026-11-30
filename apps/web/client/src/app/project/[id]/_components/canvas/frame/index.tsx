@@ -60,7 +60,10 @@ export const FrameView = observer(({ frame, isInDragSelection = false }: { frame
     const isSelected = editorEngine.frames.isSelected(frame.id);
     const branchData = editorEngine.branches.getBranchDataById(frame.branchId);
     const preloadScriptReady = branchData?.sandbox?.preloadScriptState === PreloadScriptState.INJECTED;
-    const isFrameReady = preloadScriptReady && !(isConnecting && !hasTimedOut);
+    // Sans adresse d'aperçu (bac à sable non configuré), rien ne se charge : pas de voile, la frame affiche
+    // « Aperçu bientôt disponible » (30/11 : le voile « Démarrage de votre projet… » le cachait indéfiniment).
+    const sansApercu = !frame.url;
+    const isFrameReady = sansApercu || (preloadScriptReady && !(isConnecting && !hasTimedOut));
 
     useEffect(() => {
         if (isFrameReady) {

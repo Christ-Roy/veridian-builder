@@ -58,6 +58,14 @@ export function depasse(niveau: NiveauPlan, cle: LimiteCle, actuel: number): boo
 }
 
 /**
+ * Vrai si un compteur a atteint sa limite. Une limite négative (-1) est illimitée : 30/11, `0 >= -1` coupait le chat de
+ * tout le monde (« You reached your -1 daily message limit »).
+ */
+export function limiteAtteinte(utilise: number, limite: number): boolean {
+    return limite >= 0 && utilise >= limite;
+}
+
+/**
  * Changement venu du Hub. Un plan `grant_manual` ne se fait pas rétrograder par la facturation (CONTRAT-BILLING §3.3-3.4) :
  * refus 409 si la source demandée n'est ni `grant_manual` ni `hub`.
  */
