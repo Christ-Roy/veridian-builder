@@ -1,11 +1,10 @@
 /**
- * Pipeline d'un appel MCP venu du Hub : jeton (ES256, 60 s, jti unique ; tenant_id exigé par les outils seulement), utilisateur connu,
+ * Pipeline d'un appel MCP venu du Hub : jeton (ES256, ≤ 300 s ; tenant_id exigé par les outils seulement), utilisateur connu,
  * débit, corps borné, puis protocole. Module pur : la route Next ne fait que le brancher, les tests le pilotent.
  */
 import type { JWTVerifyGetKey } from 'jose';
 
 import type { Contexte, Outil } from './protocole';
-import type { RegistreJti } from '@/lib/mcp-app/jeton';
 import type { LimiteDebit } from '@/lib/mcp-app/limite';
 import { verifierJetonHub } from '@/lib/mcp-app/jeton';
 import { CORPS_MAX_OCTETS } from './limites';
@@ -15,7 +14,6 @@ export interface DepsPasserelle {
     issuer: string;
     audience: string;
     cles: JWTVerifyGetKey;
-    registreJti: RegistreJti;
     limite: LimiteDebit;
     utilisateurConnu(sub: string): Promise<boolean>;
     /** outils de cet appel (construits avec les accès de la requête) */
@@ -55,10 +53,9 @@ export async function traiterAppel(
         return refus(401, 'jeton_refuse', {});
     }
 
-    if (!deps.registreJti.premier(jeton.jti)) {
-        deps.journaliser({ appel: entrees.appel, sub: jeton.sub, refus: 'jeton_rejoue' });
-        return refus(401, 'jeton_rejoue');
-    }
+    // Pas d'anti-rejeu du jti : le Hub ouvre une session MCP avec UN jeton et le réutilise pour initialize, tools/list
+    // et chaque tools/call pendant sa durée de vie (≤ 300 s, contrat commun aux apps). Le 30/11, le refus du second
+    // appel (`jeton_rejoue`) cassait toute session. Le jeton reste un bearer borné : signature, kid, iss, aud, exp, durée.
     deps.journaliser({ appel: entrees.appel, sub: jeton.sub });
 
     if (!(await deps.utilisateurConnu(jeton.sub))) {

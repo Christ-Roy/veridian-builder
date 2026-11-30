@@ -1,6 +1,6 @@
 /**
  * Serveur MCP de Builder, derrière la porte du Hub (CONTRAT-MCP). Transport Streamable HTTP, réponse JSON seulement.
- * Le pipeline (jeton ≤ 300 s, jti à usage unique, espace exigé par les outils, débit, protocole) est dans server/mcp/passerelle.ts.
+ * Le pipeline (jeton ≤ 300 s réutilisable pendant sa vie, espace exigé par les outils, débit, protocole) est dans server/mcp/passerelle.ts.
  * Émetteur, audience et adresse JWKS : valeurs publiques par défaut dans env.ts.
  */
 import type { JWTVerifyGetKey } from 'jose';
@@ -24,7 +24,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const APPELS_PAR_MINUTE = 120;
-const registreJti = new RegistreJti();
 // Questions de l'utilisateur (claim `tour` du Hub) qui ont déjà ouvert un tour Builder : retenues 24 h, pour qu'une
 // question dont le tour a expiré n'en rouvre jamais un.
 const approbations = new RegistreJti(Date.now, 24 * 3600_000);
@@ -60,7 +59,6 @@ export async function POST(req: Request) {
             issuer: env.MCP_ISSUER,
             audience: env.MCP_AUDIENCE,
             cles: jwks(),
-            registreJti,
             limite,
             utilisateurConnu: async (sub) => {
                 const [u] = await db

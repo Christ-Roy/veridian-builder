@@ -5,7 +5,6 @@ import { z } from 'zod';
 
 import type { DepsPasserelle } from './passerelle';
 import type { Outil } from './protocole';
-import { RegistreJti } from '@/lib/mcp-app/jeton';
 import { LimiteDebit } from '@/lib/mcp-app/limite';
 import { CORPS_MAX_OCTETS } from './limites';
 import { traiterAppel } from './passerelle';
@@ -65,7 +64,6 @@ function deps(over: Partial<DepsPasserelle> = {}): DepsPasserelle {
         issuer: ISS,
         audience: AUD,
         cles,
-        registreJti: new RegistreJti(),
         limite: new LimiteDebit({ capacite: 1000, fenetreMs: 60_000 }),
         utilisateurConnu: async () => true,
         outils: () => [outilFactice],
@@ -108,7 +106,11 @@ describe('passerelle MCP : jeton', () => {
         const vus: Array<{ refus?: string }> = [];
         const bon = await jetonHub();
         const [h, c, s] = bon.split('.') as [string, string, string];
-        await appel(`${h}.${c}.${s.slice(0, -4)}AAAA`, liste, deps({ journaliser: (i) => vus.push(i) }));
+        await appel(
+            `${h}.${c}.${s.slice(0, -4)}AAAA`,
+            liste,
+            deps({ journaliser: (i) => vus.push(i) }),
+        );
         expect(vus.some((v) => typeof v.refus === 'string')).toBe(true);
     });
 
@@ -120,11 +122,24 @@ describe('passerelle MCP : jeton', () => {
         expect((await appel(await jetonHub({ duree: '6m' }))).statut).toBe(401);
     });
 
-    it('rejeu d un jti : 401 jeton_rejoue à la seconde présentation', async () => {
-        const j = await jetonHub({ jti: 'unique-1' });
+    it('un même jeton sert toute la session MCP du Hub : initialize, tools/list puis tools/list encore', async () => {
+        const j = await jetonHub({ jti: 'session-1', duree: '300s' });
         const d = deps();
+        const init = JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: {
+                protocolVersion: '2025-06-18',
+                capabilities: {},
+                clientInfo: { name: 'hub', version: '1' },
+            },
+        });
+        expect((await appel(j, init, d)).statut).toBe(200);
         expect((await appel(j, liste, d)).statut).toBe(200);
-        expect((await appel(j, liste, d)).corps).toEqual({ error: 'jeton_rejoue' });
+        const r = await appel(j, liste, d);
+        expect(r.statut).toBe(200);
+        expect(r.corps).not.toEqual({ error: 'jeton_rejoue' });
     });
 
     it('utilisateur inconnu du Builder : 401 hub_user_unknown', async () => {
