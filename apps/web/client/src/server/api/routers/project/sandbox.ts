@@ -1,76 +1,63 @@
 import { TRPCError } from '@trpc/server';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
-import {
-    CodeProvider,
-    createCodeProviderClient,
-    getStaticCodeProvider,
-} from '@onlook/code-provider';
-import { getSandboxPreviewUrl, SandboxTemplates, Templates } from '@onlook/constants';
-import { shortenUuid } from '@onlook/utility/src/id';
+import { branches, projects } from '@onlook/db';
 
-import { env } from '@/env';
+import {
+    AtelierIndisponible,
+    AtelierRefuse,
+    nouveauProjetVide,
+    orchestrateurDepuisEnv,
+    ProjetInvalide,
+    SANS_ATELIER,
+    type Orchestrateur,
+    urlApercu,
+} from '@/server/atelier';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
+import { verifySandboxAccess } from './helper';
 
 export const BAC_A_SABLE_INDISPONIBLE = 'Bac à sable non configuré : aperçu bientôt disponible';
-// Vrai seulement si le fournisseur de bac à sable a sa clé (variable facultative).
-const sandboxConfigure = () => !!env.CSB_API_KEY;
-import { listAccessibleSandboxIds, verifySandboxAccess } from './helper';
 
-function getProvider({
-    sandboxId,
-    userId,
-    provider = CodeProvider.CodeSandbox,
-}: {
-    sandboxId: string;
-    provider?: CodeProvider;
-    userId?: undefined | string;
-}) {
-    if (provider === CodeProvider.CodeSandbox) {
-        return createCodeProviderClient(CodeProvider.CodeSandbox, {
-            providerOptions: {
-                codesandbox: {
-                    sandboxId,
-                    userId,
-                },
-            },
-        });
-    } else {
-        return createCodeProviderClient(CodeProvider.NodeFs, {
-            providerOptions: {
-                nodefs: {},
-            },
-        });
+function orchestrateurOuErreur(): Orchestrateur {
+    const orchestrateur = orchestrateurDepuisEnv();
+    if (!orchestrateur) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
     }
+    return orchestrateur;
+}
+
+/** Erreurs de l'orchestrateur traduites : Nomad injoignable reste « bientôt disponible », jamais une erreur brute. */
+function traduire(e: unknown): never {
+    if (e instanceof AtelierIndisponible) {
+        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE, cause: e });
+    }
+    if (e instanceof AtelierRefuse) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: 'Atelier refusé par la plateforme', cause: e });
+    }
+    if (e instanceof ProjetInvalide) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: e.message, cause: e });
+    }
+    throw e;
+}
+
+/** Un identifiant de projet existant (branche ou projet) : il ne se duplique pas sans copie de contenu. */
+async function identifiantExistant(db: Parameters<typeof verifySandboxAccess>[0], sandboxId: string): Promise<boolean> {
+    const branche = await db.query.branches.findFirst({ where: eq(branches.sandboxId, sandboxId) });
+    if (branche) return true;
+    const projet = await db.query.projects.findFirst({ where: eq(projects.sandboxId, sandboxId) });
+    return !!projet;
 }
 
 export const sandboxRouter = createTRPCRouter({
+    /** Nouveau projet vide : l'identifiant suffit, le démon remplit le gabarit au premier démarrage. */
     create: protectedProcedure
         .input(
             z.object({
                 title: z.string().optional(),
             }),
         )
-        .mutation(async ({ input }) => {
-            // Create a new sandbox using the static provider
-            const CodesandboxProvider = await getStaticCodeProvider(CodeProvider.CodeSandbox);
-
-            // Use the empty Next.js template
-            const template = SandboxTemplates[Templates.EMPTY_NEXTJS];
-
-            const newSandbox = await CodesandboxProvider.createProject({
-                source: 'template',
-                id: template.id,
-                title: input.title || 'Veridian Builder Test Sandbox',
-                description: 'Test sandbox for Veridian Builder sync engine',
-                tags: ['onlook-test'],
-            });
-
-            return {
-                sandboxId: newSandbox.id,
-                previewUrl: getSandboxPreviewUrl(newSandbox.id, template.port),
-            };
-        }),
+        .mutation(async () => nouveauProjetVide()),
 
     start: protectedProcedure
         .input(
@@ -79,22 +66,20 @@ export const sandboxRouter = createTRPCRouter({
             }),
         )
         .mutation(async ({ input, ctx }) => {
-            const userId = ctx.user.id;
-            if (!sandboxConfigure()) {
-                throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
+            const orchestrateur = orchestrateurOuErreur();
+            await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
+            try {
+                return await orchestrateur.demarrer(input.sandboxId);
+            } catch (e) {
+                traduire(e);
             }
-            await verifySandboxAccess(ctx.db, userId, input.sandboxId);
-            const provider = await getProvider({
-                sandboxId: input.sandboxId,
-                userId,
-            });
-            const session = await provider.createSession({
-                args: {
-                    id: shortenUuid(userId, 20),
-                },
-            });
-            await provider.destroy();
-            return session;
+        }),
+    /** URL de l'aperçu d'un projet, ou null : l'éditeur et les modèles l'ouvrent sans connaître le domaine. */
+    apercu: protectedProcedure
+        .input(z.object({ sandboxId: z.string() }))
+        .query(async ({ input, ctx }) => {
+            await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
+            return { url: urlApercu(input.sandboxId) };
         }),
     hibernate: protectedProcedure
         .input(
@@ -104,28 +89,14 @@ export const sandboxRouter = createTRPCRouter({
         )
         .mutation(async ({ input, ctx }) => {
             await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
-            const provider = await getProvider({ sandboxId: input.sandboxId });
+            const orchestrateur = orchestrateurDepuisEnv();
+            if (!orchestrateur) return;
             try {
-                await provider.pauseProject({});
-            } finally {
-                await provider.destroy().catch(() => {});
+                await orchestrateur.arreter(input.sandboxId);
+            } catch (e) {
+                traduire(e);
             }
         }),
-    list: protectedProcedure.input(z.object({ sandboxId: z.string() })).query(async ({ input, ctx }) => {
-        await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
-        const provider = await getProvider({ sandboxId: input.sandboxId });
-        const res = await provider.listProjects({});
-        // TODO future iteration of code provider abstraction will need this code to be refactored
-        if ('projects' in res) {
-            // `listProjects` returns the entire account's sandboxes. Scope the
-            // result to the caller's own so this can't enumerate other tenants'
-            // sandboxes (the input id doesn't constrain the provider output).
-            const accessible = await listAccessibleSandboxIds(ctx.db, ctx.user.id);
-            const projectList = res.projects as Array<{ id: string }>;
-            return projectList.filter((project) => accessible.has(project.id));
-        }
-        return [];
-    }),
     fork: protectedProcedure
         .input(
             z.object({
@@ -142,53 +113,16 @@ export const sandboxRouter = createTRPCRouter({
             }),
         )
         .mutation(async ({ input, ctx }) => {
-            // Forking a sandbox tied to another user's project would clone their
-            // source tree. Templates / fresh sandboxes resolve to no project and
-            // are allowed (blank-project + local-import flows fork a template).
-            // Sans bac à sable configuré : pas de fork, la ligne de projet est créée sans identifiant.
-            if (!sandboxConfigure()) {
-                return { sandboxId: '', previewUrl: '' };
+            // Sans atelier configuré : pas de fork, la ligne de projet est créée sans identifiant.
+            if (!orchestrateurDepuisEnv()) return SANS_ATELIER;
+            // Un gabarit (pas de ligne en base) donne un atelier vide. Dupliquer un projet existant exigerait
+            // de copier son contenu : pas encore branché, la copie part sans atelier plutôt que vide en silence.
+            const existant = input.sandbox.id ? await identifiantExistant(ctx.db, input.sandbox.id) : false;
+            if (existant) {
+                await verifySandboxAccess(ctx.db, ctx.user.id, input.sandbox.id);
+                return SANS_ATELIER;
             }
-            await verifySandboxAccess(ctx.db, ctx.user.id, input.sandbox.id);
-            const MAX_RETRY_ATTEMPTS = 3;
-            let lastError: Error | null = null;
-
-            for (let attempt = 1; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
-                try {
-                    const CodesandboxProvider = await getStaticCodeProvider(
-                        CodeProvider.CodeSandbox,
-                    );
-                    const sandbox = await CodesandboxProvider.createProject({
-                        source: 'template',
-                        id: input.sandbox.id,
-
-                        // Metadata
-                        title: input.config?.title,
-                        tags: input.config?.tags,
-                    });
-
-                    const previewUrl = getSandboxPreviewUrl(sandbox.id, input.sandbox.port);
-
-                    return {
-                        sandboxId: sandbox.id,
-                        previewUrl,
-                    };
-                } catch (error) {
-                    lastError = error instanceof Error ? error : new Error(String(error));
-
-                    if (attempt < MAX_RETRY_ATTEMPTS) {
-                        await new Promise((resolve) =>
-                            setTimeout(resolve, Math.pow(2, attempt) * 1000),
-                        );
-                    }
-                }
-            }
-
-            throw new TRPCError({
-                code: 'INTERNAL_SERVER_ERROR',
-                message: `Failed to create sandbox after ${MAX_RETRY_ATTEMPTS} attempts: ${lastError?.message}`,
-                cause: lastError,
-            });
+            return nouveauProjetVide();
         }),
     delete: protectedProcedure
         .input(
@@ -198,18 +132,17 @@ export const sandboxRouter = createTRPCRouter({
         )
         .mutation(async ({ input, ctx }) => {
             await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
-            const provider = await getProvider({ sandboxId: input.sandboxId });
+            const orchestrateur = orchestrateurDepuisEnv();
+            if (!orchestrateur) return;
             try {
-                await provider.stopProject({});
-            } finally {
-                await provider.destroy().catch(() => {});
+                await orchestrateur.arreter(input.sandboxId);
+            } catch (e) {
+                traduire(e);
             }
         }),
     createFromGitHub: protectedProcedure
         .use(async ({ next }) => {
-            if (!sandboxConfigure()) {
-                throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
-            }
+            orchestrateurOuErreur();
             return next();
         })
         .input(
@@ -218,42 +151,10 @@ export const sandboxRouter = createTRPCRouter({
                 branch: z.string(),
             }),
         )
-        .mutation(async ({ input }) => {
-            const MAX_RETRY_ATTEMPTS = 3;
-            const DEFAULT_PORT = 3000;
-            let lastError: Error | null = null;
-
-            for (let attempt = 1; attempt <= MAX_RETRY_ATTEMPTS; attempt++) {
-                try {
-                    const CodesandboxProvider = await getStaticCodeProvider(
-                        CodeProvider.CodeSandbox,
-                    );
-                    const sandbox = await CodesandboxProvider.createProjectFromGit({
-                        repoUrl: input.repoUrl,
-                        branch: input.branch,
-                    });
-
-                    const previewUrl = getSandboxPreviewUrl(sandbox.id, DEFAULT_PORT);
-
-                    return {
-                        sandboxId: sandbox.id,
-                        previewUrl,
-                    };
-                } catch (error) {
-                    lastError = error instanceof Error ? error : new Error(String(error));
-
-                    if (attempt < MAX_RETRY_ATTEMPTS) {
-                        await new Promise((resolve) =>
-                            setTimeout(resolve, Math.pow(2, attempt) * 1000),
-                        );
-                    }
-                }
-            }
-
+        .mutation(async () => {
             throw new TRPCError({
-                code: 'INTERNAL_SERVER_ERROR',
-                message: `Failed to create GitHub sandbox after ${MAX_RETRY_ATTEMPTS} attempts: ${lastError?.message}`,
-                cause: lastError,
+                code: 'NOT_IMPLEMENTED',
+                message: "Import depuis GitHub pas encore branché sur l'atelier",
             });
         }),
 });

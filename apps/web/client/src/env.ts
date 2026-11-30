@@ -8,8 +8,6 @@ export const env = createEnv({
      */
     server: {
         NODE_ENV: z.enum(['development', 'test', 'production']),
-        // Bac à sable CodeSandbox : facultatif, l'éditeur démarre sans (aperçu « bientôt disponible »).
-        CSB_API_KEY: z.string().optional(),
         // Identité : OIDC du Hub Veridian (CONTRAT-HUB §6, OIDC-FOURNISSEUR). Secret hors dépôt.
         OIDC_ISSUER: z.url(),
         OIDC_CLIENT_ID: z.string().min(1),
@@ -28,6 +26,8 @@ export const env = createEnv({
         SITES_DOMAINE: z.string().optional(),
         ATELIER_SECRET: z.string().optional(),
         ATELIER_DEMON_URL_MODELE: z.string().optional(),
+        // Domaine de l'aperçu des ateliers (p-<projet>.<domaine>), facultatif : sans lui, pas d'atelier.
+        APERCU_DOMAINE: z.string().optional(),
 
         // Stripe
         STRIPE_WEBHOOK_SECRET: z.string().optional(),
@@ -86,9 +86,9 @@ export const env = createEnv({
      */
     runtimeEnv: {
         NODE_ENV: process.env.NODE_ENV,
-        CSB_API_KEY: process.env.CSB_API_KEY,
         RESEND_API_KEY: process.env.RESEND_API_KEY,
         NEXT_PUBLIC_FEATURE_COLLABORATION: process.env.NEXT_PUBLIC_FEATURE_COLLABORATION,
+        APERCU_DOMAINE: process.env.APERCU_DOMAINE,
 
         // Identité (Hub OIDC), base et Hub
         OIDC_ISSUER: process.env.OIDC_ISSUER,

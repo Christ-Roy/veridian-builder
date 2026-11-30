@@ -990,24 +990,6 @@ async function updateMetadataInFile(
     await sandboxManager.writeFile(filePath, formattedContent);
 }
 
-export const addSetupTask = async (sandboxManager: SandboxManager) => {
-    const tasks = {
-        setupTasks: ['bun install'],
-        tasks: {
-            dev: {
-                name: 'Dev Server',
-                command: 'bun run dev',
-                preview: {
-                    port: 3000,
-                },
-                runAtStart: true,
-            },
-        },
-    };
-    const content = JSON.stringify(tasks, null, 2);
-    await sandboxManager.writeFile('./.codesandbox/tasks.json', content);
-};
-
 export const updatePackageJson = async (sandboxManager: SandboxManager) => {
     const file = await sandboxManager.readFile('./package.json');
     if (typeof file !== 'string') {

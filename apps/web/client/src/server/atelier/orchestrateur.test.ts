@@ -1,0 +1,225 @@
+import { describe, expect, test } from 'bun:test';
+import { cleDuProjet, signerJeton } from '../publication/jeton';
+import {
+    AtelierIndisponible,
+    AtelierRefuse,
+    configAtelierDepuisEnv,
+    Orchestrateur,
+    ProjetInvalide,
+    type ClientNomad,
+} from './orchestrateur';
+
+const PROJET = '3f9c2a1e-7b1d-4c2e-9a10-5d6e7f8a9b0c';
+const AUTRE = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+const SECRET = 'secret-maitre-de-test-0123456789';
+const CONFIG = {
+    secretMaitre: SECRET,
+    modeleDemon: 'https://a-{projet}.agence-veridian.fr',
+    domaineApercu: 'agence-veridian.fr',
+    namespace: 'builder',
+};
+const MAINTENANT = 1_800_000_000_000;
+
+type Appel = { methode: string; chemin: string; corps?: unknown };
+
+/** Fausse Task API : un registre de jobs en mémoire, avec des modes de refus et d'injoignabilité. */
+function fauxNomad(
+    options: {
+        refus?: boolean;
+        injoignable?: boolean;
+        jobs?: Record<string, { Status: string; projet: string }>;
+    } = {},
+) {
+    const jobs = new Map<string, { Status: string; Meta: Record<string, string> }>();
+    for (const [id, j] of Object.entries(options.jobs ?? {})) {
+        jobs.set(id, { Status: j.Status, Meta: { projet: j.projet } });
+    }
+    const appels: Appel[] = [];
+    let n = 0;
+    const client: ClientNomad = {
+        async requete(methode, chemin, corps) {
+            appels.push({ methode, chemin, corps });
+            if (options.injoignable) throw new Error('connect ENOENT api.sock');
+            if (options.refus) return { statut: 403, corps: 'Permission denied' };
+            const brut = chemin.split('?')[0] ?? '';
+            if (methode === 'GET' && brut === '/v1/jobs') {
+                const prefixe = new URL(chemin, 'http://nomad').searchParams.get('prefix') ?? '';
+                const liste = [...jobs]
+                    .filter(([id]) => id.startsWith(prefixe))
+                    .map(([ID, j]) => ({ ID, Status: j.Status }));
+                return { statut: 200, corps: liste };
+            }
+            if (methode === 'GET' && brut.startsWith('/v1/job/')) {
+                const id = decodeURIComponent(brut.slice('/v1/job/'.length));
+                const j = jobs.get(id);
+                return j ? { statut: 200, corps: { ID: id, Meta: j.Meta } } : { statut: 404, corps: 'job not found' };
+            }
+            if (methode === 'POST' && brut === '/v1/job/builder-projet/dispatch') {
+                const id = `builder-projet/dispatch-${++n}-fake`;
+                const meta = (corps as { Meta: Record<string, string> }).Meta;
+                jobs.set(id, { Status: 'pending', Meta: meta });
+                return { statut: 200, corps: { DispatchedJobID: id, EvalID: 'e' } };
+            }
+            if (methode === 'DELETE' && brut.startsWith('/v1/job/')) {
+                jobs.delete(decodeURIComponent(brut.slice('/v1/job/'.length)));
+                return { statut: 200, corps: {} };
+            }
+            return { statut: 500, corps: 'route inattendue' };
+        },
+    };
+    return { client, appels, jobs };
+}
+
+describe('configuration de l atelier', () => {
+    test('sans variables Nomad ni secret : pas d atelier (l editeur reste en apercu bientot disponible)', () => {
+        expect(configAtelierDepuisEnv({})).toBeNull();
+        expect(
+            configAtelierDepuisEnv({
+                NOMAD_SECRETS_DIR: '/secrets',
+                NOMAD_TOKEN: 'jeton',
+                ATELIER_DEMON_URL_MODELE: 'https://a-{projet}.agence-veridian.fr',
+                APERCU_DOMAINE: 'agence-veridian.fr',
+            }),
+        ).toBeNull();
+    });
+
+    test('interrupteur eteint par defaut : configuration complete sans ATELIER_ACTIF=1 reste sans atelier', () => {
+        expect(
+            configAtelierDepuisEnv({
+                NOMAD_SECRETS_DIR: '/secrets',
+                NOMAD_TOKEN: 'jeton-de-tache',
+                ATELIER_SECRET: SECRET,
+                ATELIER_DEMON_URL_MODELE: 'https://a-{projet}.agence-veridian.fr',
+                APERCU_DOMAINE: 'agence-veridian.fr',
+            }),
+        ).toBeNull();
+    });
+
+    test('configuration complete : socket Task API, espace de noms par defaut builder', () => {
+        const config = configAtelierDepuisEnv({
+            ATELIER_ACTIF: '1',
+            NOMAD_SECRETS_DIR: '/secrets',
+            NOMAD_TOKEN: 'jeton-de-tache',
+            ATELIER_SECRET: SECRET,
+            ATELIER_DEMON_URL_MODELE: 'https://a-{projet}.agence-veridian.fr',
+            APERCU_DOMAINE: 'agence-veridian.fr',
+        });
+        expect(config).not.toBeNull();
+        expect(config?.socket).toBe('/secrets/api.sock');
+        expect(config?.jeton).toBe('jeton-de-tache');
+        expect(config?.namespace).toBe('builder');
+    });
+});
+
+describe('orchestrateur de l atelier', () => {
+    test('demarrer dispatche le job parametre : meta projet, cle du projet en payload, espace de noms', async () => {
+        const { client, appels } = fauxNomad();
+        await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
+
+        const dispatch = appels.find((a) => a.methode === 'POST');
+        expect(dispatch).toBeDefined();
+        expect(dispatch?.chemin).toBe('/v1/job/builder-projet/dispatch?namespace=builder');
+        const corps = dispatch?.corps as { Meta: Record<string, string>; Payload: string };
+        expect(corps.Meta).toEqual({ projet: PROJET });
+        expect(Buffer.from(corps.Payload, 'base64').toString('utf8')).toBe(cleDuProjet(SECRET, PROJET));
+    });
+
+    test('demarrer reutilise un atelier vivant du meme projet, sans nouveau dispatch', async () => {
+        const { client, appels } = fauxNomad({
+            jobs: { 'builder-projet/dispatch-0-vivant': { Status: 'running', projet: PROJET } },
+        });
+        await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
+        expect(appels.filter((a) => a.methode === 'POST')).toHaveLength(0);
+    });
+
+    test('un atelier mort, ou appartenant a un autre projet, n est pas reutilise', async () => {
+        const { client, appels } = fauxNomad({
+            jobs: {
+                'builder-projet/dispatch-0-mort': { Status: 'dead', projet: PROJET },
+                'builder-projet/dispatch-0-autre': { Status: 'running', projet: AUTRE },
+            },
+        });
+        await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
+        expect(appels.filter((a) => a.methode === 'POST')).toHaveLength(1);
+    });
+
+    test('deux demarrages simultanes ne dispatchent qu une fois', async () => {
+        const { client, appels } = fauxNomad();
+        const o = new Orchestrateur(CONFIG, client, () => MAINTENANT);
+        await Promise.all([o.demarrer(PROJET), o.demarrer(PROJET)]);
+        expect(appels.filter((a) => a.methode === 'POST')).toHaveLength(1);
+    });
+
+    test('la session donne les adresses derivees et un jeton signe pour ce projet', async () => {
+        const { client } = fauxNomad();
+        const session = await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
+        expect(session.agentUrl).toBe(`https://a-${PROJET}.agence-veridian.fr`);
+        expect(session.apercuUrl).toBe(`https://p-${PROJET}.agence-veridian.fr`);
+        const [corps, mac] = session.jeton.split('.');
+        expect(mac).toBeTruthy();
+        expect(JSON.parse(Buffer.from(corps ?? '', 'base64url').toString('utf8')).p).toBe(PROJET);
+        expect(session.expiration).toBeGreaterThan(MAINTENANT);
+    });
+
+    test('le jeton porte iat (emission) et une vie de 15 min au plus, meme si on en demande davantage', async () => {
+        const { client } = fauxNomad();
+        const session = await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
+        const charge = JSON.parse(Buffer.from(session.jeton.split('.')[0] ?? '', 'base64url').toString('utf8')) as {
+            iat?: number;
+            exp: number;
+        };
+        const iat = Math.floor(MAINTENANT / 1000);
+        expect(charge.iat).toBe(iat);
+        expect(charge.exp - iat).toBeLessThanOrEqual(900);
+        expect(charge.exp - iat).toBeGreaterThan(0);
+        expect(session.expiration).toBe((charge.exp) * 1000);
+        // signerJeton plafonne a 15 min quel que soit le demande
+        const brut = signerJeton(cleDuProjet(SECRET, PROJET), PROJET, 86_400, MAINTENANT);
+        const chargeBrute = JSON.parse(Buffer.from(brut.split('.')[0] ?? '', 'base64url').toString('utf8')) as {
+            iat: number;
+            exp: number;
+        };
+        expect(chargeBrute.exp - chargeBrute.iat).toBe(900);
+    });
+
+    test('arreter supprime l atelier vivant du projet (purge)', async () => {
+        const { client, appels, jobs } = fauxNomad({
+            jobs: { 'builder-projet/dispatch-0-vivant': { Status: 'running', projet: PROJET } },
+        });
+        const arrete = await new Orchestrateur(CONFIG, client, () => MAINTENANT).arreter(PROJET);
+        expect(arrete).toBe(true);
+        const suppression = appels.find((a) => a.methode === 'DELETE');
+        expect(suppression?.chemin).toBe(
+            '/v1/job/builder-projet%2Fdispatch-0-vivant?purge=true&namespace=builder',
+        );
+        expect(jobs.size).toBe(0);
+    });
+
+    test('arreter sans atelier ne fait rien', async () => {
+        const { client, appels } = fauxNomad();
+        expect(await new Orchestrateur(CONFIG, client, () => MAINTENANT).arreter(PROJET)).toBe(false);
+        expect(appels.filter((a) => a.methode === 'DELETE')).toHaveLength(0);
+    });
+
+    test('Nomad refuse (403) : erreur de refus explicite, jamais une session', async () => {
+        const { client } = fauxNomad({ refus: true });
+        await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET)).rejects.toBeInstanceOf(
+            AtelierRefuse,
+        );
+    });
+
+    test('Nomad injoignable : AtelierIndisponible (l editeur affiche apercu bientot disponible)', async () => {
+        const { client } = fauxNomad({ injoignable: true });
+        await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET)).rejects.toBeInstanceOf(
+            AtelierIndisponible,
+        );
+    });
+
+    test('projet mal forme refuse avant tout appel a Nomad', async () => {
+        const { client, appels } = fauxNomad();
+        await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer('../../etc')).rejects.toBeInstanceOf(
+            ProjetInvalide,
+        );
+        expect(appels).toHaveLength(0);
+    });
+});

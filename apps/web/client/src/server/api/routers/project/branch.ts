@@ -1,5 +1,4 @@
-import { CodeProvider, getStaticCodeProvider } from '@onlook/code-provider';
-import { getSandboxPreviewUrl, SandboxTemplates, Templates } from '@onlook/constants';
+import { nouveauProjetVide, SANS_ATELIER } from '@/server/atelier';
 import { branches, branchInsertSchema, branchUpdateSchema, canvases, createDefaultFrame, frames, fromDbBranch, fromDbFrame } from '@onlook/db';
 import type { Frame } from '@onlook/models';
 import { calculateNonOverlappingPosition, generateUniqueBranchName } from '@onlook/utility';
@@ -8,7 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
-import { extractCsbPort, verifyBranchAccess, verifyProjectAccess } from './helper';
+import { verifyBranchAccess, verifyProjectAccess } from './helper';
 
 // Helper function to get existing frames in a canvas
 async function getExistingFrames(tx: any, canvasId: string): Promise<Frame[]> {
@@ -119,19 +118,9 @@ export const branchRouter = createTRPCRouter({
                 // Generate unique branch name
                 const branchName: string = generateUniqueBranchName(sourceBranch.name, existingNames);
 
-                // Fork the sandbox using code provider
-                const CodesandboxProvider = await getStaticCodeProvider(CodeProvider.CodeSandbox);
-                const forkedSandbox = await CodesandboxProvider.createProject({
-                    source: 'template',
-                    id: sourceBranch.sandboxId,
-                    title: branchName,
-                    tags: ['fork'],
-                });
-
-                const sandboxId = forkedSandbox.id;
-                // Extract port from source branch frames or fall back to 3000
-                const port = extractCsbPort(sourceBranch.frames) ?? 3000;
-                const previewUrl = getSandboxPreviewUrl(sandboxId, port);
+                // Copie du contenu d'un atelier pas encore branchée : la branche part sans atelier
+                // (aperçu « bientôt disponible ») plutôt qu'avec un atelier vide en silence.
+                const { sandboxId, previewUrl } = SANS_ATELIER;
 
                 // Create new branch
                 const newBranchId = uuidv4();
@@ -263,20 +252,8 @@ export const branchRouter = createTRPCRouter({
                         branchName = generateUniqueBranchName(baseName, existingNames);
                     }
 
-                    // Create new blank sandbox
-                    const CodesandboxProvider = await getStaticCodeProvider(CodeProvider.CodeSandbox);
-                    const blankSandbox = await CodesandboxProvider.createProject({
-                        source: 'template',
-                        id: SandboxTemplates[Templates.EMPTY_NEXTJS].id,
-                        title: branchName,
-                        tags: ['blank'],
-                    });
-
-                    const sandboxId = blankSandbox.id;
-                    // Extract port from existing project frames or fall back to 3000
-                    const allFrames = existingBranches.flatMap(branch => branch.frames || []);
-                    const port = extractCsbPort(allFrames) ?? 3000;
-                    const previewUrl = getSandboxPreviewUrl(sandboxId, port);
+                    // Atelier vide : le démon copie le gabarit au premier démarrage
+                    const { sandboxId, previewUrl } = nouveauProjetVide();
 
                     // Create new branch
                     const newBranchId = uuidv4();
