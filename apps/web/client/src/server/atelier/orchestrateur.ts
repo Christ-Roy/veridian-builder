@@ -10,7 +10,8 @@ export const JOB_ATELIER = 'builder-projet';
 const PREFIXE_DISPATCH = `${JOB_ATELIER}/dispatch-`;
 /** 15 min au plus : signerJeton plafonne aussi à DUREE_JETON_MAX_S. Le client renouvelle la session avant l'expiration. */
 const DUREE_JETON_S = 900;
-const PROJET_VALIDE = /^[a-z0-9][a-z0-9-]{7,62}$/i;
+// Même forme que le relais (apps/relais/src/hote.mts) : un UUID en minuscules, colonne projects.id.
+const PROJET_VALIDE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 export class AtelierIndisponible extends Error {
     readonly nom = 'AtelierIndisponible';

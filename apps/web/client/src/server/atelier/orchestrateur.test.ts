@@ -222,4 +222,12 @@ describe('orchestrateur de l atelier', () => {
         );
         expect(appels).toHaveLength(0);
     });
+
+    test('seul un UUID en minuscules est un projet : le relais ne sert que cette forme', async () => {
+        for (const id of ['projet-test-1', PROJET.toUpperCase(), PROJET.replaceAll('-', ''), `${PROJET}0`]) {
+            const { client, appels } = fauxNomad();
+            await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(id)).rejects.toBeInstanceOf(ProjetInvalide);
+            expect(appels).toHaveLength(0);
+        }
+    });
 });

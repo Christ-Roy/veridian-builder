@@ -40,6 +40,8 @@ RUN groupadd --system --gid 1001 nextjs && useradd --system --uid 1001 --gid nex
 
 COPY --from=build --chown=nextjs:nextjs /app/apps/web/client/.next/standalone ./
 COPY --from=build --chown=nextjs:nextjs /opt/migrer /opt/migrer
+# Relais des ateliers (apps/relais, TypeScript sans transpilation) : lancé par la tâche builder-relais du job, jamais par défaut.
+COPY --from=build --chown=nextjs:nextjs /app/apps/relais/src /opt/relais/src
 
 # Racine en lecture seule (readonly_rootfs) : le job monte un tmpfs sur ce dossier pour le cache Next (images, ISR).
 RUN rm -rf apps/web/client/.next/cache && mkdir -p apps/web/client/.next/cache && chown nextjs:nextjs apps/web/client/.next/cache

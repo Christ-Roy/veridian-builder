@@ -72,6 +72,36 @@ job "builder" {
         to           = 3000
         host_network = "tailscale"
       }
+      # Relais d'entrée des ateliers (apps/relais) : p-<projet> et a-<projet> vers les ateliers du namespace builder.
+      port "relais" {
+        to           = 8080
+        host_network = "tailscale"
+      }
+    }
+
+    # Relais des ateliers : seul ce service est routé pour les aperçus et les démons (le provider Nomad de Traefik ne lit
+    # que le namespace default, où vivent les ateliers builder-projet, eux, ne sont pas routés directement).
+    service {
+      name     = "builder-relais"
+      provider = "nomad"
+      port     = "relais"
+      tags = [
+        "traefik.enable=true",
+        "traefik.http.routers.builderrelais.rule=HostRegexp(`^[pa]-[0-9a-f-]+[.]agence-veridian[.]fr$`)",
+        "traefik.http.routers.builderrelais.entrypoints=websecure",
+        "traefik.http.routers.builderrelais.tls=true",
+        "traefik.http.routers.builderrelais.tls.certresolver=letsencrypt",
+        "traefik.http.routers.builderrelais.middlewares=builder-sans-cookies@file",
+        "traefik.http.services.builderrelais.loadbalancer.healthcheck.path=/__sante",
+        "traefik.http.services.builderrelais.loadbalancer.healthcheck.interval=5s",
+        "traefik.http.services.builderrelais.loadbalancer.healthcheck.timeout=3s",
+      ]
+      check {
+        type     = "http"
+        path     = "/__sante"
+        interval = "15s"
+        timeout  = "5s"
+      }
     }
 
     service {
@@ -98,6 +128,55 @@ job "builder" {
           limit = 4
           grace = "90s"
         }
+      }
+    }
+
+    # Relais des ateliers (apps/relais) : lit le catalogue du namespace builder par la Task API, ne démarre rien.
+    # Nom de tâche fixé par la politique Nomad builder-relais-lecture (ne pas renommer).
+    task "builder-relais" {
+      driver       = "docker"
+      user         = "nextjs"
+      kill_timeout = "15s"
+
+      identity {
+        env  = true
+        file = false
+      }
+
+      config {
+        image           = "${var.image_repo}:${var.image_tag}"
+        command         = "node"
+        args            = ["--experimental-strip-types", "/opt/relais/src/main.mts"]
+        ports           = ["relais"]
+        security_opt    = ["no-new-privileges:true"]
+        readonly_rootfs = true
+        cap_drop        = ["ALL"]
+        labels = {
+          "site.veridian.job"   = "${NOMAD_JOB_NAME}"
+          "site.veridian.group" = "${NOMAD_GROUP_NAME}"
+          "site.veridian.task"  = "${NOMAD_TASK_NAME}"
+          "site.veridian.node"  = "${node.unique.name}"
+          "site.veridian.tier"  = "saas-prod"
+          "site.veridian.app"   = "builder"
+        }
+        mount {
+          type     = "tmpfs"
+          target   = "/tmp"
+          readonly = false
+          tmpfs_options { size = 16777216 }
+        }
+      }
+
+      env {
+        APERCU_DOMAINE   = "agence-veridian.fr"
+        RELAIS_NAMESPACE = "builder"
+        RELAIS_PORT      = "8080"
+      }
+
+      resources {
+        cpu        = 100
+        memory     = 96
+        memory_max = 256
       }
     }
 
