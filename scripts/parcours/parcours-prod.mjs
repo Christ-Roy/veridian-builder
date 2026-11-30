@@ -412,14 +412,19 @@ try {
             .catch((e) => ({ ok: () => false, status: () => String(e) }));
         console.log(`débranchement IA : ${rep.ok() ? 'fait' : `ÉCHEC ${rep.status()} : retirer à la main`}`);
     }
-    // PARCOURS_GARDER=1 : le projet reste (diagnostic des tours en base et dans l atelier) ; à supprimer à la main ensuite.
-    if (projetCree && process.env.PARCOURS_GARDER !== "1") {
+    // PARCOURS_GARDER=1 : le projet reste (diagnostic des tours en base et dans l atelier). PARCOURS_SUPPRIMER=<id,id>
+    // supprime au passage suivant les projets gardés avant, par le même chemin : aucune suppression à la main.
+    const aSupprimer = [
+        ...(projetCree && process.env.PARCOURS_GARDER !== '1' ? [projetCree] : []),
+        ...(process.env.PARCOURS_SUPPRIMER ?? '').split(',').map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/.test(x)),
+    ];
+    for (const id of aSupprimer) {
         // Même chemin que l'app (tRPC project.delete, session du navigateur), jamais la base en direct.
         const rep = await page.request
-            .post(`${BUILDER}/api/trpc/project.delete`, { headers: { Origin: BUILDER }, data: { json: { id: projetCree } } })
+            .post(`${BUILDER}/api/trpc/project.delete`, { headers: { Origin: BUILDER }, data: { json: { id } } })
             .catch((e) => ({ ok: () => false, status: () => String(e) }));
-        console.log(`suppression du projet ${projetCree} : ${rep.ok() ? 'faite' : `ÉCHEC ${rep.status()}`}`);
-        journal.push({ etape: 'nettoyage-projet', etat: rep.ok() ? 'VRAI' : 'NON_ABOUTI', detail: projetCree, url: '', capture: '' });
+        console.log(`suppression du projet ${id} : ${rep.ok() ? 'faite' : `ÉCHEC ${rep.status()}`}`);
+        journal.push({ etape: 'nettoyage-projet', etat: rep.ok() ? 'VRAI' : 'NON_ABOUTI', detail: id, url: '', capture: '' });
     }
     writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, consoleEditeur, date: new Date().toISOString() }, null, 2));
     await navigateur.close();
