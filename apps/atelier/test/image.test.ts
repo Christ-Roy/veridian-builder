@@ -1,0 +1,27 @@
+/**
+ * Garde de l'image de l'atelier. Le 30/11, `next dev` mourait au démarrage dans chaque atelier (« It looks like you're
+ * trying to use TypeScript but do not have the required package(s) installed ») : l'image pose NODE_ENV=production,
+ * et `npm install` omet alors les devDependencies du gabarit (typescript, tailwindcss, @types). L'aperçu restait en 502.
+ */
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+
+const racine = join(import.meta.dirname, '..');
+const dockerfile = readFileSync(join(racine, 'Dockerfile'), 'utf8');
+const gabarit = JSON.parse(readFileSync(join(racine, 'template', 'package.json'), 'utf8')) as {
+    devDependencies?: Record<string, string>;
+};
+
+test('le gabarit déclare ce que next dev exige pour un projet TypeScript', () => {
+    for (const p of ['typescript', '@types/react', '@types/node']) {
+        assert.ok(gabarit.devDependencies?.[p], `${p} absent des devDependencies du gabarit`);
+    }
+});
+
+test("l'image installe les devDependencies du gabarit malgré NODE_ENV=production", () => {
+    const bloc = dockerfile.slice(dockerfile.indexOf('WORKDIR /opt/atelier/template'));
+    const installation = bloc.slice(0, bloc.indexOf('\n\n'));
+    assert.match(installation, /npm (install|ci)\b[^\n]*--include=dev/, "l'installation du gabarit doit porter --include=dev");
+});

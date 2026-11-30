@@ -21,7 +21,7 @@ RUN npm install --omit=dev --no-audit --no-fund \
 # Gabarit : node_modules installés à la construction de l'image
 WORKDIR /opt/atelier/template
 COPY template/ ./
-RUN npm install --no-audit --no-fund \
+RUN npm install --include=dev --no-audit --no-fund \
  && npm cache clean --force
 
 # Utilisateur non root ; le projet vit dans /workspace (volume persistant par projet)
