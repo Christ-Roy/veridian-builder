@@ -523,12 +523,51 @@ describe('outils MCP : réveil de l atelier (Lovable-like, Hub 30/11)', () => {
         expect(reveils).toEqual([]);
     });
 
-    it('démon qui ne répond jamais : atelier_lent, aucune écriture', async () => {
+    it('démon pas encore prêt : atelier_en_reveil, aucune écriture ni tour', async () => {
         const { m, outils } = mondeEteint({ demonMuet: true });
         const outil = outils.find((o) => o.nom === 'fichier_ecrire')!;
         expect(
             await code(outil.executer({ projet: P1, chemin: 'a.txt', contenu: 'x' }, question)),
-        ).toBe('atelier_lent');
+        ).toBe('atelier_en_reveil');
         expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(false);
+        expect(m.etat.tours).toHaveLength(0);
+    });
+
+    it('rejeu de la MÊME question après atelier_en_reveil : l écriture passe', async () => {
+        let pret = false;
+        let vivant = false;
+        const m = monde();
+        const base = fauxFetch(m.appels);
+        const outils = creerOutils({
+            entrepot: entrepotMemoire(m.etat),
+            atelier: {
+                trouver: async () => (vivant ? 'job-1' : null),
+                session: () =>
+                    ({
+                        agentUrl: 'http://demon.test',
+                        jeton: 'j',
+                        apercuUrl: 'https://p.test',
+                    }) as never,
+            },
+            f: (async (url: string | URL | Request, init?: RequestInit) =>
+                new URL(String(url)).pathname === '/health' && !pret
+                    ? new Response('', { status: 503 })
+                    : base(url, init)) as typeof fetch,
+            maintenant: () => m.horloge.t,
+            dispatcher: async () => {
+                vivant = true;
+                return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
+            },
+            atelierOuvertPour: async () => true,
+            approbations: new RegistreJti(() => m.horloge.t.getTime(), 24 * 3600_000),
+            attenteDemonMs: 20,
+            pause: async () => undefined,
+        });
+        const outil = outils.find((o) => o.nom === 'fichier_ecrire')!;
+        const args = { projet: P1, chemin: 'a.txt', contenu: 'x' };
+        expect(await code(outil.executer(args, question))).toBe('atelier_en_reveil');
+        pret = true;
+        expect(await code(outil.executer(args, question))).toBe('ok');
+        expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(true);
     });
 });

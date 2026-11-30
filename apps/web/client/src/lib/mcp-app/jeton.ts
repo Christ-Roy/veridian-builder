@@ -129,6 +129,12 @@ export class RegistreJti {
         return true;
     }
 
+    /** true si l'identifiant est retenu (dans la fenêtre), sans le retenir. */
+    contient(jti: string): boolean {
+        const jusque = this.vus.get(jti);
+        return jusque !== undefined && jusque > this.maintenant();
+    }
+
     get taille(): number {
         return this.vus.size;
     }

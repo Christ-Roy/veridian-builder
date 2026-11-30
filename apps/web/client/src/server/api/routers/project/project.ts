@@ -313,8 +313,10 @@ export const projectRouter = createTRPCRouter({
                 await tx.delete(projects).where(eq(projects.id, input.id));
                 return [projet?.sandboxId, ...lesBranches.map((b) => b.sandboxId)];
             });
-            // Après coup : la suppression ne dépend jamais de Nomad ; un échec de purge est journalisé, à rejouer.
-            await purgerAteliers(orchestrateurDepuisEnv(), ateliers);
+            // Après coup et SANS attendre : arrêter l'atelier puis purger prend jusqu'à une minute (30/11 : la suppression
+            // dépassait 30 s côté navigateur). La suppression ne dépend jamais de Nomad ; chaque échec est journalisé
+            // (`atelier-purge`, code echec), la purge est rejouable.
+            void purgerAteliers(orchestrateurDepuisEnv(), ateliers);
         }),
     getPreviewProjects: protectedProcedure
         .input(z.object({ userId: z.string() }))

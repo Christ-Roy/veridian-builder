@@ -32,15 +32,19 @@ export interface DepsOutils {
     /** porte d'accès à l'atelier pour ce compte (porte.ts : provisionne_max ou liste ATELIER_COMPTES_AUTORISES) */
     atelierOuvertPour: (sub: string) => Promise<boolean>;
     /** questions de l'utilisateur (claim `tour` du Hub) qui ont déjà ouvert un tour Builder : jamais une seconde fois */
-    approbations: { premier(id: string): boolean };
+    approbations: { premier(id: string): boolean; contient(id: string): boolean };
     /** attente maximale du démon après un réveil (défaut ATTENTE_DEMON_MS) ; injectée par les tests */
     attenteDemonMs?: number;
     /** pause entre deux sondes de /health ; injectée par les tests */
     pause?: (ms: number) => Promise<void>;
 }
 
-/** Un atelier réveillé répond en 20 à 60 s (mesuré le 30/11 : 21 s, image en cache). Au-delà de 150 s : refus clair. */
-export const ATTENTE_DEMON_MS = 150_000;
+/**
+ * Un atelier réveillé répond en 20 à 60 s (mesuré le 30/11 : 21 s, image en cache). Borne dure : le Hub attend un outil
+ * 95 s au plus (Cloudflare coupe à 100 s). Au-delà de 85 s, réponse immédiate `atelier_en_reveil` : l'IA rejoue.
+ */
+export const ATTENTE_DEMON_MS = 85_000;
+export const MESSAGE_EN_REVEIL = "L'atelier du projet démarre, réessayez dans 30 s";
 
 const uuid = z.string().uuid();
 const schemaChemin = z.string().max(256);
@@ -81,7 +85,7 @@ async function attendreDemon(deps: DepsOutils, agentUrl: string): Promise<void> 
         } catch {
             // pas encore prêt
         }
-        if (Date.now() - debut >= max) throw new McpErreur('atelier_lent', 504, "L'atelier met trop de temps à démarrer");
+        if (Date.now() - debut >= max) throw new McpErreur('atelier_en_reveil', 503, MESSAGE_EN_REVEIL);
         await pause(Math.min(1000 * (n + 1), 5000));
     }
 }
@@ -229,8 +233,11 @@ export function creerOutils(deps: DepsOutils): Outil[] {
             if (ouvert) {
                 const s = await sessionAtelier(deps, ctx, a.projet);
                 await ecrireDans(s, await exigerTour(tours, porteur(ctx), a.projet));
-            } else if (approuvee && deps.approbations.premier(ctx.approbation!)) {
+            } else if (approuvee && !deps.approbations.contient(ctx.approbation!)) {
+                // Réveil AVANT de retenir la question : si l'atelier démarre encore (`atelier_en_reveil`), l'IA rejoue
+                // la même question et elle reste valable.
                 const s = await sessionAtelier(deps, ctx, a.projet);
+                if (!deps.approbations.premier(ctx.approbation!)) await exigerTour(tours, porteur(ctx), a.projet);
                 await ecrireDans(s, await ouvrirTour(tours, porteur(ctx), a.projet));
             } else {
                 await exigerTour(tours, porteur(ctx), a.projet); // lève tour_requis
