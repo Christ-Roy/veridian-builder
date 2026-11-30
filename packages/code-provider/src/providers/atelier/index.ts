@@ -594,8 +594,7 @@ export class AtelierProvider extends Provider {
     }
 
     async runCommand({ args }: TerminalCommandInput): Promise<TerminalCommandOutput> {
-        // jamais de shell : la commande devient un argv, et tout caractère de shell est refusé
-        const argv = commandeEnArgv(args.command);
+        const argv = argvDeCommande(args.command);
         const r = await this.appel<{ stdout: string; stderr: string }>('POST', '/v1/exec', { argv });
         return { output: r.stdout + r.stderr };
     }
@@ -704,6 +703,22 @@ export function commandeEnArgv(commande: string): string[] {
     if (enMot) argv.push(courant);
     if (argv.length === 0) throw new Error('Atelier: commande vide');
     return argv;
+}
+
+/**
+ * Argv d'une commande de l'éditeur ou de ses outils d'IA. Commande simple : argv direct (sans shell). Commande composée
+ * (tube, redirection, enchaînement : grep | head, find … 2>/dev/null, les outils grep/glob/fichiers de l'IA) : `sh -c`
+ * DANS l'atelier. Le 30/11, ces commandes étaient refusées (« caractère de shell refusé ») et l'IA ne pouvait ni
+ * chercher ni lister. Un shell n'ouvre rien de plus : l'atelier est un conteneur isolé qui offre déjà un terminal à
+ * l'utilisateur, et le démon exécute l'argv sans shell de son côté.
+ */
+export function argvDeCommande(commande: string): string[] {
+    try {
+        return commandeEnArgv(commande);
+    } catch (e) {
+        if (commande.trim() === '') throw e;
+        return ['sh', '-c', commande];
+    }
 }
 
 function bytesVersBase64(octets: Uint8Array): string {

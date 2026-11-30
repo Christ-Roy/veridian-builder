@@ -63,7 +63,8 @@ const page = await ctx.newPage();
 page.on('pageerror', (e) => erreursJs.push(`${page.url()} : ${e.message}`));
 page.on('console', (m) => {
     const texte = m.text();
-    if (consoleEditeur.length < 400 && (m.type() === 'error' || CANAUX_CONSOLE.test(texte))) {
+    // `debug` exclu : les « [Sync] Skipping … » remplissaient la borne avant l'étape utile (edition-2, 30/11)
+    if (consoleEditeur.length < 600 && m.type() !== 'debug' && (m.type() === 'error' || CANAUX_CONSOLE.test(texte))) {
         const origine = (m.location()?.url ?? '').replace(/^https?:\/\//, '').split('/')[0];
         consoleEditeur.push(`${new Date().toISOString().slice(11, 19)} ${m.type()} [${origine}] ${texte.slice(0, 400)}`);
     }

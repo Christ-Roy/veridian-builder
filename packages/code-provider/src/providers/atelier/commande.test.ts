@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from 'bun:test';
 
-import { commandeEnArgv } from './index';
+import { argvDeCommande, commandeEnArgv } from './index';
 
 describe('commande en argv (aucun shell)', () => {
     test('mots simples', () => {
@@ -69,5 +69,20 @@ describe('commande en argv (aucun shell)', () => {
         expect(commandeEnArgv('echo \\; rm -rf /')).toEqual(['echo', ';', 'rm', '-rf', '/']);
         expect(() => commandeEnArgv('echo ; rm -rf /')).toThrow(/caractère de shell/);
         expect(() => commandeEnArgv('echo fin\\')).toThrow(/non fermé/);
+    });
+
+    test('commande des outils de l IA : simple en argv direct, composée par sh -c dans l atelier', () => {
+        expect(argvDeCommande('git add .')).toEqual(['git', 'add', '.']);
+        expect(argvDeCommande('grep -rn titre app | head -20')).toEqual([
+            'sh',
+            '-c',
+            'grep -rn titre app | head -20',
+        ]);
+        expect(argvDeCommande('find . -name "*.tsx" 2>/dev/null || true')).toEqual([
+            'sh',
+            '-c',
+            'find . -name "*.tsx" 2>/dev/null || true',
+        ]);
+        expect(() => argvDeCommande('   ')).toThrow(/vide/);
     });
 });
