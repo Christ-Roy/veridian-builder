@@ -82,10 +82,13 @@ export const conversationRouter = createTRPCRouter({
                 provider: LLMProvider.VERIDIAN_HUB,
                 model: IA_MODELES.AUTO,
                 contexte: contexteIaDe(ctx.user, input.conversationId),
+                // Appel décidé par l'app (titre, nom, suggestions) : automatique, refusé en mode abonnement.
+                initiative: 'automatique',
             });
 
             const MAX_NAME_LENGTH = 50;
             const result = await generateText({
+                maxRetries: 0,
                 model,
                 prompt: `Generate a concise and meaningful conversation title (2-4 words maximum) that reflects the main purpose or theme of the conversation based on user's creation prompt. Generate only the conversation title, nothing else. Keep it short and descriptive. User's creation prompt: <prompt>${input.content}</prompt>`,
                 maxOutputTokens: 50,

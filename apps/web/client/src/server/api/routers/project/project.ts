@@ -232,10 +232,13 @@ export const projectRouter = createTRPCRouter({
                     provider: LLMProvider.VERIDIAN_HUB,
                     model: IA_MODELES.AUTO,
                     contexte: contexteIaDe(ctx.user),
+                    // Appel décidé par l'app (titre, nom, suggestions) : automatique, refusé en mode abonnement.
+                    initiative: 'automatique',
                 });
 
                 const MAX_NAME_LENGTH = 50;
                 const result = await generateText({
+                    maxRetries: 0,
                     model,
                     prompt: `Generate a concise and meaningful project name (2-4 words maximum) that reflects the main purpose or theme of the project based on user's creation prompt. Generate only the project name, nothing else. Keep it short and descriptive. User's creation prompt: <prompt>${input.prompt}</prompt>`,
                     maxOutputTokens: 50,

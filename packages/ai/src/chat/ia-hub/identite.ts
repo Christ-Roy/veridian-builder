@@ -18,19 +18,22 @@ export interface IaIdentiteCharge {
     jti: string;
 }
 
+export type Initiative = 'utilisateur' | 'automatique';
+
 export interface SignerIdentiteOptions {
     secret: string;
     audience: string;
     workspaceId: string;
     hubUserId: string;
     fil: string;
-    // Une action de la personne (chat, bouton, lancement à la main) : seule valeur émise par Builder.
-    initiative?: 'utilisateur';
+    // Obligatoire, sans défaut (Robert, 30/11) : « utilisateur » seulement pour un tour né d'une action de la personne
+    // (message envoyé, clic) ; tout le reste (titre, nom, suggestions, réparation) est « automatique », que le Hub
+    // refuse en mode abonnement.
+    initiative: Initiative;
     maintenant?: number; // secondes epoch, injectable pour les tests
 }
 
-const base64url = (entree: Buffer | string): string =>
-    Buffer.from(entree).toString('base64url');
+const base64url = (entree: Buffer | string): string => Buffer.from(entree).toString('base64url');
 
 export function signerIdentiteIa(options: SignerIdentiteOptions): string {
     if (!options.secret || options.secret.length < 32) {
@@ -38,6 +41,9 @@ export function signerIdentiteIa(options: SignerIdentiteOptions): string {
     }
     if (!FIL_PATTERN.test(options.fil)) {
         throw new Error('Identifiant de fil invalide');
+    }
+    if (options.initiative !== 'utilisateur' && options.initiative !== 'automatique') {
+        throw new Error('Initiative non déclarée');
     }
     if (!options.workspaceId || !options.hubUserId) {
         throw new Error('Identité Hub incomplète');
@@ -49,7 +55,7 @@ export function signerIdentiteIa(options: SignerIdentiteOptions): string {
         workspace_id: options.workspaceId,
         hub_user_id: options.hubUserId,
         fil: options.fil,
-        initiative: options.initiative ?? 'utilisateur',
+        initiative: options.initiative,
         iat,
         exp: iat + IA_IDENTITE_DUREE_MAX_S,
         jti: randomUUID(),

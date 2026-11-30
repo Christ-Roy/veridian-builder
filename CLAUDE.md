@@ -12,14 +12,16 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
   se crée par l'IA ou en dupliquant une page existante. Prix, stock et commandes restent dans Medusa.
 - Identité : un seul bouton « Se connecter » vers l'OIDC du Hub (client `builder-KtdmixWBuWpE`, back-channel inscrit).
   Aucun mot de passe, Google ou code local. Plans lus au Hub : `provisionne_max` (tout illimité) ou freemium tout ouvert.
-- IA : jamais d'appel direct à un fournisseur. Relais du Hub `/api/ia/v1` (compatible OpenAI, JWT d'identité
-  `iss veridian-builder`, `initiative: utilisateur`) ; seul point d'entrée : « Connecter Claude » (contrat Hub §5.24.2).
-  Tout refus du relais s'affiche en clair (message du Hub, lien vers l'espace IA)
-- Cible de Robert (30/11), LOT DE TÊTE dès que l'atelier tourne : « Connecter Claude » = le binaire Claude Code, non
-  modifié, lancé à l'initiative de l'utilisateur DANS l'atelier `builder-projet` du projet, qui y édite les fichiers
-  comme Onlook desktop en local. Cadre de Robert (29/11) : harnais non touché, initiative de l'utilisateur.
-  Donc le binaire CLI tel quel (comme `hub-atelier`), JAMAIS `@anthropic-ai/claude-agent-sdk` ; d'Onlook desktop
-  (`main/claude`, Apache-2.0) on ne reprend que le rendu de la conversation et le mapping des événements.
+- IA : jamais d'appel direct à un fournisseur. Relais du Hub `/api/ia/v1` (compatible OpenAI, JWT `iss veridian-builder`).
+  Tout refus s'affiche en clair ; jamais de message qui refuse l'abonnement ou réclame une clé à qui a l'abonnement.
+- Abonnement Claude (Robert, 30/11 : « passer par le harnais […] à l'initiative de l'user et jamais en automation ») :
+  seulement à travers le binaire Claude Code non modifié, jamais l'API avec ses identifiants ni un SDK. Le CLI tourne
+  dans l'atelier du Hub de l'espace (le jeton du client n'en sort jamais, `MON-IA.md`) ; Builder lui sert un MCP d'app
+  (fichiers du projet dans `builder-projet`, écriture approuvée par l'utilisateur ; voie tranchée par le Hub le 30/11).
+  Un tour naît d'une action de l'utilisateur (message, clic) ; une tâche à étapes ainsi lancée, le harnais la mène.
+  Interdits : relance automatique, tâche de fond, planification, réessai côté app, tour sans action. Chaque `initModel`
+  déclare `initiative` (« utilisateur » au seul tour de chat ; titre, nom, suggestions, réparation : « automatique »,
+  refusé par le Hub en abonnement) et `maxRetries: 0` partout ; garde `packages/ai/test/ia-hub/initiative.test.ts`.
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
@@ -38,7 +40,7 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
 | Bac à sable « atelier » | sur `main`, ÉTEINT (`ATELIER_ACTIF`) : démon `apps/atelier` (revue indépendante, 23 attaques), orchestrateur Task API, `deploy/builder-projet.nomad.hcl` (jamais lancé), image en CI ; CodeSandbox retiré | infra : namespace `builder`, ACL de l'identité de tâche, réseau `builder0` et son relais, runtime isolé, volume ; dispatch à prouver. Démon avant inconnus : contre-pression PTY/WS, jeton hors URL, `/health`, écrasement sans nonce |
-| Claude Code dans l'atelier | rien | EN TÊTE dès que l'atelier tourne : CLI dans le conteneur, rendu repris d'Onlook |
+| Claude Code (abonnement) | règle d'initiative gardée ; MCP d'app en cours | MCP servi, inscrit au Hub, refus levé, preuve en prod |
 | Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
@@ -66,14 +68,6 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 
 ## Guide technique hérité d'Onlook (toujours valable)
 
-Actionable rules for repo agents—keep diffs minimal, safe, token‑efficient.
-
-### Purpose & Scope
-
-- Audience: automated coding agents working within this repository.
-- Goal: small, correct diffs aligned with the project’s architecture.
-- Non-goals: editing generated artifacts, lockfiles, or `node_modules`.
-
 ### Repo Map
 
 - Monorepo managed by Bun workspaces (see root `package.json`).
@@ -97,7 +91,6 @@ Actionable rules for repo agents—keep diffs minimal, safe, token‑efficient.
 - Do not modify build outputs, generated files, or lockfiles.
 - Use Bun for all scripts; do not introduce npm/yarn.
 - Avoid running the local dev server in automation contexts.
-- Respect type safety and
 
 ### Next.js App Router
 
@@ -189,12 +182,6 @@ Actionable rules for repo agents—keep diffs minimal, safe, token‑efficient.
 - Bypassing i18n by hardcoding strings instead of using message files/hooks.
 - Avoid `useMemo` to create MobX stores (risk of lost references); avoid
   synchronous cleanup on route change (race conditions).
-
-### Context Discipline (for Agents)
-
-- Search narrowly with ripgrep; open only files you need.
-- Read small sections; avoid `node_modules`, `.next`, large assets.
-- Propose minimal diffs aligned with existing conventions; avoid wide refactors.
 
 ### Notes
 

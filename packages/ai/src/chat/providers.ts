@@ -1,11 +1,15 @@
-import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { IaCodeErreur, LLMProvider, MODEL_MAX_TOKENS, type InitialModelPayload } from '@onlook/models';
-import { assertNever } from '@onlook/utility';
 import type { LanguageModel } from 'ai';
+import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
+
+import type { InitialModelPayload } from '@onlook/models';
+import { IaCodeErreur, LLMProvider, MODEL_MAX_TOKENS } from '@onlook/models';
+import { assertNever } from '@onlook/utility';
+
+import type { Initiative } from './ia-hub/identite';
 import { IaErreur } from './ia-hub/erreurs';
 import { signerIdentiteIa } from './ia-hub/identite';
 
-export { IA_IDENTITE_ISSUER, signerIdentiteIa } from './ia-hub/identite';
+export { IA_IDENTITE_ISSUER, signerIdentiteIa, type Initiative } from './ia-hub/identite';
 export { IaErreur, MESSAGES_IA, traduireErreurIa } from './ia-hub/erreurs';
 
 // Une app ne parle jamais à un fournisseur d'IA : elle passe par le relais du Hub, qui choisit le moteur
@@ -28,7 +32,9 @@ export interface ModelConfig {
     maxOutputTokens: number;
 }
 
-export function lireConfigRelais(env: Record<string, string | undefined> = process.env): ConfigRelaisHub {
+export function lireConfigRelais(
+    env: Record<string, string | undefined> = process.env,
+): ConfigRelaisHub {
     // Interrupteur : éteint par défaut. Aucun appel au Hub tant qu'il n'est pas « actif ».
     if (env.IA_RELAIS !== 'actif') throw new IaErreur(IaCodeErreur.SANS_MOTEUR);
     const hubUrl = env.VERIDIAN_HUB_URL?.replace(/\/+$/, '');
@@ -44,16 +50,25 @@ export function audienceRelais(hubUrl: string): string {
     return `${hubUrl}/api/ia/v1`;
 }
 
+// Abonnement Claude (Robert, 30/11) : « à l'initiative de l'user et jamais en automation ». Chaque appel déclare son
+// initiative, et aucun appel ne se réessaie côté app (maxRetries: 0 partout, garde test/ia-hub/initiative.test.ts).
 export function initModel({
     provider,
     model,
     contexte,
+    initiative,
     config,
-}: InitialModelPayload & { contexte: IaContexte; config?: ConfigRelaisHub }): ModelConfig {
+}: InitialModelPayload & {
+    contexte: IaContexte;
+    initiative: Initiative;
+    config?: ConfigRelaisHub;
+}): ModelConfig {
     switch (provider) {
         case LLMProvider.VERIDIAN_HUB:
             return {
-                model: fournisseurHub(contexte, config ?? lireConfigRelais()).chatModel(model),
+                model: fournisseurHub(contexte, config ?? lireConfigRelais(), initiative).chatModel(
+                    model,
+                ),
                 maxOutputTokens: MODEL_MAX_TOKENS[model],
             };
         default:
@@ -63,7 +78,11 @@ export function initModel({
 
 // Fournisseur compatible OpenAI pointé sur le relais du Hub. Un JWT neuf part à chaque requête HTTP
 // (jti à usage unique : une nouvelle tentative du SDK ne rejoue jamais la même assertion).
-export function fournisseurHub(contexte: IaContexte, config: ConfigRelaisHub) {
+export function fournisseurHub(
+    contexte: IaContexte,
+    config: ConfigRelaisHub,
+    initiative: Initiative,
+) {
     const base = audienceRelais(config.hubUrl);
     return createOpenAICompatible({
         name: 'veridian-hub',
@@ -79,7 +98,7 @@ export function fournisseurHub(contexte: IaContexte, config: ConfigRelaisHub) {
                     workspaceId: contexte.workspaceId,
                     hubUserId: contexte.hubUserId,
                     fil: contexte.fil,
-                    initiative: 'utilisateur',
+                    initiative,
                 }),
             );
             return fetch(input, { ...init, headers: entetes });

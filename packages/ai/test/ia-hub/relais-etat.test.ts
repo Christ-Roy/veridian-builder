@@ -39,7 +39,7 @@ describe('interrupteur IA_RELAIS', () => {
         const avant = relais.requetes.length;
         let erreur: unknown;
         try {
-            initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte });
+            initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte, initiative: 'utilisateur' });
         } catch (e) {
             erreur = e;
         }
@@ -50,14 +50,14 @@ describe('interrupteur IA_RELAIS', () => {
 
     it('éteint explicitement : même refus, même sans clé ni URL', () => {
         process.env.IA_RELAIS = 'eteint';
-        expect(() => initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte }))
+        expect(() => initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte, initiative: 'utilisateur' }))
             .toThrow(IaErreur);
     });
 
     it('actif : le relais répond (texte en SSE, en-têtes Bearer et JWT)', async () => {
         fixerEnvRelais('actif');
         const avant = relais.requetes.length;
-        const { model } = initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte });
+        const { model } = initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte, initiative: 'utilisateur' });
         expect(await streamText({ model, prompt: 'Salut, MODE:texte' }).text).toBe('Bonjour Robert');
         expect(relais.requetes.length).toBe(avant + 1);
         const requete = relais.requetes.at(-1)!;
@@ -67,7 +67,7 @@ describe('interrupteur IA_RELAIS', () => {
 
     it('actif, mauvaise clé fournisseur : le relais refuse en 401', async () => {
         fixerEnvRelais('actif', 'mauvaise-cle');
-        const { model } = initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte });
+        const { model } = initModel({ provider: LLMProvider.VERIDIAN_HUB, model: IA_MODELES.AUTO, contexte, initiative: 'utilisateur' });
         const erreurs: unknown[] = [];
         for await (const m of streamText({ model, prompt: 'x, MODE:texte', maxRetries: 0 }).fullStream) {
             if (m.type === 'error') erreurs.push(m.error);

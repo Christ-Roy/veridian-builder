@@ -25,8 +25,11 @@ export const suggestionsRouter = createTRPCRouter({
                 provider: LLMProvider.VERIDIAN_HUB,
                 model: IA_MODELES.AUTO,
                 contexte: contexteIaDe(ctx.user, input.conversationId),
+                // Appel décidé par l'app (titre, nom, suggestions) : automatique, refusé en mode abonnement.
+                initiative: 'automatique',
             });
             const { object } = await generateObject({
+                maxRetries: 0,
                 model,
                 schema: ChatSuggestionsSchema,
                 messages: [

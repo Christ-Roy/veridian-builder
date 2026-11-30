@@ -22,6 +22,7 @@ const signer = (extra: Partial<Parameters<typeof signerIdentiteIa>[0]> = {}) =>
         workspaceId: 'org-1',
         hubUserId: 'user-1',
         fil: 'fil_abc-123',
+        initiative: 'utilisateur',
         maintenant: MAINTENANT,
         ...extra,
     });

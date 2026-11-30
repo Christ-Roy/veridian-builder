@@ -37,7 +37,7 @@ export function creerVerifieur(secret: string, audienceAttendue: string, mainten
         const charge = JSON.parse(Buffer.from(corps, 'base64url').toString('utf8')) as ChargeVerifiee;
         if (charge.iss !== 'veridian-builder') throw new RefusIdentite('iss');
         if (charge.aud !== audienceAttendue) throw new RefusIdentite('aud');
-        if (charge.initiative !== 'utilisateur') throw new RefusIdentite('initiative');
+        if (charge.initiative !== 'utilisateur' && charge.initiative !== 'automatique') throw new RefusIdentite('initiative');
         if (typeof charge.exp !== 'number' || typeof charge.iat !== 'number') throw new RefusIdentite('temps');
         if (charge.exp - charge.iat > 60) throw new RefusIdentite('exp trop lointain');
         if (maintenant() >= charge.exp) throw new RefusIdentite('expiré');

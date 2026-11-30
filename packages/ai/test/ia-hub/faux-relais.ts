@@ -14,6 +14,8 @@ export interface FauxRelais {
     url: string;
     requetes: RequeteRelais[];
     arreter: () => void;
+    // Mode abonnement du Hub : tout appel « automatique » est refusé (403 initiative_utilisateur_requise).
+    abonnement: boolean;
 }
 
 const TEXTE_REPONSE = ['Bon', 'jour', ' Robert'];
@@ -48,6 +50,7 @@ function erreur(status: number, code: string, message = 'erreur du relais'): Res
 
 export function demarrerFauxRelais(): FauxRelais {
     const requetes: RequeteRelais[] = [];
+    const etat: FauxRelais = { url: '', requetes, arreter: () => {}, abonnement: false };
     // Un seul vérifieur pour tout le serveur : sa mémoire des jti est ce qui refuse un rejeu.
     let verifier: ReturnType<typeof creerVerifieur> | null = null;
     let urlBase = '';
@@ -69,7 +72,10 @@ export function demarrerFauxRelais(): FauxRelais {
             try {
                 // L'audience attendue est celle de ce serveur, connue après le démarrage.
                 verifier ??= creerVerifieur(SECRET_TEST, `${urlBase}/api/ia/v1`);
-                verifier(req.headers.get('x-veridian-ia-identite'));
+                const charge = verifier(req.headers.get('x-veridian-ia-identite'));
+                if (etat.abonnement && charge.initiative !== 'utilisateur') {
+                    return erreur(403, 'initiative_utilisateur_requise', "Cette action automatique demande une clé d'API.");
+                }
             } catch (e) {
                 if (e instanceof RefusIdentite) return erreur(401, 'identite_refusee', 'identité refusée');
                 throw e;
@@ -133,9 +139,7 @@ export function demarrerFauxRelais(): FauxRelais {
         },
     });
     urlBase = `http://localhost:${serveur.port}`;
-    return {
-        url: urlBase,
-        requetes,
-        arreter: () => serveur.stop(true),
-    };
+    etat.url = urlBase;
+    etat.arreter = () => serveur.stop(true);
+    return etat;
 }

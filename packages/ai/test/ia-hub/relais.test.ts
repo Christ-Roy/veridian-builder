@@ -27,7 +27,7 @@ const contexte = (): IaContexte => ({
     fil: 'conv_test-1',
 });
 
-const modele = () => fournisseurHub(contexte(), config()).chatModel('veridian-auto');
+const modele = () => fournisseurHub(contexte(), config(), 'utilisateur').chatModel('veridian-auto');
 
 describe('client IA contre le faux relais du Hub', () => {
     it('envoie le texte du relais en flux, avec les en-têtes et le modèle attendus', async () => {
@@ -73,14 +73,14 @@ describe('client IA contre le faux relais du Hub', () => {
     });
 
     it('refuse un secret d`identité qui ne correspond pas au relais', async () => {
-        const mauvais = fournisseurHub(contexte(), { ...config(), secretIdentite: 'un-autre-secret-trente-deux-octets!!' })
+        const mauvais = fournisseurHub(contexte(), { ...config(), secretIdentite: 'un-autre-secret-trente-deux-octets!!' }, 'utilisateur')
             .chatModel('veridian-auto');
         const erreur = await recupererErreur(streamText({ model: mauvais, prompt: "x, MODE:texte", maxRetries: 0 }));
         expect(traduireErreurIa(erreur)?.code).toBe(IaCodeErreur.IDENTITE_REFUSEE);
     });
 
     it('refuse une mauvaise clé fournisseur', async () => {
-        const mauvaiseCle = fournisseurHub(contexte(), { ...config(), cleFournisseur: 'pas-la-bonne' }).chatModel('veridian-auto');
+        const mauvaiseCle = fournisseurHub(contexte(), { ...config(), cleFournisseur: 'pas-la-bonne' }, 'utilisateur').chatModel('veridian-auto');
         const erreur = await recupererErreur(streamText({ model: mauvaiseCle, prompt: "x, MODE:texte", maxRetries: 0 }));
         expect(erreur).toBeDefined();
         expect(traduireErreurIa(erreur)?.code).toBe(IaCodeErreur.IDENTITE_REFUSEE);
