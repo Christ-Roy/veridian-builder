@@ -21,6 +21,9 @@ const INVITE = process.env.ESSAI_INVITE ?? '';
 const IA_CLE = process.env.IA_CLE ?? '';
 const IA_FOURNISSEUR = process.env.IA_FOURNISSEUR ?? 'openrouter';
 const IA_MODELE = process.env.IA_MODELE ?? '';
+// ATELIER_ATTENDU=1 : le compte doit voir l'aperçu réel (atelier dispatché). APERCU_DELAI_MS : premier démarrage (npm install + next dev).
+const ATELIER_ATTENDU = process.env.ATELIER_ATTENDU === '1';
+const APERCU_DELAI_MS = Number(process.env.APERCU_DELAI_MS ?? 600_000);
 let iaBranchee = false;
 // Projet créé par CE passage : supprimé en fin de parcours, même en échec (le compte freemium plafonne à 3 projets).
 let projetCree = '';
@@ -150,6 +153,7 @@ try {
             .getByText(/Application error|Unhandled|TRPCClientError|Failed to start sandbox|couldn.t load|Reload to try again/i)
             .count();
         if (erreurBrute) throw faux('erreur brute affichée');
+        if (ATELIER_ATTENDU) return 'éditeur ouvert, atelier attendu (aperçu réel vérifié à l étape suivante)';
         // Visible, pas seulement présent : le 30/11 il était dans le DOM mais caché sous le voile « Démarrage de votre projet… ».
         if (!(await page.getByText(/Aperçu bientôt disponible/i).first().isVisible())) throw faux('« Aperçu bientôt disponible » non visible');
         if (await page.getByText(/Démarrage de votre projet|Chargement de vos composants/i).first().isVisible().catch(() => false)) {
@@ -157,6 +161,25 @@ try {
         }
         return 'éditeur ouvert, « Aperçu bientôt disponible » affiché';
     });
+
+    // ATELIER_ATTENDU=1 : l'atelier est allumé pour ce compte. L'aperçu doit être l'iframe p-<projet> réelle, chargée
+    // avec le gabarit Next (« Votre projet est prêt »), pas « Aperçu bientôt disponible ». Premier démarrage : npm install
+    // + next dev, délai large.
+    if (ATELIER_ATTENDU) {
+        await etape(page, 'builder-apercu-atelier', async () => {
+            const delai = Date.now() + APERCU_DELAI_MS;
+            let cadre = null;
+            while (Date.now() < delai && !cadre) {
+                cadre = page.frames().find((f) => /^https:\/\/p-[0-9a-f-]{36}\.agence-veridian\.fr/.test(f.url())) ?? null;
+                if (!cadre) await page.waitForTimeout(3000);
+            }
+            if (!cadre) throw new Error('aucune iframe p-<projet> dans l\'éditeur après le délai (NON ABOUTI, pas un refus)');
+            const titre = cadre.getByRole('heading', { name: /Votre projet est prêt/i });
+            while (Date.now() < delai && (await titre.count()) === 0) await page.waitForTimeout(3000);
+            if ((await titre.count()) === 0) throw faux(`iframe ${cadre.url()} chargée sans le gabarit Next`);
+            return `aperçu réel : iframe ${new URL(cadre.url()).host} avec « Votre projet est prêt »`;
+        });
+    }
 
     // PARCOURS_SANS_IA=1 : question SANS IA branchée. Le relais refuse (pas_de_branchement) : le chat doit afficher le
     // message du Hub et la carte « Connecter Claude », jamais une erreur muette (30/11, plainte de Robert).

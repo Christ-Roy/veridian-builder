@@ -20,7 +20,10 @@ export ESSAI_EMAIL="${!V_EMAIL:?compte $C absent du coffre}" ESSAI_MDP="${!V_MDP
 IA_CLE=""; IA_MODELE=""
 if [ "${PARCOURS_IA:-0}" = 1 ]; then IA_CLE="${OPENROUTER_API_KEY:?}"; IA_MODELE="${PARCOURS_IA_MODELE:-nvidia/nemotron-3-ultra-550b-a55b:free}"; fi
 export IA_CLE IA_MODELE PARCOURS_SANS_IA="${PARCOURS_SANS_IA:-0}"
-lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE,PARCOURS_SANS_IA bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
+# ATELIER_ATTENDU=1 : le compte d'essai doit voir l'aperçu réel (iframe p-<projet>). Passé en préfixe de la commande :
+# lourd ne transmet que --secrets, pas l environnement : `env` en tête de commande.
+AT="${ATELIER_ATTENDU:-0}"; AD="${APERCU_DELAI_MS:-600000}"
+lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE,PARCOURS_SANS_IA env ATELIER_ATTENDU="$AT" APERCU_DELAI_MS="$AD" bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
 CLE=$(printf '%s' "$PWD" | sha256sum | cut -c1-10)
 mkdir -p "captures/$ETQ"
 for n in rise node02; do
