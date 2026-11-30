@@ -7,6 +7,7 @@ import type { NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
 import { db } from '@onlook/db/src/client';
+import { estNouvelleDemande, tourSeFerme } from '@/server/mcp/cycle-tour';
 import { fermerTourPourConversation, ouvrirTourPourMessage } from '@/server/mcp/service';
 import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';
 import { reponseErreurChat } from './helpers/reponse';
@@ -73,8 +74,13 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
         if (chatType === ChatType.EDIT) {
             usageRecord = await incrementUsage(req, traceId);
         }
-        // Geste de l'utilisateur : ce message ouvre le tour d'écriture de l'IA sur le projet (fermé en fin de flux).
-        await ouvrirTourPourMessage(db, user.id, conversationId);
+        // Un tour = une demande de l'utilisateur, toutes étapes comprises. Les outils s'exécutent dans le navigateur : chaque
+        // étape revient ici avec ses résultats (dernier message de l'assistant). Le 30/11, chaque requête ouvrait et fermait
+        // son tour : les écritures du navigateur tombaient entre deux tours (« fichiers du tour : 0 », pas d'annulation).
+        // Seul un nouveau message de l'utilisateur ouvre un tour.
+        if (estNouvelleDemande(messages)) {
+            await ouvrirTourPourMessage(db, user.id, conversationId);
+        }
         const stream = createRootAgentStream({
             chatType,
             contexte: contexteIaDe(user, conversationId),
@@ -95,8 +101,11 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
                     } satisfies ChatMetadata;
                 },
                 onFinish: async ({ messages: finalMessages }) => {
-                    // Fin de réponse : le tour d'écriture se ferme (commit de fin), avant tout autre traitement.
-                    await fermerTourPourConversation(db, user.id, conversationId);
+                    // Fin de la RÉPONSE (pas d'une étape) : le tour se ferme (commit de fin). Une étape terminée sur des appels
+                    // d'outils continue par une nouvelle requête : le tour reste ouvert pour les écritures du navigateur.
+                    if (tourSeFerme(await stream.finishReason.catch(() => 'error' as const))) {
+                        await fermerTourPourConversation(db, user.id, conversationId);
+                    }
                     const messagesToStore = finalMessages
                         .filter(msg =>
                             (msg.role === 'user' || msg.role === 'assistant')
