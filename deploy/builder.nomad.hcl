@@ -115,7 +115,7 @@ job "builder" {
       config {
         image           = "${var.image_repo}:${var.image_tag}"
         command         = "node"
-        args            = ["/app/migrer.mjs"]
+        args            = ["/opt/migrer/migrer.mjs"]
         security_opt    = ["no-new-privileges:true"]
         readonly_rootfs = true
         cap_drop        = ["ALL"]
