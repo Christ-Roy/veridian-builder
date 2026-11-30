@@ -56,6 +56,30 @@ const CarteConnecterClaude = ({ message }: { message: string }) => {
     );
 };
 
+// Refus que seul un réglage de l'IA au Hub résout (clé d'API, modèle) : message du Hub et lien vers l'espace IA.
+const CODES_REGLAGE_IA = new Set(['ia_abonnement_hors_builder', 'ia_cle_refusee', 'ia_modele_hors_branchement']);
+
+const CarteReglageIa = ({ message }: { message: string }) => {
+    const lien = lienHub('cle');
+    return (
+        <div className="flex w-full flex-col items-center justify-center gap-2 px-4 pb-4 text-small">
+            <div className="flex w-full flex-row items-center justify-center gap-2 p-2 text-red">
+                <Icons.ExclamationTriangle className="w-6" />
+                <p className="w-5/6 text-wrap overflow-auto">{message}</p>
+            </div>
+            {lien && (
+                <a
+                    data-veridian-ia="reglage-ia"
+                    href={lien}
+                    className="w-full mx-10 rounded-md border border-blue-400 bg-blue-500 px-4 py-2 text-center text-white shadow-lg shadow-blue-500/50 transition-all duration-300 hover:bg-blue-400"
+                >
+                    Gérer mon IA dans Veridian
+                </a>
+            )}
+        </div>
+    );
+};
+
 export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) => {
     // Parse error to extract usage and message
     let usage: Usage | null = null;
@@ -82,6 +106,10 @@ export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) =
 
     if (iaCode === 'ia_sans_moteur') {
         return <CarteConnecterClaude message={errorMessage ?? "Votre IA n'est pas encore connectée."} />;
+    }
+
+    if (iaCode && CODES_REGLAGE_IA.has(iaCode)) {
+        return <CarteReglageIa message={errorMessage ?? "Votre IA doit être réglée dans votre espace Veridian."} />;
     }
 
     if (usage) {

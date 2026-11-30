@@ -14,6 +14,12 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
   Aucun mot de passe, Google ou code local. Plans lus au Hub : `provisionne_max` (tout illimité) ou freemium tout ouvert.
 - IA : jamais d'appel direct à un fournisseur. Relais du Hub `/api/ia/v1` (compatible OpenAI, JWT d'identité
   `iss veridian-builder`, `initiative: utilisateur`) ; seul point d'entrée : « Connecter Claude » (contrat Hub §5.24.2).
+  Tout refus du relais s'affiche en clair (message du Hub, lien vers l'espace IA).
+- Cible de Robert (30/11), LOT DE TÊTE dès que l'atelier tourne : « Connecter Claude » = le binaire Claude Code, non
+  modifié, lancé à l'initiative de l'utilisateur DANS l'atelier `builder-projet` du projet, qui y édite les fichiers
+  comme Onlook desktop en local. Reprendre son pont (`apps/studio/src/main/claude`, `agent-host/claude-connection.ts`,
+  branche `main` d'Onlook, Apache-2.0). Cadre du Hub : abonnement seulement à l'initiative de l'utilisateur ; les
+  conditions d'Anthropic sur l'abonnement claude.ai par un tiers restent un point juridique signalé.
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
@@ -32,6 +38,7 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
 | Bac à sable « atelier » | sur `main`, ÉTEINT (`ATELIER_ACTIF`) : démon `apps/atelier` (revue indépendante, 23 attaques), orchestrateur Task API, `deploy/builder-projet.nomad.hcl` (jamais lancé), image en CI ; CodeSandbox retiré | infra : namespace `builder`, ACL de l'identité de tâche, réseau `builder0` et son relais, runtime isolé, volume ; dispatch à prouver. Démon avant inconnus : contre-pression PTY/WS, jeton hors URL, `/health`, écrasement sans nonce |
+| Claude Code dans l'atelier | rien | EN TÊTE dès que l'atelier tourne : pont d'Onlook desktop porté dans le conteneur |
 | Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
@@ -115,22 +122,16 @@ Actionable rules for repo agents—keep diffs minimal, safe, token‑efficient.
 - Client usage via `apps/web/client/src/trpc/react.tsx` (React Query + tRPC
   links).
 
-### Auth & Supabase
+### Auth
 
-- Server-side client: `apps/web/client/src/utils/supabase/server.ts` (uses Next
-  headers/cookies). Use in server components, actions, and routes.
-- Browser client: `apps/web/client/src/utils/supabase/client/index.ts` for
-  client components.
-- Never pass server-only clients into client code.
+- Session de l'app (cookie + table `sessions`) alimentée par l'OIDC du Hub : `apps/web/client/src/lib/auth/`.
 
 ### Env & Config
 
 - Define/validate env vars in `apps/web/client/src/env.ts` via
   `@t3-oss/env-nextjs`.
 - Expose browser vars with `NEXT_PUBLIC_*` and declare in the `client` schema.
-- Prefer `env` from `@/env`. In server-only helpers (e.g., base URL in
-  `src/trpc/helpers.ts`), read `process.env` only for deployment vars like
-  `VERCEL_URL`/`PORT`. Never use `process.env` in client code; in shared
+- Prefer `env` from `@/env`. Never use `process.env` in client code; in shared
   modules, guard with `typeof window === 'undefined'`.
 - Import `./src/env` in `apps/web/client/next.config.ts` to enforce validation.
 

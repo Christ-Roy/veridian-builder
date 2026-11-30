@@ -99,7 +99,6 @@ describe('client IA contre le faux relais du Hub', () => {
             const erreur = await recupererErreur(streamText({ model: modele(), prompt: `x, MODE:${mode}`, maxRetries: 0 }));
             const traduit = traduireErreurIa(erreur);
             expect(traduit?.code).toBe(code);
-            expect(traduit?.message).not.toContain('branchée est X');
             expect(traduit?.message).not.toContain(CLE_TEST);
         });
     }

@@ -36,5 +36,7 @@ export enum IaCodeErreur {
     TROP_DE_DEMANDES = 'ia_trop_de_demandes',
     INDISPONIBLE = 'ia_indisponible',
     IDENTITE_ABSENTE = 'ia_identite_absente',
+    ABONNEMENT_HORS_BUILDER = 'ia_abonnement_hors_builder',
+    CLE_REFUSEE = 'ia_cle_refusee',
     INCONNUE = 'ia_inconnue',
 }
