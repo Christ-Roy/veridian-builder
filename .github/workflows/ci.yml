@@ -42,8 +42,10 @@ jobs:
         run: bun run typecheck
       - name: Tests
         run: bun run test
-      # Le lint a 14 213 problèmes hérités d'Onlook : il entre ici dès que sa base figée est prouvée (une erreur
-      # nouvelle le fait échouer).
+      # Lint à base figée par paquet (scripts/lint-baseline.json) : zéro erreur, et pas un avertissement de plus que la
+      # base (prouvé : une ligne fautive le fait échouer). La base ne fait que baisser (`node scripts/lint.mjs --ecrire-base`).
+      - name: Lint (base figée)
+        run: bun run lint
       # Garde de version : le Next que l'app embarque doit être hors de la plage des RCE (>=16.0.0 <16.2.5). Elle échoue
       # si une montée ou une résolution le fait retomber, même si l'audit ignore les avis Next plus bas.
       - name: Next de l'app hors de la plage vulnérable
