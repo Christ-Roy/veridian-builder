@@ -8,7 +8,8 @@ export const env = createEnv({
      */
     server: {
         NODE_ENV: z.enum(['development', 'test', 'production']),
-        CSB_API_KEY: z.string(),
+        // Bac à sable CodeSandbox : facultatif, l'éditeur démarre sans (aperçu « bientôt disponible »).
+        CSB_API_KEY: z.string().optional(),
         // Identité : OIDC du Hub Veridian (CONTRAT-HUB §6, OIDC-FOURNISSEUR). Secret hors dépôt.
         OIDC_ISSUER: z.url(),
         OIDC_CLIENT_ID: z.string().min(1),
@@ -39,7 +40,6 @@ export const env = createEnv({
         GOOGLE_PRIVATE_KEY_ID: z.string().optional(),
 
         // Relais IA du Hub (jamais de fournisseur d'IA direct dans l'app)
-        VERIDIAN_HUB_URL: z.url(),
         IA_FOURNISSEUR_CLE: z.string(),
         IA_IDENTITE_SECRET: z.string().min(32),
         // Interrupteur du branchement IA : « eteint » tant que le relais du Hub ne sert pas Builder.
@@ -67,6 +67,7 @@ export const env = createEnv({
      */
     client: {
         NEXT_PUBLIC_SITE_URL: z.url().default('http://localhost:3000'),
+        NEXT_PUBLIC_VERIDIAN_HUB_URL: z.url().optional(),
         NEXT_PUBLIC_POSTHOG_KEY: z.string().optional(),
         NEXT_PUBLIC_POSTHOG_HOST: z.string().optional(),
         NEXT_PUBLIC_GLEAP_API_KEY: z.string().optional(),
@@ -95,6 +96,7 @@ export const env = createEnv({
         HUB_API_SECRET: process.env.HUB_API_SECRET,
         APP_URL: process.env.APP_URL,
         NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+        NEXT_PUBLIC_VERIDIAN_HUB_URL: process.env.NEXT_PUBLIC_VERIDIAN_HUB_URL,
 
         // Posthog
         NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
@@ -123,7 +125,6 @@ export const env = createEnv({
         GOOGLE_PRIVATE_KEY_ID: process.env.GOOGLE_PRIVATE_KEY_ID,
 
         // Relais IA du Hub
-        VERIDIAN_HUB_URL: process.env.VERIDIAN_HUB_URL,
         IA_FOURNISSEUR_CLE: process.env.IA_FOURNISSEUR_CLE,
         IA_IDENTITE_SECRET: process.env.IA_IDENTITE_SECRET,
         IA_RELAIS: process.env.IA_RELAIS,

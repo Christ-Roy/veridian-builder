@@ -34,7 +34,6 @@ export const memberRouter = createTRPCRouter({
                     lastName: member.user.lastName ?? '',
                     displayName: member.user.displayName ?? '',
                     avatarUrl: member.user.avatarUrl ?? '',
-                    stripeCustomerId: member.user.stripeCustomerId ?? null,
                     githubInstallationId: member.user.githubInstallationId ?? null,
                 }),
             }));

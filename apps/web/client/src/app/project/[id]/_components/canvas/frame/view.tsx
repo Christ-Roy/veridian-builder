@@ -3,6 +3,7 @@
 import type { IframeHTMLAttributes } from 'react';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { connect, WindowMessenger } from 'penpal';
 
 import type { Frame } from '@onlook/models';
@@ -76,6 +77,7 @@ export const FrameComponent = observer(
         ) => {
             const { popover, ...props } = restProps;
             const editorEngine = useEditorEngine();
+            const t = useTranslations('editorChrome');
             const iframeRef = useRef<HTMLIFrameElement>(null);
             const zoomLevel = useRef(1);
             const isConnecting = useRef(false);
@@ -305,6 +307,18 @@ export const FrameComponent = observer(
                     isConnecting.current = false;
                 };
             }, []);
+
+            // Pas d'adresse d'aperçu (bac à sable non configuré) : message, pas d'iframe ni d'erreur.
+            if (!frame.url) {
+                return (
+                    <div
+                        className="flex items-center justify-center text-sm text-foreground-secondary bg-background-secondary outline outline-4 outline-transparent"
+                        style={{ width: frame.dimension.width, height: frame.dimension.height }}
+                    >
+                        {t('previewUnavailable')}
+                    </div>
+                );
+            }
 
             return (
                 <WebPreview>

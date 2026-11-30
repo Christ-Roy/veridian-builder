@@ -14,7 +14,7 @@ export function Footer() {
                     className="flex flex-col gap-8 cursor-pointer"
                     onClick={() => router.push('/')}
                 >
-                    <Icons.Veridian BuilderTextLogo className="w-24 h-5 text-foreground-primary" />
+                    <Icons.OnlookTextLogo className="w-24 h-5 text-foreground-primary" />
                 </div>
                 {/* Center: Links */}
                 <div className="flex-1 flex flex-col md:flex-row gap-12 md:gap-12 justify-center">
@@ -77,7 +77,7 @@ export function Footer() {
                 </div>
             </div>
             <div className="max-w-5xl mx-auto px-8 pb-4 pt-24 flex justify-center">
-                <Illustrations.Veridian BuilderLogoSeal className="w-full h-full [mask-image:linear-gradient(to_bottom,black_0%,transparent_100%)] text-foreground-primary/20" />
+                <Illustrations.OnlookLogoSeal className="w-full h-full [mask-image:linear-gradient(to_bottom,black_0%,transparent_100%)] text-foreground-primary/20" />
             </div>
         </footer>
     );

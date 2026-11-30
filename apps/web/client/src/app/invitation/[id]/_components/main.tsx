@@ -2,7 +2,6 @@
 
 import { api } from '@/trpc/react';
 import { Routes } from '@/utils/constants';
-import { resetTelemetry } from '@/utils/telemetry';
 import { seDeconnecter } from '@/lib/auth/connexion-client';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
@@ -31,7 +30,6 @@ export function Main({ invitationId }: { invitationId: string }) {
 
     const handleReAuthenticate = async () => {
         // Clear analytics/feedback identities before signing out
-        void resetTelemetry();
         seDeconnecter();
     }
 

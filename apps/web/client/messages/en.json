@@ -593,6 +593,7 @@
         }
     },
     "editorChrome": {
+        "previewUnavailable": "Preview coming soon",
         "topBar": {
             "profile": "Profile",
             "stoppingProject": "Stopping project...",

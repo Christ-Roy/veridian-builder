@@ -3,8 +3,10 @@ import { timeAgo } from "@onlook/utility";
 import { ActionSection } from "./action";
 import { useCustomDomainContext } from "./provider";
 import { useTranslations } from 'next-intl';
+import { Icons } from '@onlook/ui/icons';
 
 export const DomainSection = () => {
+    const t = useTranslations('editorChrome');
     const { customDomain, deployment, isDeploying } = useCustomDomainContext();
 
     if (!customDomain) {

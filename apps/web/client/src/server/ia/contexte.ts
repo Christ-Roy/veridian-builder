@@ -2,17 +2,18 @@ import { IaErreur, type IaContexte } from '@onlook/ai';
 import { IaCodeErreur } from '@onlook/models';
 import { randomUUID } from 'node:crypto';
 
-// Utilisateur tel que le serveur le connaît : la session porte les identifiants du Hub.
+// Utilisateur de la session OIDC du Hub : `id` est le `sub` du Hub, `orgs` les organisations lues au dernier jeton.
 export interface UtilisateurAvecIdentiteHub {
-    user_metadata?: Record<string, unknown> | null;
+    id: string;
+    orgs: { id: string }[];
 }
 
-// PROVISOIRE, à remplacer par le lot identité : l'identité Hub (utilisateur et organisation)
-// vient des revendications OIDC du Hub. Seul ce point lit la session.
+// L'identité Hub (utilisateur et organisation) vient de la session OIDC, jamais de Supabase.
+// Organisation : la première de la session (arbitrage : une organisation active viendra avec le sélecteur).
 export function contexteIaDe(utilisateur: UtilisateurAvecIdentiteHub, fil?: string): IaContexte {
-    const hubUserId = utilisateur.user_metadata?.hub_user_id;
-    const workspaceId = utilisateur.user_metadata?.hub_organisation_id;
-    if (typeof hubUserId !== 'string' || !hubUserId || typeof workspaceId !== 'string' || !workspaceId) {
+    const hubUserId = utilisateur.id;
+    const workspaceId = utilisateur.orgs[0]?.id;
+    if (!hubUserId || !workspaceId) {
         throw new IaErreur(IaCodeErreur.IDENTITE_ABSENTE);
     }
     // Un fil par conversation ; sans conversation (titre, nom, suggestion) un fil neuf à chaque appel.
