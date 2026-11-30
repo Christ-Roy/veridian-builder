@@ -3,7 +3,8 @@
 import { getFileUrlFromStorage } from '@/lib/stockage/client';
 import { STORAGE_BUCKETS } from '@onlook/constants';
 import type { Project } from '@onlook/models';
-import { timeAgo } from '@onlook/utility';
+import { depuis } from '@onlook/utility';
+import { useLocale } from 'next-intl';
 import { motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { EditAppButton } from '../edit-app';
@@ -43,7 +44,8 @@ export function ProjectCard({
         };
     }, [project.metadata?.previewImg]);
 
-    const lastUpdated = useMemo(() => timeAgo(project.metadata.updatedAt), [project.metadata.updatedAt]);
+    const locale = useLocale();
+    const lastUpdated = useMemo(() => depuis(project.metadata.updatedAt, locale), [project.metadata.updatedAt, locale]);
 
     return (
         <motion.div
@@ -91,7 +93,7 @@ export function ProjectCard({
                                 )}
                             </div>
                             <div className="text-white/70 text-xs mb-1 drop-shadow-lg flex items-center">
-                                <span>{lastUpdated} ago</span>
+                                <span>{lastUpdated}</span>
                             </div>
                             {SHOW_DESCRIPTION && project.metadata?.description && (
                                 <div className="text-white/60 text-xs line-clamp-1 drop-shadow-lg">
