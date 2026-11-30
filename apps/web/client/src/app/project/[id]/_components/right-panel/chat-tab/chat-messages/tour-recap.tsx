@@ -15,7 +15,14 @@ import { api } from '@/trpc/react';
 export const TourRecap = ({ projectId }: { projectId: string }) => {
     const t = useTranslations();
     const utils = api.useUtils();
-    const { data } = api.tour.fichiers.useQuery({ projectId }, { refetchOnWindowFocus: false });
+    // Tant que le tour est ouvert (fin de réponse vue ici avant le commit de fin côté serveur), on redemande.
+    const { data } = api.tour.fichiers.useQuery(
+        { projectId },
+        {
+            refetchOnWindowFocus: false,
+            refetchInterval: (q) => (q.state.data?.enCours ? 1500 : false),
+        },
+    );
     const annuler = api.tour.annuler.useMutation({
         onSuccess: () => {
             toast.success(t(transKeys.editor.panels.edit.tabs.chat.tour.annulation));
@@ -28,7 +35,7 @@ export const TourRecap = ({ projectId }: { projectId: string }) => {
         },
     });
 
-    if (!data) return null;
+    if (!data || data.enCours) return null;
     const fichiers = data.fichiers;
 
     return (

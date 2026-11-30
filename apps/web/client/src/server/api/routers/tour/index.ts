@@ -7,6 +7,7 @@ import {
     fermerTourPourProjet,
     fichiersDuDernierTour,
     ouvrirTourPourProjet,
+    tourEnCours,
 } from '@/server/mcp/service';
 
 const entree = z.object({ projectId: z.string().uuid() });
@@ -31,7 +32,13 @@ export const tourRouter = createTRPCRouter({
         if (r === null) throw refus();
         return { sha: r.sha };
     }),
+    // `enCours` : la réponse se termine côté navigateur un peu avant la fermeture du tour (commit de fin) côté serveur ;
+    // tant qu'un tour est ouvert, le récapitulatif attend et redemande (30/11 : il lisait le tour PRÉCÉDENT, 0 fichier).
     fichiers: protectedProcedure.input(entree).query(async ({ ctx, input }) => {
-        return { fichiers: await fichiersDuDernierTour(ctx.db, ctx.user.id, input.projectId) };
+        const [fichiers, enCours] = await Promise.all([
+            fichiersDuDernierTour(ctx.db, ctx.user.id, input.projectId),
+            tourEnCours(ctx.db, ctx.user.id, input.projectId),
+        ]);
+        return { fichiers, enCours };
     }),
 });

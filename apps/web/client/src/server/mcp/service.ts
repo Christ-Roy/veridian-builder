@@ -110,6 +110,13 @@ export async function annulerTourPourProjet(db: DrizzleDb, sub: string, projetId
 }
 
 /** Fichiers modifiés par le dernier tour fermé (diff des deux commits). Vide si rien ou atelier éteint. */
+/** Vrai si un tour est ouvert pour ce propriétaire sur ce projet (réponse de l'IA en cours, écritures à venir). */
+export async function tourEnCours(db: DrizzleDb, sub: string, projetId: string): Promise<boolean> {
+    const porteur = await porteurDuProjet(db, sub, projetId);
+    if (!porteur) return false;
+    return (await entrepotDrizzle(db).tourOuvert(sub, projetId, porteur.tenantId, new Date())) !== null;
+}
+
 export async function fichiersDuDernierTour(
     db: DrizzleDb,
     sub: string,

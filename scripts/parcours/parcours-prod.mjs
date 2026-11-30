@@ -376,7 +376,13 @@ try {
                 if (!rep.ok()) throw faux(`tRPC ${chemin} : HTTP ${rep.status()}`);
                 return (await rep.json()).result.data.json;
             };
-            const fichiers = (await appelTrpc('tour.fichiers')).fichiers;
+            // Le tour se ferme côté serveur juste après la fin de la réponse : attendre qu'il ne soit plus en cours.
+            let etat = await appelTrpc('tour.fichiers');
+            for (let i = 0; i < 20 && etat.enCours; i++) {
+                await page.waitForTimeout(1500);
+                etat = await appelTrpc('tour.fichiers');
+            }
+            const fichiers = etat.fichiers;
             let detail = `fichiers du tour : ${fichiers.length}`;
             if (iaBranchee) {
                 const ligne = page.getByText('Modifications de ce tour').first();
