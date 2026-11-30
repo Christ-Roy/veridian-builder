@@ -189,6 +189,9 @@ job "builder-projet" {
         ATELIER_PORT       = "8080"
         ATELIER_IDLE_MIN   = "15"
         ATELIER_KEY_FILE   = "/local/atelier-cle"
+        # Tâche dev (Next.js, port 3000) lancée au démarrage : l'éditeur n'appelle pas `dev` tout seul, sinon l'aperçu
+        # reste en 502 (« Bad gateway ») : prouvé le 30/11 sur le troisième dispatch.
+        ATELIER_AUTOSTART  = "1"
       }
 
       resources {
