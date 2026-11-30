@@ -17,9 +17,9 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
   Tout refus du relais s'affiche en clair (message du Hub, lien vers l'espace IA)
 - Cible de Robert (30/11), LOT DE TÊTE dès que l'atelier tourne : « Connecter Claude » = le binaire Claude Code, non
   modifié, lancé à l'initiative de l'utilisateur DANS l'atelier `builder-projet` du projet, qui y édite les fichiers
-  comme Onlook desktop en local. Reprendre son pont (`apps/studio/src/main/claude`, `agent-host/claude-connection.ts`,
-  branche `main` d'Onlook, Apache-2.0). Cadre du Hub : abonnement seulement à l'initiative de l'utilisateur ; les
-  conditions d'Anthropic sur l'abonnement claude.ai par un tiers restent un point juridique signalé.
+  comme Onlook desktop en local. Cadre de Robert (29/11) : harnais non touché, initiative de l'utilisateur.
+  Donc le binaire CLI tel quel (comme `hub-atelier`), JAMAIS `@anthropic-ai/claude-agent-sdk` ; d'Onlook desktop
+  (`main/claude`, Apache-2.0) on ne reprend que le rendu de la conversation et le mapping des événements.
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
@@ -38,7 +38,7 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
 | Bac à sable « atelier » | sur `main`, ÉTEINT (`ATELIER_ACTIF`) : démon `apps/atelier` (revue indépendante, 23 attaques), orchestrateur Task API, `deploy/builder-projet.nomad.hcl` (jamais lancé), image en CI ; CodeSandbox retiré | infra : namespace `builder`, ACL de l'identité de tâche, réseau `builder0` et son relais, runtime isolé, volume ; dispatch à prouver. Démon avant inconnus : contre-pression PTY/WS, jeton hors URL, `/health`, écrasement sans nonce |
-| Claude Code dans l'atelier | rien | EN TÊTE dès que l'atelier tourne : pont d'Onlook desktop porté dans le conteneur |
+| Claude Code dans l'atelier | rien | EN TÊTE dès que l'atelier tourne : CLI dans le conteneur, rendu repris d'Onlook |
 | Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
