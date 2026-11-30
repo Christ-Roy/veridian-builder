@@ -8,6 +8,12 @@ ENV NODE_ENV=production \
     npm_config_fund=false \
     npm_config_audit=false
 
+# git : chaque tour de l'IA prend un commit (base de l'annulation). Le 30/11, l'image n'avait pas git : tout commit
+# échouait (`git_echec`), donc toute écriture par MCP (`atelier_erreur`).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
 RUN npm install -g bun@1.3.1 \
  && npm cache clean --force
 

@@ -33,3 +33,8 @@ test("l'image installe les devDependencies du gabarit malgré NODE_ENV=productio
     const installation = bloc.slice(0, bloc.indexOf('\n\n'));
     assert.match(installation, /npm (install|ci)\b[^\n]*--include=dev/, "l'installation du gabarit doit porter --include=dev");
 });
+
+test('l image installe git : chaque tour de l IA prend un commit (30/11 : git absent, toute écriture MCP en échec)', () => {
+    assert.match(dockerfile, /apt-get install[^\n]*\bgit\b/);
+});
+
