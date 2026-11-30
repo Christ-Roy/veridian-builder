@@ -49,6 +49,21 @@ describe('refus du relais du Hub : jamais d’erreur muette', () => {
         expect(e?.message).not.toContain('sk-proj');
     });
 
+    it('assistant éteint au Hub (403 chat_desactive) : « éteint », jamais « pas accès »', () => {
+        const e = traduireErreurIa(refusHub(403, 'chat_desactive', "L'assistant est éteint pour cette app."));
+        expect(e?.code).toBe(IaCodeErreur.ETEINTE);
+        expect(e?.message).toContain('Rallumez');
+    });
+
+    it('plafonds du Hub (429) et espace étranger (403) : nommés', () => {
+        expect(traduireErreurIa(refusHub(429, 'plafond_jour', 'Trop de questions en peu de temps.'))?.code).toBe(
+            IaCodeErreur.TROP_DE_DEMANDES,
+        );
+        const e = traduireErreurIa(refusHub(403, 'espace_etranger', "Cet espace n'appartient pas à ce membre."));
+        expect(e?.code).toBe(IaCodeErreur.ACCES);
+        expect(e?.message).toBe("Cet espace n'appartient pas à ce membre.");
+    });
+
     it('code inconnu : message générique qui porte le code, pas un silence', () => {
         const e = traduireErreurIa(refusHub(400, 'nouveau_refus_du_hub', 'peu importe'));
         expect(e?.code).toBe(IaCodeErreur.INCONNUE);

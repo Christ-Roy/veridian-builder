@@ -25,6 +25,8 @@ export const MESSAGES_IA: Record<IaCodeErreur, string> = {
     [IaCodeErreur.ABONNEMENT_HORS_BUILDER]:
         "Veridian Builder ne se branche pas sur votre abonnement Claude. Branchez une clé d'API dans votre espace Veridian.",
     [IaCodeErreur.CLE_REFUSEE]: "Votre clé d'API a été refusée par son fournisseur. Vérifiez-la dans votre espace Veridian.",
+    [IaCodeErreur.ETEINTE]:
+        "Vous avez éteint l'assistant pour Veridian Builder. Rallumez-le dans votre espace Veridian, rubrique Assistants IA.",
     [IaCodeErreur.INCONNUE]: "L'IA n'a pas pu répondre. Réessayez.",
 };
 
@@ -46,6 +48,12 @@ const PAR_CODE: Record<string, { code: IaCodeErreur; messageHub: boolean }> = {
     fournisseur_erreur: { code: IaCodeErreur.INDISPONIBLE, messageHub: false },
     coffre_indisponible: { code: IaCodeErreur.INDISPONIBLE, messageHub: false },
     modeles_indisponibles: { code: IaCodeErreur.INDISPONIBLE, messageHub: false },
+    // Retrait volontaire au Hub (iaActivation enabled=false) : allumé d'office, seul l'utilisateur l'éteint. Lien « Rallumer ».
+    chat_desactive: { code: IaCodeErreur.ETEINTE, messageHub: false },
+    abonnement_ferme: { code: IaCodeErreur.SANS_MOTEUR, messageHub: true },
+    plafond_minute: { code: IaCodeErreur.TROP_DE_DEMANDES, messageHub: false },
+    plafond_jour: { code: IaCodeErreur.TROP_DE_DEMANDES, messageHub: true },
+    espace_etranger: { code: IaCodeErreur.ACCES, messageHub: true },
 };
 
 function lireCorps(responseBody: unknown): { code?: string; message?: string } {

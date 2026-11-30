@@ -38,5 +38,6 @@ export enum IaCodeErreur {
     IDENTITE_ABSENTE = 'ia_identite_absente',
     ABONNEMENT_HORS_BUILDER = 'ia_abonnement_hors_builder',
     CLE_REFUSEE = 'ia_cle_refusee',
+    ETEINTE = 'ia_eteinte',
     INCONNUE = 'ia_inconnue',
 }
