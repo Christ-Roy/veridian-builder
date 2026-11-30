@@ -147,11 +147,11 @@ export const projectRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             // Limite de projets du plan (lib/plans.ts) : seuls les projets dont l'utilisateur est propriétaire comptent.
             const niveau = await niveauDeUtilisateur(ctx.db, ctx.user.orgs.map((o) => o.id));
-            const [{ total }] = await ctx.db
+            const [ligne] = await ctx.db
                 .select({ total: count() })
                 .from(userProjects)
                 .where(and(eq(userProjects.userId, ctx.user.id), eq(userProjects.role, ProjectRole.OWNER)));
-            if (depasse(niveau, 'projets', Number(total))) {
+            if (depasse(niveau, 'projets', Number(ligne?.total ?? 0))) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
                     message: `Limite de ${PLANS[niveau].projets} projets atteinte pour le plan ${niveau}`,

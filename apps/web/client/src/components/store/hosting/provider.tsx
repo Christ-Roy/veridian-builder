@@ -57,7 +57,6 @@ interface HostingProviderProps {
 }
 
 export const HostingProvider = ({ children }: HostingProviderProps) => {
-    const t = useTranslations('ui.toasts');
     const editorEngine = useEditorEngine();
     const t = useTranslations('publication');
     const [enCours, setEnCours] = useState<DeploymentType | null>(null);

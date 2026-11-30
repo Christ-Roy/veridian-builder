@@ -34,11 +34,11 @@ export async function verdictPublication(
         .limit(1);
     if (dejaPublie) return { autorise: true };
 
-    const [{ total }] = await db
+    const [ligne] = await db
         .select({ total: count() })
         .from(publications)
         .where(and(eq(publications.auteurId, utilisateur.id), ne(publications.etat, 'depubliee')));
-    if (depasse(niveau, 'sitesPublies', Number(total))) {
+    if (depasse(niveau, 'sitesPublies', Number(ligne?.total ?? 0))) {
         return {
             autorise: false,
             raison: `Limite de ${PLANS[niveau].sitesPublies} site publié atteinte pour le plan ${niveau}`,
