@@ -1,15 +1,16 @@
 import { api } from '@/trpc/server';
 import { trackEvent } from '@/utils/analytics/server';
-import { createRootAgentStream } from '@onlook/ai';
+import { createRootAgentStream, IaErreur } from '@onlook/ai';
 import { toDbMessage } from '@onlook/db';
-import { ChatType, type ChatMessage, type ChatMetadata } from '@onlook/models';
+import { ChatType, IaCodeErreur, type ChatMessage, type ChatMetadata } from '@onlook/models';
 import { type NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
-import { checkMessageLimit, decrementUsage, errorHandler, getSupabaseUser, incrementUsage } from './helpers';
+import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
+import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';
 
 export async function POST(req: NextRequest) {
     try {
-        const user = await getSupabaseUser(req);
+        const user = await getSessionUser(req);
         if (!user) {
             return new Response(JSON.stringify({
                 error: 'Unauthorized, no user found. Please login again.',
@@ -38,33 +39,36 @@ export async function POST(req: NextRequest) {
             });
         }
 
-        return streamResponse(req, user.id);
+        return streamResponse(req, user);
     } catch (error: unknown) {
         console.error('Error in chat', error);
+        // Pas de moteur branché (interrupteur éteint compris) : 409 et carte « Connecter Claude », jamais un 500.
+        const sansMoteur = error instanceof IaErreur && error.code === IaCodeErreur.SANS_MOTEUR;
+        const status = sansMoteur ? 409 : 500;
         return new Response(JSON.stringify({
             error: error instanceof Error ? error.message : String(error),
-            code: 500,
+            code: status,
+            ...(error instanceof IaErreur && { iaCode: error.code }),
         }), {
-            status: 500,
+            status,
             headers: { 'Content-Type': 'application/json' }
         });
     }
 }
 
-export const streamResponse = async (req: NextRequest, userId: string) => {
+export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIdentiteHub) => {
     const body = await req.json();
-    const { messages, chatType, conversationId, projectId } = body as {
+    const { messages, chatType, conversationId } = body as {
         messages: ChatMessage[],
         chatType: ChatType,
         conversationId: string,
-        projectId: string,
     };
     // Updating the usage record and rate limit is done here to avoid
     // abuse in the case where a single user sends many concurrent requests.
     // If the call below fails, the user will not be penalized.
     let usageRecord: {
         usageRecordId: string | undefined;
-        rateLimitId: string | undefined;
+
     } | null = null;
 
     try {
@@ -76,10 +80,7 @@ export const streamResponse = async (req: NextRequest, userId: string) => {
         }
         const stream = createRootAgentStream({
             chatType,
-            conversationId,
-            projectId,
-            userId,
-            traceId,
+            contexte: contexteIaDe(user, conversationId),
             messages,
         });
         return stream.toUIMessageStreamResponse<ChatMessage>(

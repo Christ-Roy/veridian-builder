@@ -26,7 +26,6 @@ export const NoVersions = observer(() => {
             }
 
             toast.success(t('backupCreated'));
-            editorEngine.posthog.capture('versions_create_first_commit');
         } catch (error) {
             toast.error(t('backupFailed'), {
                 description: error instanceof Error ? error.message : t('unknownError'),

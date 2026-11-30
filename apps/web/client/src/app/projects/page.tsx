@@ -1,6 +1,5 @@
 'use client';
 
-import { SubscriptionModal } from '@/components/ui/pricing-modal';
 import { NonProjectSettingsModal } from '@/components/ui/settings-modal/non-project';
 import { observer } from 'mobx-react-lite';
 import { useState } from 'react';
@@ -15,7 +14,6 @@ const Page = observer(() => {
             <div className="flex justify-center w-full h-full overflow-y-auto overflow-x-visible">
                 <SelectProject externalSearchQuery={searchQuery} />
             </div>
-            <SubscriptionModal />
             <NonProjectSettingsModal />
         </div>
     );

@@ -1,8 +1,7 @@
-import { env } from '@/env';
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
+import { ecrireFichier } from '@/lib/stockage/fichiers';
 import { trackEvent } from '@/utils/analytics/server';
 import { TRPCError } from '@trpc/server';
-import FirecrawlApp from '@mendable/firecrawl-js';
 import { initModel } from '@onlook/ai';
 import { getSandboxPreviewUrl, STORAGE_BUCKETS } from '@onlook/constants';
 import {
@@ -31,7 +30,8 @@ import {
     type UserCanvas
 } from '@onlook/db';
 import { compressImageServer } from '@onlook/image-server';
-import { LLMProvider, OPENROUTER_MODELS, ProjectCreateRequestStatus, ProjectRole } from '@onlook/models';
+import { IA_MODELES, LLMProvider, ProjectCreateRequestStatus, ProjectRole } from '@onlook/models';
+import { contexteIaDe } from '@/server/ia/contexte';
 import { getScreenshotPath } from '@onlook/utility';
 import { generateText } from 'ai';
 import { and, eq, ne } from 'drizzle-orm';
@@ -61,114 +61,9 @@ export const projectRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             try {
                 await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
-                if (!env.FIRECRAWL_API_KEY) {
-                    throw new Error('FIRECRAWL_API_KEY is not configured');
-                }
-
-                const branch = await ctx.db.query.branches.findFirst({
-                    where: and(eq(branches.projectId, input.projectId), eq(branches.isDefault, true)),
-                    with: {
-                        frames: true,
-                    },
-                });
-
-                if (!branch) {
-                    throw new Error('Branch not found');
-                }
-
-                if (!branch.sandboxId) {
-                    throw new Error('No sandbox found for branch');
-                }
-
-                // Extract port from existing frame URL or fall back to 3000
-                const port = extractCsbPort(branch.frames) ?? 3000;
-                const url = getSandboxPreviewUrl(branch.sandboxId, port);
-                const app = new FirecrawlApp({ apiKey: env.FIRECRAWL_API_KEY });
-
-                // Optional: Add actions to click the button for CSB free tier
-                // const _csbFreeActions = [{
-                //     type: 'click',
-                //     selector: '#btn-answer-yes',
-                // }];
-                const result = await app.scrapeUrl(url, {
-                    formats: ['screenshot'],
-                    onlyMainContent: true,
-                    timeout: 10000,
-                });
-
-                if (!result.success) {
-                    throw new Error(`Failed to scrape URL: ${result.error || 'Unknown error'}`);
-                }
-
-                const screenshotUrl = result.screenshot;
-
-                if (!screenshotUrl) {
-                    throw new Error('Invalid screenshot URL');
-                }
-
-                const response = await fetch(screenshotUrl, {
-                    signal: AbortSignal.timeout(10000),
-                });
-                if (!response.ok) {
-                    throw new Error(`Failed to fetch screenshot: ${response.status} ${response.statusText}`);
-                }
-
-                const arrayBuffer = await response.arrayBuffer();
-                const mimeType = response.headers.get('content-type') ?? 'image/png';
-                const buffer = Buffer.from(arrayBuffer);
-
-                const compressedImage = await compressImageServer(buffer, undefined, {
-                    quality: 80,
-                    width: 1024,
-                    height: 1024,
-                    format: 'jpeg',
-                });
-
-                const useCompressed = !!compressedImage.buffer;
-                const finalMimeType = useCompressed ? 'image/jpeg' : mimeType;
-                const finalBuffer = useCompressed ? (compressedImage.buffer ?? buffer) : buffer;
-
-                const path = getScreenshotPath(input.projectId, finalMimeType);
-
-                const { data, error } = await ctx.supabase.storage
-                    .from(STORAGE_BUCKETS.PREVIEW_IMAGES)
-                    .upload(path, finalBuffer, {
-                        contentType: finalMimeType,
-                    });
-
-                if (error) {
-                    throw new Error(`Supabase upload error: ${error.message}`);
-                }
-
-                if (!data) {
-                    throw new Error('No data returned from storage upload');
-                }
-
-                const {
-                    previewImgUrl,
-                    previewImgPath,
-                    previewImgBucket,
-                    updatedPreviewImgAt,
-                } = toDbPreviewImg({
-                    type: 'storage',
-                    storagePath: {
-                        bucket: STORAGE_BUCKETS.PREVIEW_IMAGES,
-                        path: data.path,
-                    },
-                    updatedAt: new Date(),
-                });
-
-                await ctx.db.update(projects)
-                    .set({
-                        previewImgUrl,
-                        previewImgPath,
-                        previewImgBucket,
-                        updatedPreviewImgAt,
-                        updatedAt: new Date(),
-                    })
-                    .where(eq(projects.id, input.projectId));
-
-                return { success: true, path: data.path };
+                // Capture serveur retirée avec Firecrawl (aucun service tiers) : la vignette
+                // reste inchangée. Remplacement à trancher (navigateur propre, lot à venir).
+                throw new Error('Capture de la vignette désactivée : le service de capture a été retiré');
             } catch (error) {
                 console.error('Error capturing project screenshot:', error);
                 return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
@@ -318,24 +213,17 @@ export const projectRouter = createTRPCRouter({
         }))
         .mutation(async ({ ctx, input }): Promise<string> => {
             try {
-                const { model, providerOptions, headers } = initModel({
-                    provider: LLMProvider.OPENROUTER,
-                    model: OPENROUTER_MODELS.OPEN_AI_GPT_5_NANO,
+                const { model } = initModel({
+                    provider: LLMProvider.VERIDIAN_HUB,
+                    model: IA_MODELES.AUTO,
+                    contexte: contexteIaDe(ctx.user),
                 });
 
                 const MAX_NAME_LENGTH = 50;
                 const result = await generateText({
                     model,
-                    headers,
                     prompt: `Generate a concise and meaningful project name (2-4 words maximum) that reflects the main purpose or theme of the project based on user's creation prompt. Generate only the project name, nothing else. Keep it short and descriptive. User's creation prompt: <prompt>${input.prompt}</prompt>`,
-                    providerOptions,
                     maxOutputTokens: 50,
-                    experimental_telemetry: {
-                        isEnabled: true, metadata: {
-                            userId: ctx.user.id,
-                            tags: ['project-name-generation'],
-                        }
-                    },
                 });
 
                 const generatedName = result.text.trim();
