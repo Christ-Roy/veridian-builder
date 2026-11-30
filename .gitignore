@@ -50,3 +50,6 @@ mise.toml
 
 # Worktrees des agents Claude
 .claude/
+
+# Captures des parcours en navigateur
+captures/

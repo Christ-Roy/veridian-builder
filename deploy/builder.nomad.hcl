@@ -200,7 +200,7 @@ NEXT_PUBLIC_VERIDIAN_HUB_URL=https://app.veridian.site
 # Relais IA du Hub : éteint tant que le Hub ne sert pas Builder (arbitrage de la parente, 30/11) ; le chat montre « Connecter Claude ».
 IA_RELAIS=eteint
 # Domaines du contenu utilisateur, tranchés par Robert le 30/11 (jamais sous .veridian.site).
-APERCU_DOMAINE=apercu.agence-veridian.fr
+APERCU_DOMAINE=agence-veridian.fr
 SITES_DOMAINE=agence-veridian.fr
 {{ with nomadVar "nomad/jobs/builder" }}
 {{ range $k, $v := . }}{{ if ne $k "PG_SAAS_PASSWORD" }}{{ $k }}={{ $v }}
