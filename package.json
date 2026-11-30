@@ -31,12 +31,13 @@
         "db:migrate": "cd packages/db && bun db:migrate",
         "db:reset": "cd apps/backend && bun run reset",
         "format": "bun --filter '*' format",
-        "lint": "bun --filter '*' lint",
+        "lint": "node scripts/lint.mjs",
         "typecheck": "bun --filter @onlook/web-client typecheck",
         "clean": "git clean -xdf node_modules",
         "clean:workspaces": "bun --filter '*' clean",
         "setup:env": "cd packages/scripts && bun run start",
-        "prepare": "husky || true"
+        "prepare": "husky || true",
+        "audit:runtime": "node scripts/audit-runtime.mjs --level=high"
     },
     "repository": {
         "type": "git",
