@@ -101,6 +101,43 @@ job "builder-projet" {
       port     = "apercu"
     }
 
+    # Dossier du projet, en root, AVANT l'atelier : crée /opt/builder-ateliers/<projet> en 0700 pour uid 10001.
+    # Ne monte que le parent /projets, sans réseau, sans le code du projet ; capacités CHOWN/FOWNER/DAC_OVERRIDE seules.
+    # Identifiant validé par motif (36 caractères hex et tirets) avant tout mkdir. Même schéma que hub-atelier-dossier.
+    task "builder-projet-dossier" {
+      driver = "docker"
+      user   = "root"
+
+      lifecycle {
+        hook    = "prestart"
+        sidecar = false
+      }
+
+      config {
+        image        = "busybox:1.36.1@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+        command      = "sh"
+        args         = ["-c", "p=\"$NOMAD_META_projet\"; echo \"$p\" | grep -Eqx '[0-9a-f-]{36}' || { echo \"projet invalide : $p\"; exit 1; }; mkdir -p \"/projets/$p\" && chown 10001:10001 \"/projets/$p\" && chmod 0700 \"/projets/$p\" && echo \"dossier pret : $p\""]
+        volumes      = ["/opt/builder-ateliers:/projets"]
+        network_mode = "none"
+        cap_drop     = ["ALL"]
+        cap_add      = ["CHOWN", "FOWNER", "DAC_OVERRIDE"]
+        security_opt = ["no-new-privileges:true"]
+        labels = {
+          "site.veridian.job"   = "${NOMAD_JOB_NAME}"
+          "site.veridian.group" = "${NOMAD_GROUP_NAME}"
+          "site.veridian.task"  = "${NOMAD_TASK_NAME}"
+          "site.veridian.node"  = "${node.unique.name}"
+          "site.veridian.tier"  = "saas-prod"
+          "site.veridian.app"   = "builder"
+        }
+      }
+
+      resources {
+        cpu    = 10
+        memory = 16
+      }
+    }
+
     task "builder-projet-atelier" {
       driver = "docker"
       # Utilisateur non root de l'image (uid 10001), rendu explicite.
