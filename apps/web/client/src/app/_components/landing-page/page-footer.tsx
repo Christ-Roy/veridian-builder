@@ -69,8 +69,8 @@ export function Footer() {
                 <div className="flex flex-col md:flex-row items-center md:items-center justify-center md:justify-between w-full gap-0 md:gap-4 border-t border-foreground-primary/10 pt-6">
                     {/* Center: Links */}
                     <div className="flex gap-8 text-foreground-tertiary text-small justify-center w-full md:w-auto mb-4 md:mb-0">
-                        <a href="/terms-of-service" className="hover:underline" title="Read our Terms of Service">Terms of Service</a>
-                        <a href="/privacy-policy" className="hover:underline" title="Read our Privacy Policy">Privacy Policy</a>
+                        <a href="https://app.veridian.site/legal" className="hover:underline" title="Read our Terms of Service">Terms of Service</a>
+                        <a href="https://veridian.site/confidentialite" className="hover:underline" title="Read our Privacy Policy">Privacy Policy</a>
                     </div>
                     {/* Right: Copyright */}
                     <div className="text-foreground-tertiary text-small w-full md:w-auto flex justify-center md:justify-end">© {new Date().getFullYear()} On Off, Inc.</div>

@@ -1,7 +1,6 @@
 import '@/styles/globals.css';
 import '@onlook/ui/globals.css';
 
-import { env } from '@/env';
 import { FeatureFlagsProvider } from '@/hooks/use-feature-flags';
 import { TRPCReactProvider } from '@/trpc/react';
 import { Toaster } from '@onlook/ui/sonner';
@@ -9,40 +8,18 @@ import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale } from 'next-intl/server';
 import { Inter } from 'next/font/google';
-import Script from 'next/script';
 import { ThemeProvider } from './_components/theme';
 import { AuthProvider } from './auth/auth-context';
-import { faqSchema, organizationSchema } from './seo';
-
-const isProduction = env.NODE_ENV === 'production';
 
 export const metadata: Metadata = {
     title: 'Veridian Builder, l\'éditeur visuel de sites avec IA',
     description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l\'IA.',
     icons: [{ rel: 'icon', url: '/favicon.svg', type: 'image/svg+xml' }],
     openGraph: {
-        url: 'https://onlook.com/',
         type: 'website',
         siteName: 'Veridian Builder',
         title: 'Veridian Builder, l\'éditeur visuel de sites avec IA',
         description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l\'IA.',
-        images: [
-            {
-                url: 'https://framerusercontent.com/images/ScnnNT7JpmUya7afqGAets8.png',
-            },
-        ],
-    },
-    twitter: {
-        card: 'summary_large_image',
-        site: '@onlookdev',
-        creator: '@onlookdev',
-        title: 'Veridian Builder, l\'éditeur visuel de sites avec IA',
-        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l\'IA.',
-        images: [
-            {
-                url: 'https://framerusercontent.com/images/ScnnNT7JpmUya7afqGAets8.png',
-            },
-        ],
     },
 };
 
@@ -57,24 +34,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     return (
         <html lang={locale} className={inter.variable} suppressHydrationWarning>
             <head>
-                <link rel="canonical" href="https://onlook.com/" />
-                <meta name="robots" content="index, follow" />
+                {/* App derrière une connexion : pas d'indexation (les sites publiés ont leurs propres en-têtes). */}
+                <meta name="robots" content="noindex, nofollow" />
                 <meta name="viewport" content="width=device-width, initial-scale=1" />
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
-                />
-                <script
-                    type="application/ld+json"
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
-                />
             </head>
             <body>
-                {isProduction && (
-                    <>
-                        <Script src="https://z.onlook.com/cdn-cgi/zaraz/i.js" strategy="lazyOnload" />
-                    </>
-                )}
                 <TRPCReactProvider>
                     <FeatureFlagsProvider>
                             <ThemeProvider

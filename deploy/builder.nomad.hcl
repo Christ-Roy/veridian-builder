@@ -182,7 +182,12 @@ EOH
           type     = "tmpfs"
           target   = "/app/apps/web/client/.next/cache"
           readonly = false
-          tmpfs_options { size = 134217728 }
+          # mode 1777 (1023 en décimal) : sans lui le tmpfs appartient à root et Next (utilisateur nextjs) ne peut pas
+          # y écrire le cache des images (EACCES mesuré en prod le 30/11).
+          tmpfs_options {
+            size = 134217728
+            mode = 1023
+          }
         }
       }
 

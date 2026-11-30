@@ -39,7 +39,10 @@ export async function GET(request: NextRequest) {
     }
 
     try {
-        const claims = await echangerCode(request.nextUrl, tx);
+        // URL publique du retour (celle inscrite au Hub), jamais l'adresse interne du conteneur derrière Traefik ;
+        // openid-client exige un vrai objet URL (NextURL n'en est pas un).
+        const retourPublic = new URL(`/auth/callback${request.nextUrl.search}`, env.APP_URL);
+        const claims = await echangerCode(retourPublic, tx);
         if (!UUID.test(claims.sub)) return versLogin('sub_invalide');
         await synchroniserUtilisateur(db, claims);
         await ouvrirSession(db, claims);

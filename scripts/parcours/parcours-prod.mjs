@@ -53,8 +53,12 @@ try {
             await page.getByLabel('Mot de passe', { exact: true }).fill(MDP);
             await page.getByLabel('Confirmation').fill(MDP);
             await page.getByRole('button', { name: /Créer mon accès/i }).click();
-            await page.waitForURL((u) => !/onboard/.test(u.pathname), { timeout: 45_000 });
-            return 'compte activé, mot de passe posé';
+            // Après l'activation, le Hub montre son accueil (« Bienvenue …, on prépare votre espace ») sur la même adresse.
+            const plusTard = page.getByText(/Plus tard, aller directement/i);
+            await plusTard.waitFor({ timeout: 45_000 });
+            await plusTard.click();
+            await page.waitForLoadState('networkidle').catch(() => undefined);
+            return 'compte activé, mot de passe posé, accueil du Hub passé';
         });
     }
 
@@ -113,6 +117,7 @@ try {
 
     await etape(page, 'builder-editeur', async () => {
         await page.waitForTimeout(6000);
+        if (!/\/project\//.test(new URL(page.url()).pathname)) throw faux(`pas dans l'éditeur : ${page.url()}`);
         const indispo = await page.getByText(/Aperçu bientôt disponible/i).count();
         const erreurBrute = await page.getByText(/Application error|Unhandled|TRPCClientError|Failed to start sandbox/i).count();
         if (erreurBrute) throw faux('erreur brute affichée');

@@ -45,7 +45,7 @@ export default function LoginPage() {
                     <p className="text-small text-foreground-onlook">
                         {t(transKeys.welcome.terms.agreement)}{' '}
                         <Link
-                            href="https://onlook.com/privacy-policy"
+                            href="https://veridian.site/confidentialite"
                             target="_blank"
                             className="text-gray-300 hover:text-gray-50 underline transition-colors duration-200"
                         >
@@ -54,7 +54,7 @@ export default function LoginPage() {
                         {' '}
                         {t(transKeys.welcome.terms.and)}{' '}
                         <Link
-                            href="https://onlook.com/terms-of-service"
+                            href="https://app.veridian.site/legal"
                             target="_blank"
                             className="text-gray-300 hover:text-gray-50 underline transition-colors duration-200"
                         >
