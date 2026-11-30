@@ -31,11 +31,18 @@ export class TacheLongue {
     readonly def: DefinitionTache;
     private readonly cwd: string;
     private readonly env: NodeJS.ProcessEnv;
+    private readonly journaliser: (ligne: Record<string, unknown>) => void;
 
-    constructor(def: DefinitionTache, cwd: string, env: NodeJS.ProcessEnv) {
+    constructor(
+        def: DefinitionTache,
+        cwd: string,
+        env: NodeJS.ProcessEnv,
+        journaliser: (ligne: Record<string, unknown>) => void = (l) => console.log(JSON.stringify(l)),
+    ) {
         this.def = def;
         this.cwd = cwd;
         this.env = env;
+        this.journaliser = journaliser;
         if (!verifierArgv(def.argv)) throw new Error(`argv invalide pour ${def.nom}`);
     }
 
@@ -56,6 +63,18 @@ export class TacheLongue {
         return () => this.abonnes.delete(cb);
     }
 
+    /** une ligne JSON sur stdout : démarrage et arrêt de la tâche ; sur arrêt non volontaire, les 20 dernières lignes */
+    private evenement(etat: 'demarree' | 'arretee', code: number | string | null, lignes?: string[]): void {
+        this.journaliser({
+            tag: 'atelier',
+            evenement: 'tache',
+            nom: this.def.nom,
+            etat,
+            code,
+            ...(lignes ? { lignes } : {}),
+        });
+    }
+
     private emettre(d: string): void {
         this.sortie = (this.sortie + d).slice(-TAMPON_MAX);
         for (const cb of this.abonnes) cb(d);
@@ -73,11 +92,17 @@ export class TacheLongue {
             stdio: ['ignore', 'pipe', 'pipe'],
         });
         this.proc = p;
+        this.evenement('demarree', null);
         p.stdout?.on('data', (b: Buffer) => this.emettre(b.toString('utf8')));
         p.stderr?.on('data', (b: Buffer) => this.emettre(b.toString('utf8')));
         p.on('error', (e) => this.emettre(`\n[${this.def.nom}] échec au lancement : ${e.message}\n`));
         p.on('exit', (code, signal) => {
-            if (!this.arretVolontaire) this.emettre(`\n[${this.def.nom}] arrêté (code ${code ?? '-'}, signal ${signal ?? '-'})\n`);
+            if (!this.arretVolontaire) {
+                this.emettre(`\n[${this.def.nom}] arrêté (code ${code ?? '-'}, signal ${signal ?? '-'})\n`);
+                this.evenement('arretee', code ?? signal, this.sortie.split('\n').slice(-20));
+            } else {
+                this.evenement('arretee', code ?? signal);
+            }
         });
     }
 

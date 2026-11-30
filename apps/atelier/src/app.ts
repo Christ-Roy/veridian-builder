@@ -135,7 +135,14 @@ export function argvDeRequete(v: unknown): string[] | null {
 }
 
 export function creerDemon(cfg: ConfigDemon): Demon {
-    const env: NodeJS.ProcessEnv = { PATH: process.env.PATH ?? '/usr/bin:/bin', HOME: cfg.racine, CI: '1', NODE_ENV: 'development' };
+    const env: NodeJS.ProcessEnv = {
+        PATH: process.env.PATH ?? '/usr/bin:/bin',
+        HOME: cfg.racine,
+        CI: '1',
+        NODE_ENV: 'development',
+        // Next.js n'envoie plus de télémétrie vers l'extérieur (le relais refusait ces appels : 30/11, mesure infra).
+        NEXT_TELEMETRY_DISABLED: '1',
+    };
     const fichiers = new Fichiers(cfg.racine);
     const terminaux = new GestionnaireTerminaux(cfg.racine);
     const taches = new GestionnaireTaches(cfg.racine, env, cfg.taches);

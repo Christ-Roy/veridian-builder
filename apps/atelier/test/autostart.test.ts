@@ -3,7 +3,7 @@
  * Sans liste, rien ne se lance. Mesuré par un fichier écrit par la tâche (aucune lecture de process interne).
  */
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -48,6 +48,29 @@ test('sans autostart : la tâche dev ne démarre pas toute seule', async () => {
         await attendre(1500);
         await demon.fermer();
         assert.equal(await existe(path.join(racine, 'marque.txt')), false);
+    } finally {
+        await rm(racine, { recursive: true, force: true });
+    }
+});
+
+test('env fixé : la tâche dev reçoit NEXT_TELEMETRY_DISABLED=1 (pas de télémétrie Next vers l extérieur)', async () => {
+    const racine = await mkdtemp(path.join(tmpdir(), 'autostart-'));
+    try {
+        const demon = creerDemon({
+            projectId: '3f9c2a1e-7b1d-4c2e-9a10-5d6e7f8a9b0c',
+            cle: 'cle-de-test',
+            racine,
+            taches: [{ nom: 'dev', argv: ['sh', '-c', 'echo "$NEXT_TELEMETRY_DISABLED" > env.txt; sleep 30'] }],
+            autostart: ['dev'],
+            sortie: () => undefined,
+        });
+        let contenu = '';
+        for (let i = 0; i < 40 && contenu === ''; i++) {
+            contenu = await readFile(path.join(racine, 'env.txt'), 'utf8').catch(() => '');
+            if (contenu === '') await attendre(100);
+        }
+        await demon.fermer();
+        assert.equal(contenu.trim(), '1');
     } finally {
         await rm(racine, { recursive: true, force: true });
     }
