@@ -101,7 +101,7 @@ job "builder-projet" {
       port     = "apercu"
     }
 
-    task "atelier" {
+    task "builder-projet-atelier" {
       driver = "docker"
       # Utilisateur non root de l'image (uid 10001), rendu explicite.
       user = "10001:10001"

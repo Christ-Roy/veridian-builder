@@ -12,6 +12,17 @@ if [ -x "$G" ]; then
 else
     echo "gardes : NON ABOUTI, introuvable sur cette machine ($G) ; vérification du dépôt seule." >&2
 fi
+# Lint GitOps du parc sur les jobspecs (le même que le verbe de déploiement), là où il existe : un jobspec refusé ne
+# part plus en CI (30/11 : nom de tâche générique refusé au premier enregistrement de builder-projet).
+LINT_GITOPS="$HOME/nomad-veridian/scripts/gitops-chemin-lint.sh"
+if [ -x "$LINT_GITOPS" ]; then
+    for f in deploy/*.nomad.hcl; do
+        NOMAD_REPO="$HOME/nomad-veridian" "$LINT_GITOPS" "$f" verification >/dev/null 2>&1 || {
+            echo "lint GitOps : REFUS sur $f (rejouer : NOMAD_REPO=~/nomad-veridian $LINT_GITOPS $f <tag>)" >&2
+            exit 1
+        }
+    done
+fi
 # Le PATH de git ne contient pas toujours ~/bin : le 30/11, la vérification a tourné SUR le bastion (et s'y est figée
 # 4 h) faute de trouver lourd-si-bastion. Chemin absolu en repli.
 L="$(command -v lourd-si-bastion 2>/dev/null || echo "$HOME/bin/lourd-si-bastion")"
