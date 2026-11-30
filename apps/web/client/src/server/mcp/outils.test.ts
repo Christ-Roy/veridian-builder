@@ -47,7 +47,7 @@ function atelierVivant() {
         async trouver() {
             return 'job-1';
         },
-        session() {
+        async session() {
             return {
                 agentUrl: 'http://demon.test',
                 jeton: 'jeton-test',

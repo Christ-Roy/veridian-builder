@@ -20,7 +20,7 @@ export const MESSAGE_TOUR_REQUIS =
 export interface AtelierMcp {
     /** identifiant du job vivant, ou null */
     trouver(projet: string): Promise<string | null>;
-    session(projet: string): SessionDemon;
+    session(projet: string): Promise<SessionDemon>;
 }
 
 export interface DepsTours {
@@ -39,7 +39,7 @@ export interface Porteur {
 async function sessionVivante(deps: DepsTours, projet: string): Promise<SessionDemon | null> {
     if (!deps.atelier) return null;
     if (!(await deps.atelier.trouver(projet))) return null;
-    return deps.atelier.session(projet);
+    return await deps.atelier.session(projet);
 }
 
 async function commit(deps: DepsTours, s: SessionDemon, message: string): Promise<string> {

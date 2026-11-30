@@ -4,7 +4,8 @@ import type { DrizzleDb } from '@onlook/db';
 import { conversations } from '@onlook/db';
 
 import type { DepsTours, Porteur } from './tours';
-import { orchestrateurDepuisEnv } from '@/server/atelier';
+import { orchestrateurDepuisEnv, urlApercu } from '@/server/atelier';
+import { atelierParProjet } from '@/server/atelier/rattachement';
 import { appelDemon } from './demon';
 import { entrepotDrizzle } from './entrepot';
 import { annulerDernierTour, fermerTour, ouvrirTour } from './tours';
@@ -15,9 +16,11 @@ import { annulerDernierTour, fermerTour, ouvrirTour } from './tours';
  */
 
 function depsDe(db: DrizzleDb): DepsTours {
+    const orchestrateur = orchestrateurDepuisEnv();
     return {
         entrepot: entrepotDrizzle(db),
-        atelier: orchestrateurDepuisEnv(),
+        // le tour vise l'atelier du projet (branche par défaut), celui que l'éditeur modifie
+        atelier: orchestrateur ? atelierParProjet(db, orchestrateur, { urlApercu }) : null,
         f: fetch,
         maintenant: () => new Date(),
     };

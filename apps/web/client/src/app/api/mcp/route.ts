@@ -14,7 +14,8 @@ import { db } from '@onlook/db/src/client';
 import { env } from '@/env';
 import { RegistreJti } from '@/lib/mcp-app/jeton';
 import { LimiteDebit } from '@/lib/mcp-app/limite';
-import { atelierOuvertPour, orchestrateurDepuisEnv } from '@/server/atelier';
+import { atelierOuvertPour, orchestrateurDepuisEnv, urlApercu } from '@/server/atelier';
+import { atelierParProjet } from '@/server/atelier/rattachement';
 import { entrepotDrizzle } from '@/server/mcp/entrepot';
 import { CORPS_MAX_OCTETS } from '@/server/mcp/limites';
 import { creerOutils } from '@/server/mcp/outils';
@@ -48,7 +49,9 @@ export async function POST(req: Request) {
     if (texte.length > CORPS_MAX_OCTETS)
         return NextResponse.json({ error: 'corps_trop_grand' }, { status: 413 });
 
-    const atelier = orchestrateurDepuisEnv();
+    const orchestrateur = orchestrateurDepuisEnv();
+    // Atelier par PROJET : celui de la branche par défaut (le même que l'éditeur), rattaché au réveil s'il manque.
+    const atelier = orchestrateur ? atelierParProjet(db, orchestrateur, { urlApercu }) : null;
     const res = await traiterAppel(
         {
             authorization: req.headers.get('authorization'),
@@ -75,7 +78,7 @@ export async function POST(req: Request) {
                     atelier,
                     f: fetch,
                     maintenant: () => new Date(),
-                    dispatcher: atelier ? (projet) => atelier.demarrer(projet) : undefined,
+                    dispatcher: atelier ? (projet) => atelier.dispatcher(projet) : undefined,
                     atelierOuvertPour: async (sub) => {
                         const [u] = await db
                             .select({ email: users.email, orgs: users.orgs })

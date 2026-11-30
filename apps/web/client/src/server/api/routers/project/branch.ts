@@ -1,4 +1,5 @@
-import { atelierOuvertPour, nouveauProjetVide, SANS_ATELIER } from '@/server/atelier';
+import { atelierOuvertPour, nouveauProjetVide, SANS_ATELIER, urlApercu } from '@/server/atelier';
+import { atelierDuProjet } from '@/server/atelier/rattachement';
 import { branches, branchInsertSchema, branchUpdateSchema, canvases, createDefaultFrame, frames, fromDbBranch, fromDbFrame } from '@onlook/db';
 import type { Frame } from '@onlook/models';
 import { calculateNonOverlappingPosition, generateUniqueBranchName } from '@onlook/utility';
@@ -27,6 +28,12 @@ export const branchRouter = createTRPCRouter({
         )
         .query(async ({ ctx, input }) => {
             await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
+            // Projet créé quand la porte était fermée : un compte désormais dans la porte reçoit son atelier à l'ouverture.
+            if (await atelierOuvertPour(ctx.db, ctx.user)) {
+                await atelierDuProjet(ctx.db, input.projectId, true, { urlApercu }).catch((e: unknown) =>
+                    console.error('[atelier] rattachement impossible', e instanceof Error ? e.message : String(e)),
+                );
+            }
             const dbBranches = await ctx.db.query.branches.findMany({
                 where: input.onlyDefault ?
                     and(eq(branches.isDefault, true), eq(branches.projectId, input.projectId)) :
