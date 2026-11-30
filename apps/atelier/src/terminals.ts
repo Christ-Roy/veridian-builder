@@ -31,7 +31,11 @@ export interface Terminal {
 export class GestionnaireTerminaux {
     private terminaux = new Map<string, { term: pty.IPty; sortie: string; abonnes: Set<(d: string) => void> }>();
 
-    constructor(private readonly cwd: string) {}
+    private readonly cwd: string;
+
+    constructor(cwd: string) {
+        this.cwd = cwd;
+    }
 
     ouvrir(cols = 80, rows = 24, shell = process.env.SHELL || '/bin/sh'): Terminal {
         if (this.terminaux.size >= MAX_TERMINAUX) throw new Error('trop_de_terminaux');

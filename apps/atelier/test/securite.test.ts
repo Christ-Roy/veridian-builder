@@ -183,6 +183,8 @@ test('bornes: dimensions de terminal bornées', () => {
 function ouvrirWs(): Promise<WebSocket> {
     const ws = new WebSocket(url.replace('http', 'ws') + `/v1/ws?token=${encodeURIComponent(jeton())}`);
     return new Promise((res, rej) => {
+        // erreurs de réception (message trop gros, fermeture) : traitées par le test, jamais non gérées
+        ws.on('error', () => {});
         ws.once('open', () => res(ws));
         ws.once('error', rej);
     });

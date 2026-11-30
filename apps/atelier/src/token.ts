@@ -4,7 +4,7 @@
  *
  * Format : base64url(JSON{p,exp}) "." base64url(HMAC-SHA256(clé, base64url(JSON))). Aucune dépendance.
  */
-import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export interface TokenPayload {
     /** identifiant du projet, le démon refuse tout jeton d'un autre projet */
@@ -16,11 +16,10 @@ export interface TokenPayload {
 const b64 = (buf: Buffer) => buf.toString('base64url');
 
 /**
- * Clé d'un projet, dérivée du secret maître : sha256 hexadécimal de "<maître>:<projet>". Même formule que le gabarit
- * Nomad (`printf "%s:%s" secret projet | sha256Hex`) : le job n'a jamais le secret maître, seulement la clé du projet.
+ * Clé d'un projet : HMAC-SHA256(ATELIER_SECRET, projet), en hexadécimal. Le job reçoit cette clé, jamais le secret maître.
  */
 export function deriveProjectKey(masterSecret: string, projectId: string): string {
-    return createHash('sha256').update(`${masterSecret}:${projectId}`).digest('hex');
+    return createHmac('sha256', masterSecret).update(projectId).digest('hex');
 }
 
 export function signToken(key: string, payload: TokenPayload): string {

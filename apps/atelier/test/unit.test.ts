@@ -24,7 +24,7 @@ test('jeton expiré refusé', () => {
 
 test('jeton d un autre projet refusé', () => {
     const t = signToken(KEY, { p: 'p2', exp: NOW + 900 });
-    assert.deepEqual(verifyToken(KEY, 'p2', t, NOW), { ok: false, reason: 'projet' });
+    assert.deepEqual(verifyToken(KEY, 'p1', t, NOW), { ok: false, reason: 'projet' });
 });
 
 test('signature altérée refusée', () => {

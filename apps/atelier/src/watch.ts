@@ -27,12 +27,22 @@ export class SurveillanceFichiers {
     private minuteries = new Map<string, NodeJS.Timeout>();
     private arret = false;
 
+    private readonly racine: string;
+    private readonly exclusions: string[];
+    private readonly surEvenement: (e: EvenementFichier) => void;
+    private readonly delaiMs: number;
+
     constructor(
-        private readonly racine: string,
-        private readonly exclusions: string[] = EXCLUSIONS_PAR_DEFAUT,
-        private readonly surEvenement: (e: EvenementFichier) => void,
-        private readonly delaiMs = 30,
-    ) {}
+        racine: string,
+        exclusions: string[] = EXCLUSIONS_PAR_DEFAUT,
+        surEvenement: (e: EvenementFichier) => void,
+        delaiMs = 30,
+    ) {
+        this.racine = racine;
+        this.exclusions = exclusions;
+        this.surEvenement = surEvenement;
+        this.delaiMs = delaiMs;
+    }
 
     /** Balayage initial (hors exclusions) pour distinguer un ajout d'une modification. */
     private async balayer(dossier: string): Promise<void> {

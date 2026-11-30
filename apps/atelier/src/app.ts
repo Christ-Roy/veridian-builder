@@ -19,7 +19,7 @@ import { PathError } from './paths.ts';
 import { GestionnaireTaches, verifierArgv } from './tasks.ts';
 import { GestionnaireTerminaux, MAX_TERMINAUX } from './terminals.ts';
 import { verifyToken } from './token.ts';
-import { EvenementFichier, SurveillanceFichiers } from './watch.ts';
+import { type EvenementFichier, SurveillanceFichiers } from './watch.ts';
 
 export const VERSION_DEMON = '1';
 const CORPS_MAX = MAX_ECRITURE_OCTETS + 1024 * 1024;
@@ -47,11 +47,12 @@ export interface Demon {
 }
 
 class ErreurHttp extends Error {
-    constructor(
-        readonly statut: number,
-        readonly code: string,
-    ) {
+    readonly statut: number;
+    readonly code: string;
+    constructor(statut: number, code: string) {
         super(code);
+        this.statut = statut;
+        this.code = code;
     }
 }
 
@@ -308,6 +309,10 @@ export function creerDemon(cfg: ConfigDemon): Demon {
         // débit : fenêtre d'une seconde, au-delà la connexion est fermée (1008 : violation de politique)
         let fenetre = Date.now();
         let nombre = 0;
+        // une erreur de réception (message trop gros, trame invalide) ferme la connexion, jamais le démon
+        ws.on('error', () => {
+            ws.terminate();
+        });
         ws.on('close', () => {
             sockets--;
             clearInterval(battement);

@@ -26,7 +26,10 @@ export interface StatResultat {
 }
 
 export class Fichiers {
-    constructor(readonly racine: string) {}
+    readonly racine: string;
+    constructor(racine: string) {
+        this.racine = racine;
+    }
 
     private async abs(chemin: string): Promise<string> {
         const a = resolveInRoot(this.racine, chemin);

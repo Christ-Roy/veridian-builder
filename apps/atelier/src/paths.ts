@@ -5,11 +5,10 @@ import { lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 
 export class PathError extends Error {
-    constructor(
-        message: string,
-        readonly code: 'outside' | 'invalid',
-    ) {
+    readonly code: 'outside' | 'invalid';
+    constructor(message: string, code: 'outside' | 'invalid') {
         super(message);
+        this.code = code;
     }
 }
 

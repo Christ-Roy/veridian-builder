@@ -10,8 +10,8 @@ mkdir -p "$T/atelier" "$T/tpl"
 cp -r "$HERE/src" "$HERE/test" "$HERE/package.json" "$HERE/tsconfig.json" "$T/atelier/"
 cp -r "$HERE/template/." "$T/tpl/"
 
-(cd "$T/atelier" && npm install --no-audit --no-fund --loglevel=error >"$T/npm-atelier.log" 2>&1) || { echo '{"bilan":"non abouti","erreur":"npm atelier"}'; exit 2; }
-(cd "$T/tpl" && npm install --no-audit --no-fund --loglevel=error >"$T/npm-tpl.log" 2>&1) || { echo '{"bilan":"non abouti","erreur":"npm gabarit"}'; exit 2; }
+(cd "$T/atelier" && npx -y bun@1.3.1 install >"$T/bun-atelier.log" 2>&1) || exit 60
+(cd "$T/tpl" && npx -y bun@1.3.1 install >"$T/bun-tpl.log" 2>&1) || exit 61
 
 SECRET="secret-maitre-banc-$(date +%s)"
 PROJET="p-banc"

@@ -28,11 +28,14 @@ export class TacheLongue {
     private abonnes = new Set<(d: string) => void>();
     private arretVolontaire = false;
 
-    constructor(
-        readonly def: DefinitionTache,
-        private readonly cwd: string,
-        private readonly env: NodeJS.ProcessEnv,
-    ) {
+    readonly def: DefinitionTache;
+    private readonly cwd: string;
+    private readonly env: NodeJS.ProcessEnv;
+
+    constructor(def: DefinitionTache, cwd: string, env: NodeJS.ProcessEnv) {
+        this.def = def;
+        this.cwd = cwd;
+        this.env = env;
         if (!verifierArgv(def.argv)) throw new Error(`argv invalide pour ${def.nom}`);
     }
 
@@ -118,11 +121,7 @@ export class TacheLongue {
 export class GestionnaireTaches {
     private taches = new Map<string, TacheLongue>();
 
-    constructor(
-        private readonly cwd: string,
-        private readonly env: NodeJS.ProcessEnv,
-        defs: DefinitionTache[],
-    ) {
+    constructor(cwd: string, env: NodeJS.ProcessEnv, defs: DefinitionTache[]) {
         for (const d of defs) this.taches.set(d.nom, new TacheLongue(d, cwd, env));
     }
 
