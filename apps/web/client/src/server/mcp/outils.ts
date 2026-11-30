@@ -1,0 +1,211 @@
+/**
+ * Outils MCP de Builder (préfixe `builder.`). Chaque outil :
+ *  - vérifie l'espace (tenant_id signé, obligatoire) et l'appartenance du projet à l'utilisateur ;
+ *  - les écritures exigent un tour ouvert par Builder, lié au propriétaire, à l'espace et au projet ; chacune est journalisée ;
+ *  - les chemins sont bornés au projet, les tailles aussi.
+ * Aucun outil n'ouvre de tour : c'est l'acte de Builder (message du chat, « Construire »), jamais celui de l'IA.
+ */
+import { z } from 'zod';
+
+import type { Entrepot, TourMcp } from './entrepot';
+import type { Contexte, Outil } from './protocole';
+import type { AtelierMcp, Porteur } from './tours';
+import { normaliserChemin, normaliserDossier } from './chemin';
+import { appelDemon } from './demon';
+import { CONTENU_MAX_OCTETS } from './limites';
+import { McpErreur } from './protocole';
+import { enregistrerEcriture, exigerTour } from './tours';
+
+/** Contenu renvoyé par builder.fichier_lire : au-delà, tronqué avec un avis (sorties bornées). */
+export const LECTURE_MAX_CARACTERES = 12_000;
+
+export interface DepsOutils {
+    entrepot: Entrepot;
+    atelier: AtelierMcp | null;
+    f: typeof fetch;
+    maintenant: () => Date;
+    /** lance ou réutilise l'atelier du projet (seul outil qui peut dispatcher) */
+    dispatcher?: (
+        projet: string,
+    ) => Promise<{ agentUrl: string; apercuUrl: string; jeton: string }>;
+    /** porte d'accès à l'atelier pour ce compte (porte.ts : provisionne_max ou liste ATELIER_COMPTES_AUTORISES) */
+    atelierOuvertPour: (sub: string) => Promise<boolean>;
+}
+
+const uuid = z.string().uuid();
+const schemaChemin = z.string().max(256);
+
+function schema<T extends z.ZodRawShape>(forme: T) {
+    return z.object(forme).strict();
+}
+
+/** Arguments validés, erreur MCP stable sinon. */
+function valider<E extends z.ZodType>(entree: E, args: unknown): z.output<E> {
+    const r = entree.safeParse(args ?? {});
+    if (!r.success) throw new McpErreur('arguments_invalides', 400);
+    return r.data;
+}
+
+/** Espace (relié, membre) puis appartenance du projet, et lien du projet à CET espace. */
+async function verifierAcces(deps: DepsOutils, ctx: Contexte, projetId: string) {
+    if (ctx.tenantId === undefined) throw new McpErreur('tenant_requis', 403);
+    if (!(await deps.entrepot.espaceRelie(ctx.tenantId)))
+        throw new McpErreur('tenant_not_linked', 403);
+    if (!(await deps.entrepot.estMembreEspace(ctx.sub, ctx.tenantId)))
+        throw new McpErreur('tenant_forbidden', 403);
+    const projet = await deps.entrepot.projet(ctx.sub, projetId);
+    if (!projet) throw new McpErreur('projet_introuvable', 404);
+    if (projet.hubTenantId !== ctx.tenantId) throw new McpErreur('projet_hors_espace', 403);
+    return projet;
+}
+
+async function sessionAtelier(deps: DepsOutils, projetId: string) {
+    if (!deps.atelier) throw new McpErreur('atelier_indisponible', 503);
+    if (!(await deps.atelier.trouver(projetId)))
+        throw new McpErreur('atelier_eteint', 409, "Lancez l'aperçu pour démarrer l'atelier");
+    return deps.atelier.session(projetId);
+}
+
+function porteur(ctx: Contexte): Porteur {
+    return { sub: ctx.sub, tenantId: ctx.tenantId! };
+}
+
+export function creerOutils(deps: DepsOutils): Outil[] {
+    const tours = {
+        entrepot: deps.entrepot,
+        atelier: deps.atelier,
+        f: deps.f,
+        maintenant: deps.maintenant,
+    };
+
+    const projetsLister: Outil = {
+        nom: 'builder.projets_lister',
+        description: "Liste les projets Builder auxquels vous avez accès, dans l'espace courant.",
+        entree: schema({}),
+        lecture: true,
+        ecriture: false,
+        async executer(args, ctx) {
+            valider(schema({}), args);
+            if (ctx.tenantId === undefined) throw new McpErreur('tenant_requis', 403);
+            if (!(await deps.entrepot.espaceRelie(ctx.tenantId)))
+                throw new McpErreur('tenant_not_linked', 403);
+            if (!(await deps.entrepot.estMembreEspace(ctx.sub, ctx.tenantId)))
+                throw new McpErreur('tenant_forbidden', 403);
+            const projets = await deps.entrepot.projetsDe(ctx.sub, ctx.tenantId);
+            return { projets: projets.map((p) => ({ id: p.id, nom: p.nom })) };
+        },
+    };
+
+    const fichiersLister: Outil = {
+        nom: 'builder.fichiers_lister',
+        description: "Liste les fichiers et dossiers d'un dossier du projet (vide = racine).",
+        entree: schema({ projet: uuid, dossier: schemaChemin.optional() }),
+        lecture: true,
+        ecriture: false,
+        async executer(args, ctx) {
+            const a = valider(schema({ projet: uuid, dossier: schemaChemin.optional() }), args);
+            await verifierAcces(deps, ctx, a.projet);
+            const s = await sessionAtelier(deps, a.projet);
+            const r = await appelDemon(deps.f, s, '/v1/fs/list', {
+                path: normaliserDossier(a.dossier),
+            });
+            return { entrees: r.files ?? [] };
+        },
+    };
+
+    const fichierLire: Outil = {
+        nom: 'builder.fichier_lire',
+        description:
+            'Lit un fichier texte du projet. Contenu tronqué au-delà de 12 000 caractères.',
+        entree: schema({ projet: uuid, chemin: schemaChemin }),
+        lecture: true,
+        ecriture: false,
+        async executer(args, ctx) {
+            const a = valider(schema({ projet: uuid, chemin: schemaChemin }), args);
+            const chemin = normaliserChemin(a.chemin, { ecriture: false });
+            await verifierAcces(deps, ctx, a.projet);
+            const s = await sessionAtelier(deps, a.projet);
+            const r = await appelDemon(deps.f, s, '/v1/fs/read', {
+                path: chemin,
+                encoding: 'utf8',
+            });
+            const texte = String(r.content ?? '');
+            const tronque = texte.length > LECTURE_MAX_CARACTERES;
+            return {
+                chemin,
+                contenu: tronque ? texte.slice(0, LECTURE_MAX_CARACTERES) : texte,
+                tronque,
+            };
+        },
+    };
+
+    const ecrire = (
+        nom: 'builder.fichier_ecrire' | 'builder.fichier_creer',
+        ecraser: boolean,
+    ): Outil => ({
+        nom,
+        description: ecraser
+            ? 'Écrit un fichier du projet (remplace le contenu). Exige un tour ouvert par Builder.'
+            : "Crée un fichier du projet (refuse s'il existe). Exige un tour ouvert par Builder.",
+        entree: schema({
+            projet: uuid,
+            chemin: schemaChemin,
+            contenu: z.string().max(CONTENU_MAX_OCTETS),
+        }),
+        lecture: false,
+        ecriture: true,
+        async executer(args, ctx) {
+            const a = valider(
+                schema({
+                    projet: uuid,
+                    chemin: schemaChemin,
+                    contenu: z.string().max(CONTENU_MAX_OCTETS),
+                }),
+                args,
+            );
+            const chemin = normaliserChemin(a.chemin, { ecriture: true });
+            const octets = Buffer.byteLength(a.contenu, 'utf8');
+            if (octets > CONTENU_MAX_OCTETS) throw new McpErreur('contenu_trop_grand', 413);
+            await verifierAcces(deps, ctx, a.projet);
+            // Hors tour : refus, avant tout appel à l'atelier.
+            const tour: TourMcp = await exigerTour(tours, porteur(ctx), a.projet);
+            const s = await sessionAtelier(deps, a.projet);
+            await appelDemon(deps.f, s, '/v1/fs/write', {
+                path: chemin,
+                content: a.contenu,
+                encoding: 'utf8',
+                overwrite: ecraser,
+            });
+            await enregistrerEcriture(tours, tour, chemin, octets);
+            return { chemin, octets };
+        },
+    });
+
+    const apercu: Outil = {
+        nom: 'builder.apercu_lancer',
+        description: "Lance (ou relance) l'aperçu du projet et donne son adresse.",
+        entree: schema({ projet: uuid, relancer: z.boolean().optional() }),
+        lecture: false,
+        ecriture: false,
+        async executer(args, ctx) {
+            const a = valider(schema({ projet: uuid, relancer: z.boolean().optional() }), args);
+            await verifierAcces(deps, ctx, a.projet);
+            // Porte d'accès d'abord : un compte hors porte ne déclenche AUCUN dispatch.
+            if (!(await deps.atelierOuvertPour(ctx.sub)))
+                throw new McpErreur('atelier_non_ouvert', 403);
+            if (!deps.dispatcher) throw new McpErreur('atelier_indisponible', 503);
+            const s = await deps.dispatcher(a.projet);
+            await appelDemon(deps.f, s, `/v1/tasks/dev/${a.relancer ? 'restart' : 'start'}`, {});
+            return { url: s.apercuUrl };
+        },
+    };
+
+    return [
+        projetsLister,
+        fichiersLister,
+        fichierLire,
+        ecrire('builder.fichier_ecrire', true),
+        ecrire('builder.fichier_creer', false),
+        apercu,
+    ];
+}

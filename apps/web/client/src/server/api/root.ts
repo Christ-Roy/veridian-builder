@@ -15,6 +15,7 @@ import {
     userRouter,
 } from './routers';
 import { branchRouter } from './routers/project/branch';
+import { tourRouter } from './routers/tour';
 
 /**
  * This is the primary router for your server.
@@ -36,6 +37,7 @@ export const appRouter = createTRPCRouter({
     github: githubRouter,
     usage: usageRouter,
     publish: publishRouter,
+    tour: tourRouter,
 });
 
 // export type definition of API

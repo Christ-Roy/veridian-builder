@@ -17,7 +17,8 @@ export const fromDbProject = (
     };
 };
 
-export const toDbProject = (project: Project): DbProject => {
+// hubTenantId est absent du modèle Project : le mapper ne le pose pas (ni null, ni écrasé à la mise à jour).
+export const toDbProject = (project: Project): Omit<DbProject, 'hubTenantId'> & { hubTenantId?: string | null } => {
     const { previewImgUrl, previewImgPath, previewImgBucket, updatedPreviewImgAt } = toDbPreviewImg(project.metadata.previewImg);
     return {
         id: project.id,

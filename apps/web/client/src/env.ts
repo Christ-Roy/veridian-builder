@@ -24,6 +24,10 @@ export const env = createEnv({
         FREESTYLE_API_KEY: z.string().optional(),
         // Publication des sites (domaine des sites : jamais en dur) et démon de l'atelier
         SITES_DOMAINE: z.string().optional(),
+        // Serveur MCP d'app (CONTRAT-MCP, validé par le Hub) : valeurs publiques, pas des secrets.
+        MCP_ISSUER: z.string().default('https://app.veridian.site'),
+        MCP_AUDIENCE: z.string().default('https://builder.app.veridian.site/api/mcp'),
+        MCP_HUB_JWKS_URL: z.string().default('https://app.veridian.site/.well-known/jwks.json'),
         ATELIER_SECRET: z.string().optional(),
         ATELIER_DEMON_URL_MODELE: z.string().optional(),
         // Domaine de l'aperçu des ateliers (p-<projet>.<domaine>), facultatif : sans lui, pas d'atelier.
@@ -113,6 +117,9 @@ export const env = createEnv({
         // Hosting
         FREESTYLE_API_KEY: process.env.FREESTYLE_API_KEY,
         SITES_DOMAINE: process.env.SITES_DOMAINE,
+        MCP_ISSUER: process.env.MCP_ISSUER,
+        MCP_AUDIENCE: process.env.MCP_AUDIENCE,
+        MCP_HUB_JWKS_URL: process.env.MCP_HUB_JWKS_URL,
         ATELIER_SECRET: process.env.ATELIER_SECRET,
         ATELIER_DEMON_URL_MODELE: process.env.ATELIER_DEMON_URL_MODELE,
         NEXT_PUBLIC_HOSTING_DOMAIN: process.env.NEXT_PUBLIC_HOSTING_DOMAIN,

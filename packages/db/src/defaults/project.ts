@@ -17,6 +17,7 @@ export const createDefaultProject = ({
         previewImgPath: null,
         previewImgBucket: null,
         updatedPreviewImgAt: null,
+        hubTenantId: null,
         ...overrides,
 
         // deprecated

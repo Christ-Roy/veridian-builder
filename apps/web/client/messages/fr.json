@@ -242,6 +242,13 @@
                         "name": "Chat",
                         "emptyState": "Sélectionnez un élément pour discuter avec l'IA",
                         "emptyStateStart": "Démarrez le projet pour discuter",
+                        "tour": {
+                            "titre": "Modifications de ce tour",
+                            "aucune": "Aucun fichier modifié pendant ce tour.",
+                            "annuler": "Annuler ce tour",
+                            "annulation": "Les modifications de ce tour ont été annulées.",
+                            "erreur": "Annulation impossible : {raison}"
+                        },
                         "input": {
                             "placeholder": "Saisissez votre message...",
                             "tooltip": "Discuter avec l'IA de l'élément sélectionné"

@@ -15,6 +15,13 @@
       "when": 1795999115449,
       "tag": "0001_retire_feedbacks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796037107367,
+      "tag": "0002_hub_tenant_tours",
+      "breakpoints": true
     }
   ]
 }

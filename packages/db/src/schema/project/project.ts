@@ -29,6 +29,10 @@ export const projects = pgTable('projects', {
     // deprecated
     sandboxId: varchar('sandbox_id'),
     sandboxUrl: varchar('sandbox_url'),
+
+    // espace Hub du projet (tenant_id signé du Hub), posé à la création ou à la première ouverture par le propriétaire.
+    // Nullable : sans lien, les outils MCP répondent tenant_not_linked (CONTRAT-MCP).
+    hubTenantId: varchar('hub_tenant_id'),
 });
 
 export const projectInsertSchema = createInsertSchema(projects);

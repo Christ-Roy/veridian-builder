@@ -41,6 +41,7 @@ import { z } from 'zod';
 import { projectCreateRequestRouter } from './createRequest';
 import { fork } from './fork';
 import { verifyProjectAccess, verifyProjectOwner } from './helper';
+import { poserEspaceSiVide } from './espace';
 
 export const projectRouter = createTRPCRouter({
     hasAccess: protectedProcedure
@@ -100,6 +101,7 @@ export const projectRouter = createTRPCRouter({
                 console.error('project not found');
                 return null;
             }
+            await poserEspaceSiVide(ctx.db, ctx.user, project.id, project.hubTenantId);
             return fromDbProject(project)
         }),
     getProjectWithCanvas: protectedProcedure
@@ -160,7 +162,11 @@ export const projectRouter = createTRPCRouter({
 
             return await ctx.db.transaction(async (tx) => {
                 // 1. Insert the new project
-                const [newProject] = await tx.insert(projects).values(input.project).returning();
+                // Espace Hub : l'organisation de la session (même source que contexteIaDe), jamais une valeur du client.
+                const [newProject] = await tx
+                    .insert(projects)
+                    .values({ ...input.project, hubTenantId: ctx.user.orgs[0]?.id ?? null })
+                    .returning();
                 if (!newProject) {
                     throw new Error('Failed to create project in database');
                 }

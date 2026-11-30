@@ -14,6 +14,7 @@ import path from 'node:path';
 
 import { WebSocketServer, type WebSocket } from 'ws';
 
+import * as git from './git.ts';
 import { Fichiers, MAX_ECRITURE_OCTETS } from './fsops.ts';
 import { PathError } from './paths.ts';
 import { GestionnaireTaches, verifierArgv } from './tasks.ts';
@@ -255,6 +256,20 @@ export function creerDemon(cfg: ConfigDemon): Demon {
                 .filter(Boolean)
                 .map((l) => l.slice(3));
             return envoyer(res, 200, { changedFiles });
+        }
+        // historique du tour : commit, liste, fichiers modifiés, annulation par revert (argv fixe, voir git.ts)
+        const g = /^\/v1\/git\/(commit|historique|fichiers|restaurer)$/.exec(url.pathname);
+        if (req.method === 'POST' && g) {
+            const op = g[1];
+            const r =
+                op === 'commit'
+                    ? await git.commit(cfg.racine, env, corps)
+                    : op === 'historique'
+                      ? await git.historique(cfg.racine, env)
+                      : op === 'fichiers'
+                        ? await git.fichiers(cfg.racine, env, corps)
+                        : await git.restaurer(cfg.racine, env, corps);
+            return envoyer(res, r.statut, r.corps);
         }
         const t = /^\/v1\/tasks\/([^/]+)\/(start|restart|stop)$/.exec(url.pathname);
         if (req.method === 'POST' && t) {

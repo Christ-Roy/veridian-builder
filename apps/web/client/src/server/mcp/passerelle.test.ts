@@ -1,0 +1,185 @@
+import type { JWK } from 'jose';
+import { beforeAll, beforeEach, describe, expect, it } from 'bun:test';
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose';
+import { z } from 'zod';
+
+import type { DepsPasserelle } from './passerelle';
+import type { Outil } from './protocole';
+import { RegistreJti } from '@/lib/mcp-app/jeton';
+import { LimiteDebit } from '@/lib/mcp-app/limite';
+import { CORPS_MAX_OCTETS } from './limites';
+import { traiterAppel } from './passerelle';
+import { definitionsOutils } from './protocole';
+
+const ISS = 'https://app.veridian.site';
+const AUD = 'https://builder.app.veridian.site/api/mcp';
+
+let privee: CryptoKey;
+let cles: ReturnType<typeof createLocalJWKSet>;
+
+beforeAll(async () => {
+    const paire = await generateKeyPair('ES256', { extractable: true });
+    privee = paire.privateKey;
+    const jwk: JWK = {
+        ...(await exportJWK(paire.publicKey)),
+        kid: 'hub-1',
+        alg: 'ES256',
+        use: 'sig',
+    };
+    cles = createLocalJWKSet({ keys: [jwk] });
+});
+
+let compteur = 0;
+async function jetonHub(
+    opts: { sans?: string[]; tenant?: string; duree?: string; jti?: string } = {},
+): Promise<string> {
+    const charge: Record<string, unknown> = {
+        email: 'alice@example.test',
+        tenant_id: opts.tenant ?? 'espace-A',
+        jti: opts.jti ?? `jti-${++compteur}-${Math.random().toString(36).slice(2)}`,
+    };
+    for (const c of opts.sans ?? []) delete charge[c];
+    return new SignJWT(charge)
+        .setProtectedHeader({ alg: 'ES256', kid: 'hub-1' })
+        .setIssuer(ISS)
+        .setAudience(AUD)
+        .setSubject('alice')
+        .setIssuedAt()
+        .setExpirationTime(opts.duree ?? '60s')
+        .sign(privee);
+}
+
+const outilFactice: Outil = {
+    nom: 'builder.projets_lister',
+    description: 'test',
+    entree: z.object({}).strict(),
+    lecture: true,
+    ecriture: false,
+    async executer() {
+        return { projets: [] };
+    },
+};
+
+function deps(over: Partial<DepsPasserelle> = {}): DepsPasserelle {
+    return {
+        issuer: ISS,
+        audience: AUD,
+        cles,
+        registreJti: new RegistreJti(),
+        limite: new LimiteDebit({ capacite: 1000, fenetreMs: 60_000 }),
+        utilisateurConnu: async () => true,
+        outils: () => [outilFactice],
+        journaliser: () => undefined,
+        ...over,
+    };
+}
+
+const liste = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+async function appel(
+    j: string | null,
+    texte = liste,
+    d = deps(),
+    appelHeader: string | null = 'atelier',
+) {
+    return traiterAppel(
+        { authorization: j === null ? null : `Bearer ${j}`, appel: appelHeader, texte },
+        d,
+    );
+}
+
+describe('passerelle MCP : jeton', () => {
+    it('sans jeton : 401 jeton_absent', async () => {
+        expect((await appel(null)).statut).toBe(401);
+    });
+
+    it('jeton altéré : 401', async () => {
+        const bon = await jetonHub();
+        const [h, c, s] = bon.split('.') as [string, string, string];
+        expect((await appel(`${h}.${c}.${s.slice(0, -4)}AAAA`)).statut).toBe(401);
+    });
+
+    it('jeton sans espace : 403 tenant_requis, jamais de repli sur l espace par défaut', async () => {
+        const r = await appel(await jetonHub({ sans: ['tenant_id'] }));
+        expect(r.statut).toBe(403);
+        expect(r.corps).toEqual({ error: 'tenant_requis' });
+    });
+
+    it('jeton de plus de 60 s : 401', async () => {
+        expect((await appel(await jetonHub({ duree: '5m' }))).statut).toBe(401);
+    });
+
+    it('rejeu d un jti : 401 jeton_rejoue à la seconde présentation', async () => {
+        const j = await jetonHub({ jti: 'unique-1' });
+        const d = deps();
+        expect((await appel(j, liste, d)).statut).toBe(200);
+        expect((await appel(j, liste, d)).corps).toEqual({ error: 'jeton_rejoue' });
+    });
+
+    it('utilisateur inconnu du Builder : 401 hub_user_unknown', async () => {
+        const r = await appel(
+            await jetonHub(),
+            liste,
+            deps({ utilisateurConnu: async () => false }),
+        );
+        expect(r.corps).toEqual({ error: 'hub_user_unknown' });
+    });
+});
+
+describe('passerelle MCP : débit et corps', () => {
+    it('au-delà du débit : 429 avec Retry-After', async () => {
+        const d = deps({ limite: new LimiteDebit({ capacite: 1, fenetreMs: 60_000 }) });
+        await appel(await jetonHub(), liste, d);
+        const r = await appel(await jetonHub(), liste, d);
+        expect(r.statut).toBe(429);
+        expect(r.entetes?.['Retry-After']).toBe('30');
+    });
+
+    it('corps trop grand : 413, avant tout traitement', async () => {
+        const gros = 'x'.repeat(CORPS_MAX_OCTETS + 1);
+        expect((await appel(await jetonHub(), gros)).statut).toBe(413);
+    });
+
+    it('JSON invalide : 400 avec code JSON-RPC', async () => {
+        const r = await appel(await jetonHub(), '{pas du json');
+        expect(r.statut).toBe(400);
+    });
+});
+
+describe('passerelle MCP : protocole', () => {
+    it('tools/list rend les outils avec leurs annotations', async () => {
+        const r = await appel(await jetonHub());
+        expect(r.statut).toBe(200);
+        const outils = (r.corps as { result: { tools: { name: string; annotations: unknown }[] } })
+            .result.tools;
+        expect(outils.map((o) => o.name)).toEqual(['builder.projets_lister']);
+    });
+
+    it('une notification (sans id) rend 202 sans corps', async () => {
+        const r = await appel(
+            await jetonHub(),
+            JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+        );
+        expect(r.statut).toBe(202);
+        expect(r.corps).toBeNull();
+    });
+
+    it('la journalisation reçoit l en-tête d appel, sans l utiliser comme autorité', async () => {
+        const vus: string[] = [];
+        const d = deps({ journaliser: (i) => vus.push(`${i.appel}|${i.sub}`) });
+        await appel(await jetonHub(), liste, d, 'atelier');
+        expect(vus).toEqual(['atelier|alice']);
+    });
+
+    it('en-tête d appel absent : aucune différence d autorisation', async () => {
+        expect((await appel(await jetonHub(), liste, deps(), null)).statut).toBe(200);
+    });
+
+    it('définitions : noms et annotations relayés', () => {
+        const d = definitionsOutils([outilFactice]);
+        expect(d[0]).toMatchObject({
+            name: 'builder.projets_lister',
+            annotations: { readOnlyHint: true, destructiveHint: false },
+        });
+    });
+});

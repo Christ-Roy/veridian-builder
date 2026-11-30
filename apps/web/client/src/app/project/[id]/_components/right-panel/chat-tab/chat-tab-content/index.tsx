@@ -28,6 +28,7 @@ export const ChatTabContent = ({
                 isStreaming={isStreaming}
                 error={error}
                 onEditMessage={editMessage}
+                projectId={projectId}
             />
             <ErrorSection isStreaming={isStreaming} onSendMessage={sendMessage} />
             <ChatInput

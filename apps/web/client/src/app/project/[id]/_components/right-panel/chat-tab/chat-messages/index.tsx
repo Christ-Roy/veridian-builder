@@ -16,6 +16,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback } from 'react';
 import { AssistantMessage } from './assistant-message';
 import { ErrorMessage } from './error-message';
+import { TourRecap } from './tour-recap';
 import { UserMessage } from './user-message';
 
 interface ChatMessagesProps {
@@ -23,6 +24,7 @@ interface ChatMessagesProps {
     onEditMessage: EditMessage;
     isStreaming: boolean;
     error?: Error;
+    projectId: string;
 }
 
 export const ChatMessages = observer(({
@@ -30,6 +32,7 @@ export const ChatMessages = observer(({
     onEditMessage,
     isStreaming,
     error,
+    projectId,
 }: ChatMessagesProps) => {
     const editorEngine = useEditorEngine();
     const t = useTranslations();
@@ -83,6 +86,10 @@ export const ChatMessages = observer(({
                     <Icons.LoadingSpinner className="animate-spin" />
                     <p>{t('editorChrome.chat.thinking')}</p>
                 </div>}
+                {/* Modifications du tour, après la réponse terminée de l'assistant : liste et annulation. */}
+                {!isStreaming && messages[messages.length - 1]?.role === 'assistant' && (
+                    <TourRecap projectId={projectId} />
+                )}
             </ConversationContent>
             <ConversationScrollButton />
         </Conversation>

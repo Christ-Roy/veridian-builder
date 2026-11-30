@@ -6,6 +6,8 @@ import { ChatType, type ChatMessage, type ChatMetadata } from '@onlook/models';
 import type { NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
+import { db } from '@onlook/db/src/client';
+import { fermerTourPourConversation, ouvrirTourPourMessage } from '@/server/mcp/service';
 import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';
 import { reponseErreurChat } from './helpers/reponse';
 
@@ -71,6 +73,8 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
         if (chatType === ChatType.EDIT) {
             usageRecord = await incrementUsage(req, traceId);
         }
+        // Geste de l'utilisateur : ce message ouvre le tour d'écriture de l'IA sur le projet (fermé en fin de flux).
+        await ouvrirTourPourMessage(db, user.id, conversationId);
         const stream = createRootAgentStream({
             chatType,
             contexte: contexteIaDe(user, conversationId),
@@ -91,6 +95,8 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
                     } satisfies ChatMetadata;
                 },
                 onFinish: async ({ messages: finalMessages }) => {
+                    // Fin de réponse : le tour d'écriture se ferme (commit de fin), avant tout autre traitement.
+                    await fermerTourPourConversation(db, user.id, conversationId);
                     const messagesToStore = finalMessages
                         .filter(msg =>
                             (msg.role === 'user' || msg.role === 'assistant')
@@ -102,7 +108,11 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
                         messages: messagesToStore,
                     });
                 },
-                onError: errorHandler,
+                onError: (error) => {
+                    // Réponse en erreur : le tour se ferme aussi (sans attendre l'expiration).
+                    void fermerTourPourConversation(db, user.id, conversationId);
+                    return errorHandler(error);
+                },
             }
         );
     } catch (error) {

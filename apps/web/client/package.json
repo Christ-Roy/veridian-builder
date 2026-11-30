@@ -20,7 +20,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "eslint --fix .",
     "typecheck": "tsc --noEmit",
-    "test": "bun test src/lib src/app/api src/server/publication src/server/api/routers/project",
+    "test": "bun test src/lib src/app/api src/server/publication src/server/api/routers/project src/server/mcp",
     "build": "next build",
     "start": "next start",
     "preview": "bun run build && bun run start",
@@ -113,6 +113,7 @@
   },
   "devDependencies": {
     "@chromatic-com/storybook": "^4.1.2",
+    "@electric-sql/pglite": "0.6.1",
     "@eslint/eslintrc": "^3.3.1",
     "@onlook/eslint": "*",
     "@onlook/typescript": "*",
