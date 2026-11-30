@@ -119,7 +119,12 @@ export class RegistreJti {
     /** true si le jti est neuf (et le retient), false si déjà vu dans la fenêtre. */
     premier(jti: string): boolean {
         const t = this.maintenant();
-        for (const [k, jusque] of this.vus) if (jusque <= t) this.vus.delete(k);
+        // Fenêtre constante : l'ordre d'insertion est l'ordre d'expiration. On s'arrête à la première entrée encore valide
+        // (le 30/11, le parcours complet à chaque appel rendait le remplissage quadratique : 6,9 s, pre-push en échec).
+        for (const [k, jusque] of this.vus) {
+            if (jusque > t) break;
+            this.vus.delete(k);
+        }
         if (this.vus.has(jti)) return false;
         if (this.vus.size >= MAX_JTI) {
             const plusAncien = this.vus.keys().next().value;
