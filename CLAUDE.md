@@ -37,10 +37,11 @@ atelier), prouver chacune (typecheck, tests vus échouer, CI verte), puis suppri
 
 ## Décisions et dépendances en attente
 
-- **Domaine d'aperçu et des sites publiés** : jamais sous `.veridian.site` (cookie de session du Hub, contrat §6bis.2).
-  Robert propose `agence-veridian.fr` : à confirmer ; ce domaine sert à la prospection par mail, du contenu utilisateur
-  y exposerait sa réputation d'envoi. Alternative : un domaine dédié. En attendant : `APERCU_DOMAINE` et `SITES_DOMAINE`
-  en variable, essais avec nos seuls comptes de test, Traefik retire Cookie et Set-Cookie sur l'aperçu.
+- **Domaine d'aperçu et des sites publiés : TRANCHÉ par Robert le 30/11, en connaissance de cause** :
+  `agence-veridian.fr` (aperçus `p-<projet>` et `a-<projet>.apercu.agence-veridian.fr`, sites `<slug>.agence-veridian.fr`).
+  Risque assumé : ce domaine envoie la prospection, une page malveillante publiée peut faire lister tout le domaine.
+  Jamais sous `.veridian.site` (cookie du Hub, contrat §6bis.2). En variable : `APERCU_DOMAINE`, `SITES_DOMAINE`.
+  Certificats wildcard et route : session infra. Traefik retire Cookie et Set-Cookie sur l'aperçu.
 - **Runtime isolé** (Kata ou gVisor) : fenêtre annoncée par la session infra (redémarrage du démon Docker du nœud).
 - **Réseau des bacs à sable** : pont dédié en préparation par l'infra (sortie : registre npm et Hub seulement) ;
   namespace `builder`, ports 8080 (démon) et 3000 (aperçu) transmis.
