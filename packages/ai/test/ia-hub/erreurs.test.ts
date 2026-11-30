@@ -18,10 +18,11 @@ const ABONNEMENT =
     "Veridian Builder ne se branche pas sur votre abonnement Claude : ses outils s'exécutent dans votre navigateur. Branchez une clé d'API (OpenAI, Anthropic, Mistral ou OpenRouter) dans Veridian.";
 
 describe('refus du relais du Hub : jamais d’erreur muette', () => {
-    it('abonnement Claude hors Builder (400) : le message du Hub, tel quel', () => {
+    it('abonnement Claude (400) : annonce l’abonnement, ne demande jamais de clé (Robert, 30/11)', () => {
         const e = traduireErreurIa(refusHub(400, 'abonnement_hors_builder', ABONNEMENT));
         expect(e?.code).toBe(IaCodeErreur.ABONNEMENT_HORS_BUILDER);
-        expect(e?.message).toBe(ABONNEMENT);
+        expect(e?.message).toContain('abonnement Claude est bien connecté');
+        expect(e?.message).not.toMatch(/clé d'API dans|Branchez/);
     });
 
     it('aucune IA branchée (403) : carte « Connecter Claude » avec le message du Hub', () => {

@@ -59,7 +59,7 @@ const CarteConnecterClaude = ({ message }: { message: string }) => {
 };
 
 // Refus que seul un réglage de l'IA au Hub résout (clé d'API, modèle) : message du Hub et lien vers l'espace IA.
-const CODES_REGLAGE_IA = new Set(['ia_abonnement_hors_builder', 'ia_cle_refusee', 'ia_modele_hors_branchement', 'ia_eteinte']);
+const CODES_REGLAGE_IA = new Set(['ia_cle_refusee', 'ia_modele_hors_branchement', 'ia_eteinte']);
 
 const CarteReglageIa = ({ message, eteinte }: { message: string; eteinte?: boolean }) => {
     // Éteinte : l'interrupteur vit sur la page IA du Hub, pas dans le formulaire de clé.
@@ -109,6 +109,20 @@ export const ErrorMessage = observer(({ error: chatError }: ErrorMessageProps) =
 
     if (iaCode === 'ia_sans_moteur') {
         return <CarteConnecterClaude message={errorMessage ?? "Votre IA n'est pas encore connectée."} />;
+    }
+
+    // Abonnement Claude connecté : rien à régler, surtout pas de clé. Annonce sans bouton, en attendant Claude Code
+    // dans l'atelier du projet (Hub, 30/11 : « ne le renvoie pas vers ?cle=1 »).
+    if (iaCode === 'ia_abonnement_hors_builder') {
+        return (
+            <div
+                data-veridian-ia="abonnement-a-venir"
+                className="flex w-full flex-row items-center justify-center gap-2 p-2 px-4 pb-4 text-small text-foreground-secondary"
+            >
+                <Icons.InfoCircled className="w-6" />
+                <p className="w-5/6 text-wrap overflow-auto">{errorMessage}</p>
+            </div>
+        );
     }
 
     if (iaCode && CODES_REGLAGE_IA.has(iaCode)) {

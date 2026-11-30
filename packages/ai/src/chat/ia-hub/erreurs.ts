@@ -23,7 +23,7 @@ export const MESSAGES_IA: Record<IaCodeErreur, string> = {
     [IaCodeErreur.IDENTITE_ABSENTE]:
         'Identité Veridian incomplète : votre compte n’a pas d’organisation active. Ouvrez votre espace Veridian, puis reconnectez-vous.',
     [IaCodeErreur.ABONNEMENT_HORS_BUILDER]:
-        "Veridian Builder ne se branche pas sur votre abonnement Claude. Branchez une clé d'API dans votre espace Veridian.",
+        "Votre abonnement Claude est bien connecté. L'IA de Builder sur votre abonnement arrive : elle travaillera directement dans votre projet, sans clé ni réglage de votre part.",
     [IaCodeErreur.CLE_REFUSEE]: "Votre clé d'API a été refusée par son fournisseur. Vérifiez-la dans votre espace Veridian.",
     [IaCodeErreur.ETEINTE]:
         "Vous avez éteint l'assistant pour Veridian Builder. Rallumez-le dans votre espace Veridian, rubrique Assistants IA.",
@@ -39,7 +39,8 @@ const PAR_CODE: Record<string, { code: IaCodeErreur; messageHub: boolean }> = {
     sans_moteur: { code: IaCodeErreur.SANS_MOTEUR, messageHub: false },
     moteur_absent: { code: IaCodeErreur.SANS_MOTEUR, messageHub: false },
     pas_de_branchement: { code: IaCodeErreur.SANS_MOTEUR, messageHub: true },
-    abonnement_hors_builder: { code: IaCodeErreur.ABONNEMENT_HORS_BUILDER, messageHub: true },
+    // Message de l'app, jamais celui du Hub : il demandait une clé, alors que l'abonnement sera servi dans l'atelier (Hub, 30/11).
+    abonnement_hors_builder: { code: IaCodeErreur.ABONNEMENT_HORS_BUILDER, messageHub: false },
     modele_hors_branchement: { code: IaCodeErreur.MODELE_HORS_BRANCHEMENT, messageHub: true },
     initiative_utilisateur_requise: { code: IaCodeErreur.INITIATIVE, messageHub: true },
     adresse_non_prouvee: { code: IaCodeErreur.ACCES, messageHub: true },
