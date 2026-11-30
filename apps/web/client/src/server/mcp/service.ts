@@ -119,7 +119,9 @@ export async function fichiersDuDernierTour(
     if (!porteur) return [];
     const e = entrepotDrizzle(db);
     const dernier = await e.dernierTourFerme(sub, projetId);
-    const atelier = orchestrateurDepuisEnv();
+    // Vue par PROJET (atelier de la branche par défaut), comme l'ouverture et l'annulation. Le 30/11, cette lecture
+    // cherchait l'atelier par l'identifiant du projet : jamais trouvé, « fichiers du tour : 0 » à chaque tour.
+    const atelier = depsDe(db).atelier;
     if (
         !dernier?.commitDebut ||
         !dernier.commitFin ||
@@ -127,7 +129,7 @@ export async function fichiersDuDernierTour(
         !(await atelier.trouver(projetId))
     )
         return [];
-    const r = await appelDemon(fetch, atelier.session(projetId), '/v1/git/fichiers', {
+    const r = await appelDemon(fetch, await atelier.session(projetId), '/v1/git/fichiers', {
         de: dernier.commitDebut,
         a: dernier.commitFin,
     });
