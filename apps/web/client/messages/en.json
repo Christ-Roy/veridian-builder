@@ -1336,5 +1336,16 @@
             "deploymentCancelled": "Deployment cancelled",
             "cancelFailed": "Failed to cancel deployment"
         }
+    },
+    "publication": {
+        "published": "Site published",
+        "publishedDescription": "Live at {url}",
+        "publishFailed": "Publication failed",
+        "unpublished": "Site unpublished",
+        "unpublishFailed": "Unpublishing failed",
+        "domainUnavailable": "Custom domain is not available yet",
+        "cancelUnavailable": "Cancelling is not possible: publication is a single request",
+        "statusLive": "Site live",
+        "statusUnpublished": "Site unpublished"
     }
 }
