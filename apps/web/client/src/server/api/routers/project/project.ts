@@ -1,7 +1,9 @@
-import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
-import { ecrireFichier } from '@/lib/stockage/fichiers';
-import { trackEvent } from '@/utils/analytics/server';
 import { TRPCError } from '@trpc/server';
+import { generateText } from 'ai';
+import { and, count, eq, ne } from 'drizzle-orm';
+import { z } from 'zod';
+
+import type { Canvas, UserCanvas } from '@onlook/db';
 import { initModel } from '@onlook/ai';
 import { STORAGE_BUCKETS } from '@onlook/constants';
 import {
@@ -26,22 +28,22 @@ import {
     toDbPreviewImg,
     userCanvases,
     userProjects,
-    type Canvas,
-    type UserCanvas
 } from '@onlook/db';
 import { compressImageServer } from '@onlook/image-server';
 import { IA_MODELES, LLMProvider, ProjectCreateRequestStatus, ProjectRole } from '@onlook/models';
-import { contexteIaDe } from '@/server/ia/contexte';
 import { getScreenshotPath } from '@onlook/utility';
-import { generateText } from 'ai';
-import { and, count, eq, ne } from 'drizzle-orm';
+
 import { depasse, PLANS } from '@/lib/plans';
+import { ecrireFichier } from '@/lib/stockage/fichiers';
+import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
+import { orchestrateurDepuisEnv, purgerAteliers } from '@/server/atelier';
+import { contexteIaDe } from '@/server/ia/contexte';
 import { niveauDeUtilisateur } from '@/server/publication/plans';
-import { z } from 'zod';
+import { trackEvent } from '@/utils/analytics/server';
 import { projectCreateRequestRouter } from './createRequest';
+import { poserEspaceSiVide } from './espace';
 import { fork } from './fork';
 import { verifyProjectAccess, verifyProjectOwner } from './helper';
-import { poserEspaceSiVide } from './espace';
 
 export const projectRouter = createTRPCRouter({
     hasAccess: protectedProcedure
@@ -66,29 +68,46 @@ export const projectRouter = createTRPCRouter({
                 await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
                 // Capture serveur retirée avec Firecrawl (aucun service tiers) : la vignette
                 // reste inchangée. Remplacement à trancher (navigateur propre, lot à venir).
-                throw new Error('Capture de la vignette désactivée : le service de capture a été retiré');
+                throw new Error(
+                    'Capture de la vignette désactivée : le service de capture a été retiré',
+                );
             } catch (error) {
                 console.error('Error capturing project screenshot:', error);
-                return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
+                return {
+                    success: false,
+                    error: error instanceof Error ? error.message : 'Unknown error',
+                };
             }
         }),
     list: protectedProcedure
-        .input(z.object({
-            limit: z.number().optional(),
-            excludeProjectId: z.string().optional(),
-        }).optional())
+        .input(
+            z
+                .object({
+                    limit: z.number().optional(),
+                    excludeProjectId: z.string().optional(),
+                })
+                .optional(),
+        )
         .query(async ({ ctx, input }) => {
             const fetchedUserProjects = await ctx.db.query.userProjects.findMany({
-                where: input?.excludeProjectId ? and(
-                    eq(userProjects.userId, ctx.user.id),
-                    ne(userProjects.projectId, input.excludeProjectId),
-                ) : eq(userProjects.userId, ctx.user.id),
+                where: input?.excludeProjectId
+                    ? and(
+                          eq(userProjects.userId, ctx.user.id),
+                          ne(userProjects.projectId, input.excludeProjectId),
+                      )
+                    : eq(userProjects.userId, ctx.user.id),
                 with: {
                     project: true,
                 },
                 limit: input?.limit,
             });
-            return fetchedUserProjects.map((userProject) => fromDbProject(userProject.project)).sort((a, b) => new Date(b.metadata.updatedAt).getTime() - new Date(a.metadata.updatedAt).getTime());
+            return fetchedUserProjects
+                .map((userProject) => fromDbProject(userProject.project))
+                .sort(
+                    (a, b) =>
+                        new Date(b.metadata.updatedAt).getTime() -
+                        new Date(a.metadata.updatedAt).getTime(),
+                );
         }),
     get: protectedProcedure
         .input(z.object({ projectId: z.string() }))
@@ -102,7 +121,7 @@ export const projectRouter = createTRPCRouter({
                 return null;
             }
             await poserEspaceSiVide(ctx.db, ctx.user, project.id, project.hubTenantId);
-            return fromDbProject(project)
+            return fromDbProject(project);
         }),
     getProjectWithCanvas: protectedProcedure
         .input(z.object({ projectId: z.string() }))
@@ -126,7 +145,8 @@ export const projectRouter = createTRPCRouter({
                 return null;
             }
             const canvas: Canvas = project.canvas ?? createDefaultCanvas(project.id);
-            const userCanvas: UserCanvas = project.canvas?.userCanvases[0] ?? createDefaultUserCanvas(ctx.user.id, canvas.id);
+            const userCanvas: UserCanvas =
+                project.canvas?.userCanvases[0] ?? createDefaultUserCanvas(ctx.user.id, canvas.id);
 
             return {
                 project: fromDbProject(project),
@@ -135,24 +155,34 @@ export const projectRouter = createTRPCRouter({
             };
         }),
     create: protectedProcedure
-        .input(z.object({
-            project: projectInsertSchema,
-            userId: z.string(),
-            sandboxId: z.string(),
-            sandboxUrl: z.string(),
-            creationData: projectCreateRequestInsertSchema
-                .omit({
-                    projectId: true,
-                })
-                .optional(),
-        }))
+        .input(
+            z.object({
+                project: projectInsertSchema,
+                userId: z.string(),
+                sandboxId: z.string(),
+                sandboxUrl: z.string(),
+                creationData: projectCreateRequestInsertSchema
+                    .omit({
+                        projectId: true,
+                    })
+                    .optional(),
+            }),
+        )
         .mutation(async ({ ctx, input }) => {
             // Limite de projets du plan (lib/plans.ts) : seuls les projets dont l'utilisateur est propriétaire comptent.
-            const niveau = await niveauDeUtilisateur(ctx.db, ctx.user.orgs.map((o) => o.id));
+            const niveau = await niveauDeUtilisateur(
+                ctx.db,
+                ctx.user.orgs.map((o) => o.id),
+            );
             const [ligne] = await ctx.db
                 .select({ total: count() })
                 .from(userProjects)
-                .where(and(eq(userProjects.userId, ctx.user.id), eq(userProjects.role, ProjectRole.OWNER)));
+                .where(
+                    and(
+                        eq(userProjects.userId, ctx.user.id),
+                        eq(userProjects.role, ProjectRole.OWNER),
+                    ),
+                );
             if (depasse(niveau, 'projets', Number(ligne?.total ?? 0))) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
@@ -229,9 +259,11 @@ export const projectRouter = createTRPCRouter({
         }),
     fork,
     generateName: protectedProcedure
-        .input(z.object({
-            prompt: z.string(),
-        }))
+        .input(
+            z.object({
+                prompt: z.string(),
+            }),
+        )
         .mutation(async ({ ctx, input }): Promise<string> => {
             try {
                 const { model } = initModel({
@@ -251,7 +283,11 @@ export const projectRouter = createTRPCRouter({
                 });
 
                 const generatedName = result.text.trim();
-                if (generatedName && generatedName.length > 0 && generatedName.length <= MAX_NAME_LENGTH) {
+                if (
+                    generatedName &&
+                    generatedName.length > 0 &&
+                    generatedName.length <= MAX_NAME_LENGTH
+                ) {
                     return generatedName;
                 }
 
@@ -264,11 +300,21 @@ export const projectRouter = createTRPCRouter({
     delete: protectedProcedure
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
-            await ctx.db.transaction(async (tx) => {
+            // Ateliers du projet relevés avant la suppression (les branches partent en cascade avec la ligne).
+            const ateliers = await ctx.db.transaction(async (tx) => {
                 await verifyProjectOwner(tx, ctx.user.id, input.id);
+                const projet = await tx.query.projects.findFirst({
+                    where: eq(projects.id, input.id),
+                });
+                const lesBranches = await tx.query.branches.findMany({
+                    where: eq(branches.projectId, input.id),
+                });
                 await tx.delete(userProjects).where(eq(userProjects.projectId, input.id));
                 await tx.delete(projects).where(eq(projects.id, input.id));
+                return [projet?.sandboxId, ...lesBranches.map((b) => b.sandboxId)];
             });
+            // Après coup : la suppression ne dépend jamais de Nomad ; un échec de purge est journalisé, à rejouer.
+            await purgerAteliers(orchestrateurDepuisEnv(), ateliers);
         }),
     getPreviewProjects: protectedProcedure
         .input(z.object({ userId: z.string() }))
@@ -289,63 +335,79 @@ export const projectRouter = createTRPCRouter({
         }),
     update: protectedProcedure.input(projectUpdateSchema).mutation(async ({ ctx, input }) => {
         await verifyProjectAccess(ctx.db, ctx.user.id, input.id);
-        const [updatedProject] = await ctx.db.update(projects).set({
-            ...input,
-            updatedAt: new Date(),
-        }).where(
-            eq(projects.id, input.id)
-        ).returning();
+        const [updatedProject] = await ctx.db
+            .update(projects)
+            .set({
+                ...input,
+                updatedAt: new Date(),
+            })
+            .where(eq(projects.id, input.id))
+            .returning();
         if (!updatedProject) {
             throw new Error('Project not found');
         }
         return fromDbProject(updatedProject);
     }),
-    addTag: protectedProcedure.input(z.object({
-        projectId: z.string(),
-        tag: z.string(),
-    })).mutation(async ({ ctx, input }) => {
-        await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
-        const project = await ctx.db.query.projects.findFirst({
-            where: eq(projects.id, input.projectId),
-        });
+    addTag: protectedProcedure
+        .input(
+            z.object({
+                projectId: z.string(),
+                tag: z.string(),
+            }),
+        )
+        .mutation(async ({ ctx, input }) => {
+            await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
+            const project = await ctx.db.query.projects.findFirst({
+                where: eq(projects.id, input.projectId),
+            });
 
-        if (!project) {
-            throw new Error('Project not found');
-        }
+            if (!project) {
+                throw new Error('Project not found');
+            }
 
-        const currentTags = project.tags ?? [];
-        const newTags = currentTags.includes(input.tag)
-            ? currentTags
-            : [...currentTags, input.tag];
+            const currentTags = project.tags ?? [];
+            const newTags = currentTags.includes(input.tag)
+                ? currentTags
+                : [...currentTags, input.tag];
 
-        await ctx.db.update(projects).set({
-            tags: newTags,
-            updatedAt: new Date(),
-        }).where(eq(projects.id, input.projectId));
+            await ctx.db
+                .update(projects)
+                .set({
+                    tags: newTags,
+                    updatedAt: new Date(),
+                })
+                .where(eq(projects.id, input.projectId));
 
-        return { success: true, tags: newTags };
-    }),
-    removeTag: protectedProcedure.input(z.object({
-        projectId: z.string(),
-        tag: z.string(),
-    })).mutation(async ({ ctx, input }) => {
-        await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
-        const project = await ctx.db.query.projects.findFirst({
-            where: eq(projects.id, input.projectId),
-        });
+            return { success: true, tags: newTags };
+        }),
+    removeTag: protectedProcedure
+        .input(
+            z.object({
+                projectId: z.string(),
+                tag: z.string(),
+            }),
+        )
+        .mutation(async ({ ctx, input }) => {
+            await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
+            const project = await ctx.db.query.projects.findFirst({
+                where: eq(projects.id, input.projectId),
+            });
 
-        if (!project) {
-            throw new Error('Project not found');
-        }
+            if (!project) {
+                throw new Error('Project not found');
+            }
 
-        const currentTags = project.tags ?? [];
-        const newTags = currentTags.filter(tag => tag !== input.tag);
+            const currentTags = project.tags ?? [];
+            const newTags = currentTags.filter((tag) => tag !== input.tag);
 
-        await ctx.db.update(projects).set({
-            tags: newTags,
-            updatedAt: new Date(),
-        }).where(eq(projects.id, input.projectId));
+            await ctx.db
+                .update(projects)
+                .set({
+                    tags: newTags,
+                    updatedAt: new Date(),
+                })
+                .where(eq(projects.id, input.projectId));
 
-        return { success: true, tags: newTags };
-    }),
+            return { success: true, tags: newTags };
+        }),
 });

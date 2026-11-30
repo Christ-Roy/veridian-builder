@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+
+import type { ClientNomad } from './orchestrateur';
 import { cleDuProjet, signerJeton } from '../publication/jeton';
 import {
     AtelierIndisponible,
@@ -6,7 +8,6 @@ import {
     configAtelierDepuisEnv,
     Orchestrateur,
     ProjetInvalide,
-    type ClientNomad,
 } from './orchestrateur';
 
 const PROJET = '3f9c2a1e-7b1d-4c2e-9a10-5d6e7f8a9b0c';
@@ -52,7 +53,17 @@ function fauxNomad(
             if (methode === 'GET' && brut.startsWith('/v1/job/')) {
                 const id = decodeURIComponent(brut.slice('/v1/job/'.length));
                 const j = jobs.get(id);
-                return j ? { statut: 200, corps: { ID: id, Meta: j.Meta } } : { statut: 404, corps: 'job not found' };
+                return j
+                    ? { statut: 200, corps: { ID: id, Meta: j.Meta } }
+                    : { statut: 404, corps: 'job not found' };
+            }
+            if (methode === 'POST' && brut === '/v1/job/builder-purge/dispatch') {
+                const id = `builder-purge/dispatch-${++n}-fake`;
+                jobs.set(id, {
+                    Status: 'pending',
+                    Meta: (corps as { Meta: Record<string, string> }).Meta,
+                });
+                return { statut: 200, corps: { DispatchedJobID: id, EvalID: 'e' } };
             }
             if (methode === 'POST' && brut === '/v1/job/builder-projet/dispatch') {
                 const id = `builder-projet/dispatch-${++n}-fake`;
@@ -121,7 +132,9 @@ describe('orchestrateur de l atelier', () => {
         expect(dispatch?.chemin).toBe('/v1/job/builder-projet/dispatch?namespace=builder');
         const corps = dispatch?.corps as { Meta: Record<string, string>; Payload: string };
         expect(corps.Meta).toEqual({ projet: PROJET });
-        expect(Buffer.from(corps.Payload, 'base64').toString('utf8')).toBe(cleDuProjet(SECRET, PROJET));
+        expect(Buffer.from(corps.Payload, 'base64').toString('utf8')).toBe(
+            cleDuProjet(SECRET, PROJET),
+        );
     });
 
     test('demarrer reutilise un atelier vivant du meme projet, sans nouveau dispatch', async () => {
@@ -164,7 +177,9 @@ describe('orchestrateur de l atelier', () => {
     test('le jeton porte iat (emission) et une vie de 15 min au plus, meme si on en demande davantage', async () => {
         const { client } = fauxNomad();
         const session = await new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET);
-        const charge = JSON.parse(Buffer.from(session.jeton.split('.')[0] ?? '', 'base64url').toString('utf8')) as {
+        const charge = JSON.parse(
+            Buffer.from(session.jeton.split('.')[0] ?? '', 'base64url').toString('utf8'),
+        ) as {
             iat?: number;
             exp: number;
         };
@@ -172,10 +187,12 @@ describe('orchestrateur de l atelier', () => {
         expect(charge.iat).toBe(iat);
         expect(charge.exp - iat).toBeLessThanOrEqual(900);
         expect(charge.exp - iat).toBeGreaterThan(0);
-        expect(session.expiration).toBe((charge.exp) * 1000);
+        expect(session.expiration).toBe(charge.exp * 1000);
         // signerJeton plafonne a 15 min quel que soit le demande
         const brut = signerJeton(cleDuProjet(SECRET, PROJET), PROJET, 86_400, MAINTENANT);
-        const chargeBrute = JSON.parse(Buffer.from(brut.split('.')[0] ?? '', 'base64url').toString('utf8')) as {
+        const chargeBrute = JSON.parse(
+            Buffer.from(brut.split('.')[0] ?? '', 'base64url').toString('utf8'),
+        ) as {
             iat: number;
             exp: number;
         };
@@ -197,37 +214,89 @@ describe('orchestrateur de l atelier', () => {
 
     test('arreter sans atelier ne fait rien', async () => {
         const { client, appels } = fauxNomad();
-        expect(await new Orchestrateur(CONFIG, client, () => MAINTENANT).arreter(PROJET)).toBe(false);
+        expect(await new Orchestrateur(CONFIG, client, () => MAINTENANT).arreter(PROJET)).toBe(
+            false,
+        );
         expect(appels.filter((a) => a.methode === 'DELETE')).toHaveLength(0);
     });
 
     test('Nomad refuse (403) : erreur de refus explicite, jamais une session', async () => {
         const { client } = fauxNomad({ refus: true });
-        await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET)).rejects.toBeInstanceOf(
-            AtelierRefuse,
-        );
+        await expect(
+            new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET),
+        ).rejects.toBeInstanceOf(AtelierRefuse);
     });
 
     test('Nomad injoignable : AtelierIndisponible (l editeur affiche apercu bientot disponible)', async () => {
         const { client } = fauxNomad({ injoignable: true });
-        await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET)).rejects.toBeInstanceOf(
-            AtelierIndisponible,
-        );
+        await expect(
+            new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(PROJET),
+        ).rejects.toBeInstanceOf(AtelierIndisponible);
     });
 
     test('projet mal forme refuse avant tout appel a Nomad', async () => {
         const { client, appels } = fauxNomad();
-        await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer('../../etc')).rejects.toBeInstanceOf(
-            ProjetInvalide,
-        );
+        await expect(
+            new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer('../../etc'),
+        ).rejects.toBeInstanceOf(ProjetInvalide);
         expect(appels).toHaveLength(0);
     });
 
     test('seul un UUID en minuscules est un projet : le relais ne sert que cette forme', async () => {
-        for (const id of ['projet-test-1', PROJET.toUpperCase(), PROJET.replaceAll('-', ''), `${PROJET}0`]) {
+        for (const id of [
+            'projet-test-1',
+            PROJET.toUpperCase(),
+            PROJET.replaceAll('-', ''),
+            `${PROJET}0`,
+        ]) {
             const { client, appels } = fauxNomad();
-            await expect(new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(id)).rejects.toBeInstanceOf(ProjetInvalide);
+            await expect(
+                new Orchestrateur(CONFIG, client, () => MAINTENANT).demarrer(id),
+            ).rejects.toBeInstanceOf(ProjetInvalide);
             expect(appels).toHaveLength(0);
         }
+    });
+});
+
+describe('purge du dossier d un projet supprime', () => {
+    test('arrete l atelier vivant AVANT de dispatcher builder-purge (meta projet, sans payload)', async () => {
+        const { client, appels, jobs } = fauxNomad({
+            jobs: { 'builder-projet/dispatch-0-vivant': { Status: 'running', projet: PROJET } },
+        });
+        const job = await new Orchestrateur(CONFIG, client, () => MAINTENANT).purger(PROJET);
+        const iArret = appels.findIndex((a) => a.methode === 'DELETE');
+        const iPurge = appels.findIndex((a) =>
+            a.chemin.startsWith('/v1/job/builder-purge/dispatch'),
+        );
+        expect(iArret).toBeGreaterThanOrEqual(0);
+        expect(iPurge).toBeGreaterThan(iArret);
+        expect(appels[iPurge]?.chemin).toBe('/v1/job/builder-purge/dispatch?namespace=builder');
+        expect(appels[iPurge]?.corps).toEqual({ Meta: { projet: PROJET } });
+        expect(job).toBe('builder-purge/dispatch-1-fake');
+        expect([...jobs.keys()].some((id) => id.startsWith('builder-projet/'))).toBe(false);
+    });
+
+    test('sans atelier vivant : la purge part quand meme (dossier eteint)', async () => {
+        const { client, appels } = fauxNomad();
+        await new Orchestrateur(CONFIG, client, () => MAINTENANT).purger(PROJET);
+        expect(appels.filter((a) => a.methode === 'DELETE')).toHaveLength(0);
+        expect(appels.some((a) => a.chemin.startsWith('/v1/job/builder-purge/dispatch'))).toBe(
+            true,
+        );
+    });
+
+    test('projet mal forme : aucune purge, aucun appel', async () => {
+        const { client, appels } = fauxNomad();
+        await expect(
+            new Orchestrateur(CONFIG, client, () => MAINTENANT).purger('../..'),
+        ).rejects.toBeInstanceOf(ProjetInvalide);
+        expect(appels).toHaveLength(0);
+    });
+
+    test('Nomad refuse la purge : erreur de refus, jamais un succes muet', async () => {
+        const { client } = fauxNomad({ refus: true });
+        await expect(
+            new Orchestrateur(CONFIG, client, () => MAINTENANT).purger(PROJET),
+        ).rejects.toBeInstanceOf(AtelierRefuse);
     });
 });

@@ -9,12 +9,19 @@
  */
 import { randomUUID } from 'node:crypto';
 
-import { clientTaskApi } from './taskapi';
 import { configAtelierDepuisEnv, Orchestrateur } from './orchestrateur';
+import { clientTaskApi } from './taskapi';
 
 export { atelierOuvert, listeComptesAtelier } from './porte';
 export { atelierOuvertPour } from './porte-utilisateur';
-export { AtelierIndisponible, AtelierRefuse, Orchestrateur, ProjetInvalide, type SessionAtelier } from './orchestrateur';
+export { ateliersAPurger, purgerAteliers, type LignePurge } from './purge';
+export {
+    AtelierIndisponible,
+    AtelierRefuse,
+    Orchestrateur,
+    ProjetInvalide,
+    type SessionAtelier,
+} from './orchestrateur';
 
 export function orchestrateurDepuisEnv(): Orchestrateur | null {
     const config = configAtelierDepuisEnv(process.env);

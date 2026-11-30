@@ -7,6 +7,8 @@
 import { cleDuProjet, signerJeton } from '../publication/jeton';
 
 export const JOB_ATELIER = 'builder-projet';
+/** Job de l'infra qui efface /opt/builder-ateliers/<projet> (meta `projet`, sans payload ; refuse si l'atelier vit). */
+export const JOB_PURGE = 'builder-purge';
 const PREFIXE_DISPATCH = `${JOB_ATELIER}/dispatch-`;
 /** 15 min au plus : signerJeton plafonne aussi à DUREE_JETON_MAX_S. Le client renouvelle la session avant l'expiration. */
 const DUREE_JETON_S = 900;
@@ -30,7 +32,11 @@ export interface ReponseNomad {
 
 /** Transport vers la Task API. Lève AtelierIndisponible quand Nomad ne répond pas. */
 export interface ClientNomad {
-    requete(methode: 'GET' | 'POST' | 'DELETE', chemin: string, corps?: unknown): Promise<ReponseNomad>;
+    requete(
+        methode: 'GET' | 'POST' | 'DELETE',
+        chemin: string,
+        corps?: unknown,
+    ): Promise<ReponseNomad>;
 }
 
 export interface ConfigOrchestrateur {
@@ -64,8 +70,20 @@ type Env = Record<string, string | undefined>;
 export function configAtelierDepuisEnv(env: Env): ConfigAtelier | null {
     // Interrupteur : éteint par défaut, même configuré. Seul ATELIER_ACTIF=1 l'allume.
     if (env.ATELIER_ACTIF !== '1') return null;
-    const { NOMAD_SECRETS_DIR, NOMAD_TOKEN, ATELIER_SECRET, ATELIER_DEMON_URL_MODELE, APERCU_DOMAINE } = env;
-    if (!NOMAD_SECRETS_DIR || !NOMAD_TOKEN || !ATELIER_SECRET || !ATELIER_DEMON_URL_MODELE || !APERCU_DOMAINE) {
+    const {
+        NOMAD_SECRETS_DIR,
+        NOMAD_TOKEN,
+        ATELIER_SECRET,
+        ATELIER_DEMON_URL_MODELE,
+        APERCU_DOMAINE,
+    } = env;
+    if (
+        !NOMAD_SECRETS_DIR ||
+        !NOMAD_TOKEN ||
+        !ATELIER_SECRET ||
+        !ATELIER_DEMON_URL_MODELE ||
+        !APERCU_DOMAINE
+    ) {
         return null;
     }
     return {
@@ -110,15 +128,38 @@ export class Orchestrateur {
         return this.enSerie(projet, async () => {
             const vivant = await this.trouver(projet);
             if (!vivant) return false;
-            const r = await this.appel('DELETE', `/v1/job/${encodeURIComponent(vivant)}?purge=true`);
+            const r = await this.appel(
+                'DELETE',
+                `/v1/job/${encodeURIComponent(vivant)}?purge=true`,
+            );
             if (r.statut >= 300 && r.statut !== 404) throw erreurStatut(r.statut, 'arrêt');
             return true;
         });
     }
 
+    /**
+     * Efface le dossier du projet sur le nœud : arrête d'abord l'atelier vivant (la purge refuse sinon), puis dispatche
+     * `builder-purge`. Rejouable sans risque (« rien a effacer » si le dossier est absent). Rend l'identifiant dispatché.
+     */
+    async purger(projet: string): Promise<string> {
+        verifierProjet(projet);
+        await this.arreter(projet);
+        return this.enSerie(projet, async () => {
+            const r = await this.appel('POST', `/v1/job/${JOB_PURGE}/dispatch`, {
+                Meta: { projet },
+            });
+            if (r.statut >= 300) throw erreurStatut(r.statut, 'purge');
+            const id = (r.corps as { DispatchedJobID?: unknown } | null)?.DispatchedJobID;
+            return typeof id === 'string' ? id : '';
+        });
+    }
+
     /** Identifiant du job dispatché vivant pour ce projet, ou null. */
     async trouver(projet: string): Promise<string | null> {
-        const r = await this.appel('GET', `/v1/jobs?prefix=${encodeURIComponent(PREFIXE_DISPATCH)}`);
+        const r = await this.appel(
+            'GET',
+            `/v1/jobs?prefix=${encodeURIComponent(PREFIXE_DISPATCH)}`,
+        );
         if (r.statut !== 200) throw erreurStatut(r.statut, 'lecture des jobs');
         const jobs = (Array.isArray(r.corps) ? r.corps : []) as JobNomad[];
         for (const job of jobs) {
@@ -151,7 +192,11 @@ export class Orchestrateur {
         if (r.statut >= 300) throw erreurStatut(r.statut, 'dispatch');
     }
 
-    private appel(methode: 'GET' | 'POST' | 'DELETE', chemin: string, corps?: unknown): Promise<ReponseNomad> {
+    private appel(
+        methode: 'GET' | 'POST' | 'DELETE',
+        chemin: string,
+        corps?: unknown,
+    ): Promise<ReponseNomad> {
         const sep = chemin.includes('?') ? '&' : '?';
         const cheminNs = `${chemin}${sep}namespace=${encodeURIComponent(this.config.namespace)}`;
         return this.nomad.requete(methode, cheminNs, corps).catch((e: unknown) => {
