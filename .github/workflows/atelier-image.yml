@@ -1,0 +1,48 @@
+name: Image atelier
+
+# Construit et publie l'image du bac à sable (démon + gabarit) sur ghcr.io à chaque push sur main qui touche l'atelier.
+# Dépôt public : ubuntu-latest est permis ici.
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - 'apps/atelier/**'
+            - '.github/workflows/atelier-image.yml'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    packages: write
+
+concurrency:
+    group: atelier-image
+    cancel-in-progress: false
+
+jobs:
+    image:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Connexion à ghcr.io
+              uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+
+            - name: Calcul des étiquettes
+              id: meta
+              run: |
+                  echo "sha=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+            - name: Construction et publication
+              uses: docker/build-push-action@v6
+              with:
+                  context: apps/atelier
+                  file: apps/atelier/Dockerfile
+                  push: true
+                  tags: |
+                      ghcr.io/christ-roy/builder-atelier:${{ steps.meta.outputs.sha }}
+                      ghcr.io/christ-roy/builder-atelier:latest
