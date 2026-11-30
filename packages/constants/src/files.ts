@@ -10,16 +10,18 @@ export const ONLOOK_PRELOAD_SCRIPT_FILE = 'onlook-preload-script.js';
 export const ONLOOK_DEV_PRELOAD_SCRIPT_SRC = `/${ONLOOK_PRELOAD_SCRIPT_FILE}`;
 // Path to write into sandbox
 export const ONLOOK_DEV_PRELOAD_SCRIPT_PATH = `public/${ONLOOK_PRELOAD_SCRIPT_FILE}`;
-// Fetch url to load from CDN
-const ONLOOK_PROD_PRELOAD_SCRIPT_SRC =
+// Amont (CDN tiers, commit figé) : jamais servi en production. Gardé seulement pour retirer les anciennes balises.
+const ONLOOK_UPSTREAM_CDN_PRELOAD_SRC =
     'https://cdn.jsdelivr.net/gh/onlook-dev/onlook@d3887f2/apps/web/client/public/onlook-preload-script.js';
+// Production : notre script, servi par Builder lui-même (apps/web/client/public, construit depuis apps/web/preload).
+// Chemin relatif : le navigateur de l'éditeur le charge depuis l'origine de Builder ; aucun tiers dans les sites clients.
+const ONLOOK_PROD_PRELOAD_SCRIPT_SRC = ONLOOK_DEV_PRELOAD_SCRIPT_SRC;
 // Officially exported src to load from local or CDN
 export const ONLOOK_PRELOAD_SCRIPT_SRC = isDev ? ONLOOK_DEV_PRELOAD_SCRIPT_SRC : ONLOOK_PROD_PRELOAD_SCRIPT_SRC;
 
 export const DEPRECATED_PRELOAD_SCRIPT_SRCS = [
     'https://cdn.jsdelivr.net/gh/onlook-dev/onlook@main/apps/web/client/public/onlook-preload-script.js',
-    // Intentionally reversed to deprecate non-preferred (local in prod, CDN in dev) usage.
-    isDev ? ONLOOK_PROD_PRELOAD_SCRIPT_SRC : ONLOOK_DEV_PRELOAD_SCRIPT_SRC,
+    ONLOOK_UPSTREAM_CDN_PRELOAD_SRC,
 ];
 
 export const DEFAULT_IMAGE_DIRECTORY = 'public';
