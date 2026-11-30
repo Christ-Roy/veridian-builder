@@ -79,11 +79,6 @@ export const ABOUT_LINKS: NavigationLink[] = [
         description: 'Learn about our mission',
     },
     {
-        title: 'FAQ',
-        href: Routes.FAQ,
-        description: 'Common questions',
-    },
-    {
         title: 'Book a Demo',
         href: ExternalRoutes.BOOK_DEMO,
         description: 'Schedule a demo with our team',

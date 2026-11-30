@@ -48,7 +48,6 @@ const mockUser: User = {
   avatarUrl: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jane',
   createdAt: new Date('2024-01-01'),
   updatedAt: new Date('2024-11-01'),
-  stripeCustomerId: null,
   githubInstallationId: null,
 };
 
@@ -132,7 +131,6 @@ export const MinimalUser: Story = {
       avatarUrl: null,
       createdAt: new Date(),
       updatedAt: new Date(),
-      stripeCustomerId: null,
       githubInstallationId: null,
     },
     searchQuery: '',

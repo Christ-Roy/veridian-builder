@@ -1,18 +1,13 @@
 import { DeploymentStatus } from "@onlook/models";
 import { timeAgo } from "@onlook/utility";
 import { ActionSection } from "./action";
-import { NoCustomDomain } from "./no-domain";
 import { useCustomDomainContext } from "./provider";
 
 export const DomainSection = () => {
-    const { isPro, customDomain, deployment, isDeploying } = useCustomDomainContext();
+    const { customDomain, deployment, isDeploying } = useCustomDomainContext();
 
     if (!customDomain) {
         return 'Something went wrong';
-    }
-
-    if (!isPro) {
-        return <NoCustomDomain />
     }
 
     return (

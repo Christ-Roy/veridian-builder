@@ -1,7 +1,8 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
-import { LLMProvider, MODEL_MAX_TOKENS, type InitialModelPayload } from '@onlook/models';
+import { IaCodeErreur, LLMProvider, MODEL_MAX_TOKENS, type InitialModelPayload } from '@onlook/models';
 import { assertNever } from '@onlook/utility';
 import type { LanguageModel } from 'ai';
+import { IaErreur } from './ia-hub/erreurs';
 import { signerIdentiteIa } from './ia-hub/identite';
 
 export { IA_IDENTITE_ISSUER, signerIdentiteIa } from './ia-hub/identite';
@@ -28,6 +29,8 @@ export interface ModelConfig {
 }
 
 export function lireConfigRelais(env: Record<string, string | undefined> = process.env): ConfigRelaisHub {
+    // Interrupteur : éteint par défaut. Aucun appel au Hub tant qu'il n'est pas « actif ».
+    if (env.IA_RELAIS !== 'actif') throw new IaErreur(IaCodeErreur.SANS_MOTEUR);
     const hubUrl = env.VERIDIAN_HUB_URL?.replace(/\/+$/, '');
     const cleFournisseur = env.IA_FOURNISSEUR_CLE;
     const secretIdentite = env.IA_IDENTITE_SECRET;
@@ -66,7 +69,7 @@ export function fournisseurHub(contexte: IaContexte, config: ConfigRelaisHub) {
         name: 'veridian-hub',
         baseURL: base,
         apiKey: config.cleFournisseur,
-        fetch: async (input, init) => {
+        fetch: (async (input, init) => {
             const entetes = new Headers(init?.headers);
             entetes.set(
                 'X-Veridian-Ia-Identite',
@@ -80,6 +83,6 @@ export function fournisseurHub(contexte: IaContexte, config: ConfigRelaisHub) {
                 }),
             );
             return fetch(input, { ...init, headers: entetes });
-        },
+        }) as typeof fetch,
     });
 }

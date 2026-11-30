@@ -1,11 +1,8 @@
 export const Routes = {
     // Landing page
     HOME: '/',
-    PRICING: '/pricing',
-    FAQ: '/faq',
     ABOUT: '/about',
     CAREERS: '/careers',
-    SITEMAP: '/site-map',
     FEATURES: '/features',
     FEATURES_AI: '/features/ai',
     FEATURES_AI_FRONTEND: '/features/ai-for-frontend',

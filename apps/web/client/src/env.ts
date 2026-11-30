@@ -32,6 +32,8 @@ export const env = createEnv({
         VERIDIAN_HUB_URL: z.url(),
         IA_FOURNISSEUR_CLE: z.string(),
         IA_IDENTITE_SECRET: z.string().min(32),
+        // Interrupteur du branchement IA : « eteint » tant que le relais du Hub ne sert pas Builder.
+        IA_RELAIS: z.enum(['actif', 'eteint']).default('eteint'),
         ANTHROPIC_API_KEY: z.string().optional(),
         GOOGLE_AI_STUDIO_API_KEY: z.string().optional(),
         OPENAI_API_KEY: z.string().optional(),
@@ -114,6 +116,7 @@ export const env = createEnv({
         VERIDIAN_HUB_URL: process.env.VERIDIAN_HUB_URL,
         IA_FOURNISSEUR_CLE: process.env.IA_FOURNISSEUR_CLE,
         IA_IDENTITE_SECRET: process.env.IA_IDENTITE_SECRET,
+        IA_RELAIS: process.env.IA_RELAIS,
         ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
         GOOGLE_AI_STUDIO_API_KEY: process.env.GOOGLE_AI_STUDIO_API_KEY,
         OPENAI_API_KEY: process.env.OPENAI_API_KEY,

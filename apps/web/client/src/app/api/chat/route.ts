@@ -2,7 +2,7 @@ import { api } from '@/trpc/server';
 import { trackEvent } from '@/utils/analytics/server';
 import { createRootAgentStream, IaErreur } from '@onlook/ai';
 import { toDbMessage } from '@onlook/db';
-import { ChatType, type ChatMessage, type ChatMetadata } from '@onlook/models';
+import { ChatType, IaCodeErreur, type ChatMessage, type ChatMetadata } from '@onlook/models';
 import { type NextRequest } from 'next/server';
 import { v4 as uuidv4 } from 'uuid';
 import { contexteIaDe, type UtilisateurAvecIdentiteHub } from '@/server/ia/contexte';
@@ -42,12 +42,15 @@ export async function POST(req: NextRequest) {
         return streamResponse(req, user);
     } catch (error: unknown) {
         console.error('Error in chat', error);
+        // Pas de moteur branché (interrupteur éteint compris) : 409 et carte « Connecter Claude », jamais un 500.
+        const sansMoteur = error instanceof IaErreur && error.code === IaCodeErreur.SANS_MOTEUR;
+        const status = sansMoteur ? 409 : 500;
         return new Response(JSON.stringify({
             error: error instanceof Error ? error.message : String(error),
-            code: 500,
+            code: status,
             ...(error instanceof IaErreur && { iaCode: error.code }),
         }), {
-            status: 500,
+            status,
             headers: { 'Content-Type': 'application/json' }
         });
     }
@@ -65,7 +68,7 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
     // If the call below fails, the user will not be penalized.
     let usageRecord: {
         usageRecordId: string | undefined;
-        rateLimitId: string | undefined;
+
     } | null = null;
 
     try {

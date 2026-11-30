@@ -19,7 +19,7 @@ import {
     updateGitignore,
     type FileOperations,
 } from '@onlook/utility';
-import { type FreestyleFile } from 'freestyle-sandboxes';
+import type { FichierPublication } from './fichier';
 import type { z } from 'zod';
 
 export class PublishManager {
@@ -102,7 +102,7 @@ export class PublishManager {
         updateDeployment: (
             deployment: z.infer<typeof deploymentUpdateSchema>,
         ) => Promise<Deployment | null>;
-    }): Promise<Record<string, FreestyleFile>> {
+    }): Promise<Record<string, FichierPublication>> {
         await this.runPrepareStep();
         await updateDeployment({
             id: deploymentId,
@@ -255,7 +255,7 @@ export class PublishManager {
      * @param currentDir - The directory path to serialize
      * @returns Record of file paths to their content (base64 for binary, utf-8 for text)
      */
-    private async serializeFiles(currentDir: string): Promise<Record<string, FreestyleFile>> {
+    private async serializeFiles(currentDir: string): Promise<Record<string, FichierPublication>> {
         const timer = new LogTimer('File Serialization');
 
         try {
@@ -267,7 +267,7 @@ export class PublishManager {
             const { binaryFiles, textFiles } = this.categorizeFiles(filteredPaths);
 
             const BATCH_SIZE = 50;
-            const files: Record<string, FreestyleFile> = {};
+            const files: Record<string, FichierPublication> = {};
 
             if (textFiles.length > 0) {
                 timer.log(`Processing ${textFiles.length} text files in batches of ${BATCH_SIZE}`);
@@ -365,7 +365,7 @@ export class PublishManager {
     private async processTextFilesBatch(
         filePaths: string[],
         baseDir: string,
-    ): Promise<Record<string, FreestyleFile>> {
+    ): Promise<Record<string, FichierPublication>> {
         const promises = filePaths.map(async (fullPath) => {
             const relativePath = fullPath.replace(baseDir + '/', '');
 
@@ -389,7 +389,7 @@ export class PublishManager {
         });
 
         const results = await Promise.all(promises);
-        const files: Record<string, FreestyleFile> = {};
+        const files: Record<string, FichierPublication> = {};
 
         for (const result of results) {
             if (result) {
@@ -403,7 +403,7 @@ export class PublishManager {
     private async processBinaryFilesBatch(
         filePaths: string[],
         baseDir: string,
-    ): Promise<Record<string, FreestyleFile>> {
+    ): Promise<Record<string, FichierPublication>> {
         const promises = filePaths.map(async (fullPath) => {
             const relativePath = fullPath.replace(baseDir + '/', '');
 
@@ -436,7 +436,7 @@ export class PublishManager {
         });
 
         const results = await Promise.all(promises);
-        const files: Record<string, FreestyleFile> = {};
+        const files: Record<string, FichierPublication> = {};
 
         for (const result of results) {
             if (result) {
