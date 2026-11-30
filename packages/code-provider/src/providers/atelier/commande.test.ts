@@ -49,4 +49,25 @@ describe('commande en argv (aucun shell)', () => {
     test('commande vide refusée', () => {
         expect(() => commandeEnArgv('   ')).toThrow(/vide/);
     });
+
+    test('apostrophe échappée à la manière POSIX (utils/git) : un seul argument, apostrophe gardée', () => {
+        expect(
+            commandeEnArgv("git commit --allow-empty --no-verify -m 'Mise à jour de l'\\''aperçu'"),
+        ).toEqual([
+            'git',
+            'commit',
+            '--allow-empty',
+            '--no-verify',
+            '-m',
+            "Mise à jour de l'aperçu",
+        ]);
+        expect(commandeEnArgv('echo "a\\"b"')).toEqual(['echo', 'a"b']);
+        expect(commandeEnArgv("echo 'a\\b'")).toEqual(['echo', 'a\\b']);
+    });
+
+    test('un métacaractère échappé reste un simple argument (aucun shell, rien n est enchaîné)', () => {
+        expect(commandeEnArgv('echo \\; rm -rf /')).toEqual(['echo', ';', 'rm', '-rf', '/']);
+        expect(() => commandeEnArgv('echo ; rm -rf /')).toThrow(/caractère de shell/);
+        expect(() => commandeEnArgv('echo fin\\')).toThrow(/non fermé/);
+    });
 });

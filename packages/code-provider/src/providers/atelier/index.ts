@@ -665,8 +665,21 @@ export function commandeEnArgv(commande: string): string[] {
     let courant = '';
     let enMot = false;
     let guillemet: '"' | "'" | null = null;
+    let echappe = false;
     for (const c of commande) {
         if (c === '\n' || c === '\r' || c === '\0') throw refus();
+        // Barre oblique (hors guillemets simples) : le caractère suivant est littéral. C'est ainsi que l'éditeur
+        // échappe une apostrophe (`'l'\''aperçu'`, utils/git) ; refusée le 30/11, chaque message français échouait.
+        if (echappe) {
+            courant += c;
+            enMot = true;
+            echappe = false;
+            continue;
+        }
+        if (c === '\\' && guillemet !== "'") {
+            echappe = true;
+            continue;
+        }
         if (guillemet) {
             if (c === guillemet) guillemet = null;
             else courant += c;
@@ -687,7 +700,7 @@ export function commandeEnArgv(commande: string): string[] {
         courant += c;
         enMot = true;
     }
-    if (guillemet) throw new Error('Atelier: guillemet non fermé dans la commande');
+    if (guillemet || echappe) throw new Error('Atelier: guillemet non fermé dans la commande');
     if (enMot) argv.push(courant);
     if (argv.length === 0) throw new Error('Atelier: commande vide');
     return argv;
