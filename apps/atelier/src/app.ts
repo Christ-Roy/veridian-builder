@@ -37,6 +37,8 @@ export interface ConfigDemon {
     cle: string;
     racine: string;
     taches: { nom: string; argv: string[] }[];
+    /** tâches lancées dès la création du démon (ATELIER_AUTOSTART : `dev`) */
+    autostart?: string[];
     env?: NodeJS.ProcessEnv;
     /** sortie du processus après /fermer ou /purger (process.exit par défaut ; injectée par les tests) */
     sortie?: (code: number) => void;
@@ -137,6 +139,7 @@ export function creerDemon(cfg: ConfigDemon): Demon {
     const fichiers = new Fichiers(cfg.racine);
     const terminaux = new GestionnaireTerminaux(cfg.racine);
     const taches = new GestionnaireTaches(cfg.racine, env, cfg.taches);
+    for (const nom of cfg.autostart ?? []) taches.get(nom)?.demarrer();
     const sortie = cfg.sortie ?? ((code: number) => process.exit(code));
     const demon: { fermer: () => Promise<void> } = { fermer: async () => {} };
     let dernier = Date.now();

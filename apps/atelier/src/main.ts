@@ -43,6 +43,7 @@ async function main(): Promise<void> {
         cle: await lireCle(process.env),
         racine,
         taches: [{ nom: 'dev', argv: devArgv }],
+        autostart: process.env.ATELIER_AUTOSTART === '1' ? ['dev'] : [],
     });
 
     demon.server.listen(port, '0.0.0.0', () => {
