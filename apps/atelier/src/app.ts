@@ -10,6 +10,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse, type Server } from 'node:http';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -147,6 +148,9 @@ export function creerDemon(cfg: ConfigDemon): Demon {
         NODE_ENV: 'development',
         // Next.js n'envoie plus de télémétrie vers l'extérieur (le relais refusait ces appels : 30/11, mesure infra).
         NEXT_TELEMETRY_DISABLED: '1',
+        // Cache npm HORS du projet : HOME est la racine du projet, le cache (.npm, des milliers de fichiers) y atterrissait
+        // et l'éditeur le synchronisait (30/11, atelier-11).
+        npm_config_cache: path.join(tmpdir(), 'atelier-npm-cache'),
     };
     const fichiers = new Fichiers(cfg.racine);
     const terminaux = new GestionnaireTerminaux(cfg.racine);

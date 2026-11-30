@@ -1,5 +1,12 @@
 const isDev = process.env.NODE_ENV === 'development';
-const BASE_EXCLUDED_DIRECTORIES = ['node_modules', 'dist', 'build', '.git', '.next'] as const;
+const BASE_EXCLUDED_DIRECTORIES = [
+    'node_modules',
+    'dist',
+    'build',
+    '.git',
+    '.next',
+    '.npm',
+] as const;
 
 export const CUSTOM_OUTPUT_DIR = '.next-prod';
 export const ONLOOK_CACHE_DIRECTORY = '.onlook';
@@ -17,7 +24,9 @@ const ONLOOK_UPSTREAM_CDN_PRELOAD_SRC =
 // Chemin relatif : le navigateur de l'éditeur le charge depuis l'origine de Builder ; aucun tiers dans les sites clients.
 const ONLOOK_PROD_PRELOAD_SCRIPT_SRC = ONLOOK_DEV_PRELOAD_SCRIPT_SRC;
 // Officially exported src to load from local or CDN
-export const ONLOOK_PRELOAD_SCRIPT_SRC = isDev ? ONLOOK_DEV_PRELOAD_SCRIPT_SRC : ONLOOK_PROD_PRELOAD_SCRIPT_SRC;
+export const ONLOOK_PRELOAD_SCRIPT_SRC = isDev
+    ? ONLOOK_DEV_PRELOAD_SCRIPT_SRC
+    : ONLOOK_PROD_PRELOAD_SCRIPT_SRC;
 
 export const DEPRECATED_PRELOAD_SCRIPT_SRCS = [
     'https://cdn.jsdelivr.net/gh/onlook-dev/onlook@main/apps/web/client/public/onlook-preload-script.js',

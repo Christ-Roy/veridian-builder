@@ -1,5 +1,6 @@
 /**
- * Outils MCP de Builder (préfixe `builder.`). Chaque outil :
+ * Outils MCP de Builder. Noms SANS préfixe : le Hub préfixe déjà par l'app (« builder.projets_lister » côté IA ; le
+ * 30/11 notre préfixe donnait « builder.builder.… »). Chaque outil :
  *  - vérifie l'espace (tenant_id signé, obligatoire) et l'appartenance du projet à l'utilisateur ;
  *  - les écritures exigent un tour ouvert par Builder, lié au propriétaire, à l'espace et au projet ; chacune est journalisée ;
  *  - les chemins sont bornés au projet, les tailles aussi.
@@ -16,7 +17,7 @@ import { CONTENU_MAX_OCTETS } from './limites';
 import { McpErreur } from './protocole';
 import { enregistrerEcriture, exigerTour, ouvrirTour } from './tours';
 
-/** Contenu renvoyé par builder.fichier_lire : au-delà, tronqué avec un avis (sorties bornées). */
+/** Contenu renvoyé par fichier_lire : au-delà, tronqué avec un avis (sorties bornées). */
 export const LECTURE_MAX_CARACTERES = 12_000;
 
 export interface DepsOutils {
@@ -32,7 +33,14 @@ export interface DepsOutils {
     atelierOuvertPour: (sub: string) => Promise<boolean>;
     /** questions de l'utilisateur (claim `tour` du Hub) qui ont déjà ouvert un tour Builder : jamais une seconde fois */
     approbations: { premier(id: string): boolean };
+    /** attente maximale du démon après un réveil (défaut ATTENTE_DEMON_MS) ; injectée par les tests */
+    attenteDemonMs?: number;
+    /** pause entre deux sondes de /health ; injectée par les tests */
+    pause?: (ms: number) => Promise<void>;
 }
+
+/** Un atelier réveillé répond en 20 à 60 s (mesuré le 30/11 : 21 s, image en cache). Au-delà de 150 s : refus clair. */
+export const ATTENTE_DEMON_MS = 150_000;
 
 const uuid = z.string().uuid();
 const schemaChemin = z.string().max(256);
@@ -61,10 +69,36 @@ async function verifierAcces(deps: DepsOutils, ctx: Contexte, projetId: string) 
     return projet;
 }
 
-async function sessionAtelier(deps: DepsOutils, projetId: string) {
+/** Attend que le démon réponde `/health` 200 (atelier tout juste dispatché : le relais rend 503 avant). */
+async function attendreDemon(deps: DepsOutils, agentUrl: string): Promise<void> {
+    const max = deps.attenteDemonMs ?? ATTENTE_DEMON_MS;
+    const pause = deps.pause ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+    const debut = Date.now();
+    for (let n = 0; ; n++) {
+        try {
+            const r = await deps.f(`${agentUrl.replace(/\/+$/, '')}/health`, { cache: 'no-store' });
+            if (r.ok) return;
+        } catch {
+            // pas encore prêt
+        }
+        if (Date.now() - debut >= max) throw new McpErreur('atelier_lent', 504, "L'atelier met trop de temps à démarrer");
+        await pause(Math.min(1000 * (n + 1), 5000));
+    }
+}
+
+/**
+ * Session du démon du projet. Atelier éteint : il est RÉVEILLÉ (Hub et Robert, 30/11, « Lovable-like » : la question de
+ * l'utilisateur suffit, comme l'ouverture de l'éditeur), à la seule condition de la porte d'accès du compte. Sans
+ * dispatcher (interrupteur éteint), refus explicite.
+ */
+async function sessionAtelier(deps: DepsOutils, ctx: Contexte, projetId: string) {
     if (!deps.atelier) throw new McpErreur('atelier_indisponible', 503);
-    if (!(await deps.atelier.trouver(projetId)))
+    if (await deps.atelier.trouver(projetId)) return deps.atelier.session(projetId);
+    if (!deps.dispatcher)
         throw new McpErreur('atelier_eteint', 409, "Lancez l'aperçu pour démarrer l'atelier");
+    if (!(await deps.atelierOuvertPour(ctx.sub))) throw new McpErreur('atelier_non_ouvert', 403);
+    const reveil = await deps.dispatcher(projetId);
+    await attendreDemon(deps, reveil.agentUrl);
     return deps.atelier.session(projetId);
 }
 
@@ -81,7 +115,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
     };
 
     const projetsLister: Outil = {
-        nom: 'builder.projets_lister',
+        nom: 'projets_lister',
         description: "Liste les projets Builder auxquels vous avez accès, dans l'espace courant.",
         entree: schema({}),
         lecture: true,
@@ -99,7 +133,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
     };
 
     const fichiersLister: Outil = {
-        nom: 'builder.fichiers_lister',
+        nom: 'fichiers_lister',
         description: "Liste les fichiers et dossiers d'un dossier du projet (vide = racine).",
         entree: schema({ projet: uuid, dossier: schemaChemin.optional() }),
         lecture: true,
@@ -107,7 +141,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
         async executer(args, ctx) {
             const a = valider(schema({ projet: uuid, dossier: schemaChemin.optional() }), args);
             await verifierAcces(deps, ctx, a.projet);
-            const s = await sessionAtelier(deps, a.projet);
+            const s = await sessionAtelier(deps, ctx, a.projet);
             const r = await appelDemon(deps.f, s, '/v1/fs/list', {
                 path: normaliserDossier(a.dossier),
             });
@@ -116,7 +150,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
     };
 
     const fichierLire: Outil = {
-        nom: 'builder.fichier_lire',
+        nom: 'fichier_lire',
         description:
             'Lit un fichier texte du projet. Contenu tronqué au-delà de 12 000 caractères.',
         entree: schema({ projet: uuid, chemin: schemaChemin }),
@@ -126,7 +160,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
             const a = valider(schema({ projet: uuid, chemin: schemaChemin }), args);
             const chemin = normaliserChemin(a.chemin, { ecriture: false });
             await verifierAcces(deps, ctx, a.projet);
-            const s = await sessionAtelier(deps, a.projet);
+            const s = await sessionAtelier(deps, ctx, a.projet);
             const r = await appelDemon(deps.f, s, '/v1/fs/read', {
                 path: chemin,
                 encoding: 'utf8',
@@ -142,7 +176,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
     };
 
     const ecrire = (
-        nom: 'builder.fichier_ecrire' | 'builder.fichier_creer',
+        nom: 'fichier_ecrire' | 'fichier_creer',
         ecraser: boolean,
     ): Outil => ({
         nom,
@@ -169,8 +203,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
             const octets = Buffer.byteLength(a.contenu, 'utf8');
             if (octets > CONTENU_MAX_OCTETS) throw new McpErreur('contenu_trop_grand', 413);
             await verifierAcces(deps, ctx, a.projet);
-            const ecrireDans = async (tour: TourMcp) => {
-                const s = await sessionAtelier(deps, a.projet);
+            const ecrireDans = async (s: Awaited<ReturnType<typeof sessionAtelier>>, tour: TourMcp) => {
                 await appelDemon(deps.f, s, '/v1/fs/write', {
                     path: chemin,
                     content: a.contenu,
@@ -192,10 +225,13 @@ export function creerOutils(deps: DepsOutils): Outil[] {
                 porteur(ctx).tenantId,
                 deps.maintenant(),
             );
+            // L'atelier est réveillé AVANT l'ouverture du tour : son commit de départ (base de l'annulation) existe.
             if (ouvert) {
-                await ecrireDans(await exigerTour(tours, porteur(ctx), a.projet));
+                const s = await sessionAtelier(deps, ctx, a.projet);
+                await ecrireDans(s, await exigerTour(tours, porteur(ctx), a.projet));
             } else if (approuvee && deps.approbations.premier(ctx.approbation!)) {
-                await ecrireDans(await ouvrirTour(tours, porteur(ctx), a.projet));
+                const s = await sessionAtelier(deps, ctx, a.projet);
+                await ecrireDans(s, await ouvrirTour(tours, porteur(ctx), a.projet));
             } else {
                 await exigerTour(tours, porteur(ctx), a.projet); // lève tour_requis
             }
@@ -204,7 +240,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
     });
 
     const apercu: Outil = {
-        nom: 'builder.apercu_lancer',
+        nom: 'apercu_lancer',
         description: "Lance (ou relance) l'aperçu du projet et donne son adresse.",
         entree: schema({ projet: uuid, relancer: z.boolean().optional() }),
         lecture: false,
@@ -217,6 +253,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
                 throw new McpErreur('atelier_non_ouvert', 403);
             if (!deps.dispatcher) throw new McpErreur('atelier_indisponible', 503);
             const s = await deps.dispatcher(a.projet);
+            await attendreDemon(deps, s.agentUrl);
             await appelDemon(deps.f, s, `/v1/tasks/dev/${a.relancer ? 'restart' : 'start'}`, {});
             return { url: s.apercuUrl };
         },
@@ -226,8 +263,8 @@ export function creerOutils(deps: DepsOutils): Outil[] {
         projetsLister,
         fichiersLister,
         fichierLire,
-        ecrire('builder.fichier_ecrire', true),
-        ecrire('builder.fichier_creer', false),
+        ecrire('fichier_ecrire', true),
+        ecrire('fichier_creer', false),
         apercu,
     ];
 }

@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it } from 'bun:test';
 
 import type { EtatMemoire } from './entrepot.memoire';
 import type { Contexte, Outil } from './protocole';
+import { RegistreJti } from '@/lib/mcp-app/jeton';
 import { entrepotMemoire, etatInitial } from './entrepot.memoire';
 import { creerOutils } from './outils';
 import { McpErreur } from './protocole';
 import { DUREE_TOUR_MS, ouvrirTour } from './tours';
-import { RegistreJti } from '@/lib/mcp-app/jeton';
 
 const P1 = '11111111-1111-4111-8111-111111111111';
 const P2 = '22222222-2222-4222-8222-222222222222';
@@ -35,6 +35,7 @@ function fauxFetch(appels: Monde['appels']): typeof fetch {
             '/v1/fs/read': { content: 'bonjour' },
             '/v1/fs/list': { files: [] },
             '/v1/tasks/dev/start': { running: true },
+            '/health': { ok: true },
         };
         if (!(chemin in reponses)) return new Response('{"error":"introuvable"}', { status: 404 });
         return new Response(JSON.stringify(reponses[chemin]), { status: 200 });
@@ -130,9 +131,7 @@ describe('outils MCP : écritures et tour', () => {
 
     it('épreuve du Hub : une écriture HORS tour est refusée, et rien n atteint l atelier', async () => {
         expect(
-            await code(
-                appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' })),
         ).toBe('tour_requis');
         expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(false);
     });
@@ -140,9 +139,7 @@ describe('outils MCP : écritures et tour', () => {
     it('avec un tour ouvert, l écriture passe et est journalisée', async () => {
         await ouvrirTourDeTest(m);
         expect(
-            await code(
-                appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' })),
         ).toBe('ok');
         expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(true);
         expect(m.etat.ecritures.map((e) => e.chemin)).toEqual(['a.txt']);
@@ -152,36 +149,28 @@ describe('outils MCP : écritures et tour', () => {
         await ouvrirTourDeTest(m);
         m.horloge.t = new Date(m.horloge.t.getTime() + DUREE_TOUR_MS + 1000);
         expect(
-            await code(
-                appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' })),
         ).toBe('tour_requis');
     });
 
     it('le tour d un autre propriétaire ne vaut pas', async () => {
         await ouvrirTourDeTest(m, BOB, ESPACE_A, P1);
         expect(
-            await code(
-                appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' })),
         ).toBe('tour_requis');
     });
 
     it('le tour d un autre espace ne vaut pas', async () => {
         await ouvrirTourDeTest(m, ALICE, ESPACE_B, P1);
         expect(
-            await code(
-                appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' })),
         ).toBe('tour_requis');
     });
 
     it('le tour d un autre projet ne vaut pas', async () => {
         await ouvrirTourDeTest(m, ALICE, ESPACE_A, P2);
         expect(
-            await code(
-                appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' })),
         ).toBe('tour_requis');
     });
 
@@ -189,9 +178,7 @@ describe('outils MCP : écritures et tour', () => {
         await ouvrirTourDeTest(m);
         m.etat.tours.forEach((t) => (t.fermeLe = m.horloge.t));
         expect(
-            await code(
-                appeler(m, 'builder.fichier_creer', { projet: P1, chemin: 'b.txt', contenu: 'x' }),
-            ),
+            await code(appeler(m, 'fichier_creer', { projet: P1, chemin: 'b.txt', contenu: 'x' })),
         ).toBe('tour_requis');
     });
 
@@ -199,7 +186,7 @@ describe('outils MCP : écritures et tour', () => {
         await ouvrirTourDeTest(m);
         const expireAvant = m.etat.tours[0]!.expireLe.getTime();
         m.horloge.t = new Date(m.horloge.t.getTime() + 5 * 60_000);
-        await appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' });
+        await appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' });
         expect(m.etat.tours[0]!.expireLe.getTime()).toBeGreaterThan(expireAvant);
     });
 });
@@ -210,7 +197,7 @@ describe('outils MCP : écriture approuvée hors de Builder (fenêtre du Hub)', 
         m = monde();
     });
     const ecrire = (ctx: Contexte) =>
-        appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }, ctx);
+        appeler(m, 'fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }, ctx);
 
     it('question de l utilisateur dans l atelier du Hub : ses écritures passent, dans UN tour Builder', async () => {
         const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'question-1' };
@@ -245,41 +232,35 @@ describe('outils MCP : espace et appartenance', () => {
 
     it('espace non relié : tenant_not_linked', async () => {
         m.etat.espaces.delete(ESPACE_A);
-        expect(await code(appeler(m, 'builder.fichiers_lister', { projet: P1 }))).toBe(
-            'tenant_not_linked',
-        );
+        expect(await code(appeler(m, 'fichiers_lister', { projet: P1 }))).toBe('tenant_not_linked');
     });
 
     it('utilisateur non membre de l espace : tenant_forbidden', async () => {
         m.etat.membres.get(ALICE)!.delete(ESPACE_A);
-        expect(await code(appeler(m, 'builder.fichiers_lister', { projet: P1 }))).toBe(
-            'tenant_forbidden',
-        );
+        expect(await code(appeler(m, 'fichiers_lister', { projet: P1 }))).toBe('tenant_forbidden');
     });
 
     it('projet d un autre espace : projet_hors_espace, même membre du projet', async () => {
         m.etat.projets.get(P2)!.membres.add(ALICE);
         m.etat.membres.get(ALICE)!.add(ESPACE_B);
         // Alice est membre de P2 et de l espace B, mais le jeton porte l espace A : P2 n est pas dans A
-        expect(await code(appeler(m, 'builder.fichiers_lister', { projet: P2 }))).toBe(
+        expect(await code(appeler(m, 'fichiers_lister', { projet: P2 }))).toBe(
             'projet_hors_espace',
         );
     });
 
     it('projet d un autre utilisateur : projet_introuvable, sans révéler son existence', async () => {
-        expect(await code(appeler(m, 'builder.fichiers_lister', { projet: P2 }))).toBe(
+        expect(await code(appeler(m, 'fichiers_lister', { projet: P2 }))).toBe(
             'projet_introuvable',
         );
     });
 
     it('sans espace dans le contexte : tenant_requis', async () => {
-        expect(await code(appeler(m, 'builder.projets_lister', {}, { sub: ALICE }))).toBe(
-            'tenant_requis',
-        );
+        expect(await code(appeler(m, 'projets_lister', {}, { sub: ALICE }))).toBe('tenant_requis');
     });
 
     it('projets_lister ne rend que les projets de l espace', async () => {
-        const r = (await appeler(m, 'builder.projets_lister', {})) as { projets: { id: string }[] };
+        const r = (await appeler(m, 'projets_lister', {})) as { projets: { id: string }[] };
         expect(r.projets.map((p) => p.id)).toEqual([P1]);
     });
 });
@@ -295,9 +276,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
         const avant = m.appels.length;
         for (const chemin of ['../secret', 'a/../../x', '/etc/passwd', 'a\\b', '']) {
             expect(
-                await code(
-                    appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin, contenu: 'x' }),
-                ),
+                await code(appeler(m, 'fichier_ecrire', { projet: P1, chemin, contenu: 'x' })),
             ).toBe('chemin_invalide');
         }
         expect(m.appels.length).toBe(avant);
@@ -306,7 +285,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
     it('un dossier réservé (node_modules, .git) ne s écrit jamais', async () => {
         expect(
             await code(
-                appeler(m, 'builder.fichier_ecrire', {
+                appeler(m, 'fichier_ecrire', {
                     projet: P1,
                     chemin: 'node_modules/x.js',
                     contenu: 'x',
@@ -315,7 +294,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
         ).toBe('chemin_reserve');
         expect(
             await code(
-                appeler(m, 'builder.fichier_ecrire', {
+                appeler(m, 'fichier_ecrire', {
                     projet: P1,
                     chemin: '.git/config',
                     contenu: 'x',
@@ -328,7 +307,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
         const gros = 'a'.repeat(256 * 1024 + 1);
         expect(
             await code(
-                appeler(m, 'builder.fichier_ecrire', {
+                appeler(m, 'fichier_ecrire', {
                     projet: P1,
                     chemin: 'a.txt',
                     contenu: gros,
@@ -343,7 +322,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
         const multi = 'é'.repeat(200_000);
         expect(
             await code(
-                appeler(m, 'builder.fichier_ecrire', {
+                appeler(m, 'fichier_ecrire', {
                     projet: P1,
                     chemin: 'a.txt',
                     contenu: multi,
@@ -355,17 +334,13 @@ describe('outils MCP : chemins, tailles, lecture', () => {
 
     it('un argument inconnu est refusé (schéma strict)', async () => {
         expect(
-            await code(
-                appeler(m, 'builder.fichier_lire', { projet: P1, chemin: 'a.txt', extra: 1 }),
-            ),
+            await code(appeler(m, 'fichier_lire', { projet: P1, chemin: 'a.txt', extra: 1 })),
         ).toBe('arguments_invalides');
     });
 
     it('lire ne demande pas de tour', async () => {
         m.etat.tours.forEach((t) => (t.fermeLe = m.horloge.t));
-        expect(
-            await code(appeler(m, 'builder.fichier_lire', { projet: P1, chemin: 'a.txt' })),
-        ).toBe('ok');
+        expect(await code(appeler(m, 'fichier_lire', { projet: P1, chemin: 'a.txt' }))).toBe('ok');
     });
 
     it('une lecture trop longue est tronquée avec un avis', async () => {
@@ -384,7 +359,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
             atelierOuvertPour: async () => true,
         });
         const r = (await outilsLongs
-            .find((o) => o.nom === 'builder.fichier_lire')!
+            .find((o) => o.nom === 'fichier_lire')!
             .executer({ projet: P1, chemin: 'a.txt' }, m.ctx)) as {
             tronque: boolean;
             contenu: string;
@@ -402,7 +377,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
             maintenant: () => m.horloge.t,
             atelierOuvertPour: async () => true,
         });
-        const outil = eteint.find((o) => o.nom === 'builder.fichiers_lister')!;
+        const outil = eteint.find((o) => o.nom === 'fichiers_lister')!;
         expect(await code(outil.executer({ projet: P1 }, m.ctx))).toBe('atelier_eteint');
     });
 });
@@ -411,15 +386,13 @@ describe('outils MCP : aperçu et porte de l atelier', () => {
     it('compte hors porte : atelier_non_ouvert, et AUCUN dispatch', async () => {
         const m = monde();
         porteOuverte = false;
-        expect(await code(appeler(m, 'builder.apercu_lancer', { projet: P1 }))).toBe(
-            'atelier_non_ouvert',
-        );
+        expect(await code(appeler(m, 'apercu_lancer', { projet: P1 }))).toBe('atelier_non_ouvert');
         expect(dispatchs).toEqual([]);
     });
 
     it('compte dans la porte : le dispatch part', async () => {
         const m = monde();
-        expect(await code(appeler(m, 'builder.apercu_lancer', { projet: P1 }))).toBe('ok');
+        expect(await code(appeler(m, 'apercu_lancer', { projet: P1 }))).toBe('ok');
         expect(dispatchs).toEqual(['dispatch']);
     });
 
@@ -433,17 +406,18 @@ describe('outils MCP : aperçu et porte de l atelier', () => {
             maintenant: () => m.horloge.t,
             atelierOuvertPour: async () => true,
         });
-        const outil = sans.find((o) => o.nom === 'builder.apercu_lancer')!;
+        const outil = sans.find((o) => o.nom === 'apercu_lancer')!;
         expect(await code(outil.executer({ projet: P1 }, m.ctx))).toBe('atelier_indisponible');
         expect(dispatchs).toEqual([]);
     });
 });
 
 describe('outils MCP : annotations honnêtes', () => {
-    it('chaque outil est préfixé builder. et jamais lecture et écriture à la fois', () => {
+    it('chaque outil est nommé sans préfixe et jamais lecture et écriture à la fois', () => {
         const m = monde();
         for (const o of m.outils) {
-            expect(o.nom.startsWith('builder.')).toBe(true);
+            // sans préfixe : le Hub préfixe par l'app (30/11 : « builder.builder.projets_lister »)
+            expect(o.nom).toMatch(/^[a-z_]+$/);
             expect(o.lecture && o.ecriture).toBe(false);
         }
         expect(
@@ -451,10 +425,110 @@ describe('outils MCP : annotations honnêtes', () => {
                 .filter((o) => o.ecriture)
                 .map((o) => o.nom)
                 .sort(),
-        ).toEqual(['builder.fichier_creer', 'builder.fichier_ecrire']);
+        ).toEqual(['fichier_creer', 'fichier_ecrire']);
     });
 
     it('aucun outil n ouvre un tour', () => {
         expect(monde().outils.some((o) => o.nom.includes('tour'))).toBe(false);
+    });
+});
+
+describe('outils MCP : réveil de l atelier (Lovable-like, Hub 30/11)', () => {
+    /** Atelier éteint jusqu'au dispatch, puis vivant ; chaque dispatch est journalisé. */
+    function mondeEteint(opts: { porte?: boolean; demonMuet?: boolean } = {}) {
+        const m = monde();
+        let vivant = false;
+        const reveils: string[] = [];
+        const f = fauxFetch(m.appels);
+        const outils = creerOutils({
+            entrepot: entrepotMemoire(m.etat),
+            atelier: {
+                trouver: async () => (vivant ? 'job-1' : null),
+                session: () =>
+                    ({
+                        agentUrl: 'http://demon.test',
+                        jeton: 'j',
+                        apercuUrl: 'https://p.test',
+                    }) as never,
+            },
+            f: opts.demonMuet
+                ? ((async (url: string | URL | Request, init?: RequestInit) =>
+                      new URL(String(url)).pathname === '/health'
+                          ? new Response('indisponible', { status: 503 })
+                          : f(url, init)) as typeof fetch)
+                : f,
+            maintenant: () => m.horloge.t,
+            dispatcher: async (projet) => {
+                reveils.push(projet);
+                vivant = true;
+                return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
+            },
+            atelierOuvertPour: async () => opts.porte ?? true,
+            approbations: new RegistreJti(() => m.horloge.t.getTime(), 24 * 3600_000),
+            attenteDemonMs: 50,
+            pause: async () => undefined,
+        });
+        return { m, outils, reveils };
+    }
+    const question = {
+        sub: ALICE,
+        tenantId: ESPACE_A,
+        initiative: 'utilisateur',
+        approbation: 'q-reveil',
+    };
+
+    it('écriture approuvée sur un atelier éteint : réveil, attente du démon, PUIS tour (commit de départ) et écriture', async () => {
+        const { m, outils, reveils } = mondeEteint();
+        const outil = outils.find((o) => o.nom === 'fichier_ecrire')!;
+        expect(
+            await code(outil.executer({ projet: P1, chemin: 'a.txt', contenu: 'x' }, question)),
+        ).toBe('ok');
+        expect(reveils).toEqual([P1]);
+        const ordre = m.appels.map((a) => a.chemin);
+        expect(ordre.indexOf('/health')).toBeGreaterThanOrEqual(0);
+        expect(ordre.indexOf('/health')).toBeLessThan(ordre.indexOf('/v1/git/commit'));
+        expect(ordre.indexOf('/v1/git/commit')).toBeLessThan(ordre.indexOf('/v1/fs/write'));
+        expect(m.etat.tours[0]?.commitDebut).toBe('abc1234');
+    });
+
+    it('lecture sur un atelier éteint : réveil puis lecture', async () => {
+        const { outils, reveils } = mondeEteint();
+        const outil = outils.find((o) => o.nom === 'fichiers_lister')!;
+        expect(await code(outil.executer({ projet: P1 }, { sub: ALICE, tenantId: ESPACE_A }))).toBe(
+            'ok',
+        );
+        expect(reveils).toEqual([P1]);
+    });
+
+    it('écriture SANS accord sur un atelier éteint : tour_requis et AUCUN réveil', async () => {
+        const { outils, reveils } = mondeEteint();
+        const outil = outils.find((o) => o.nom === 'fichier_ecrire')!;
+        expect(
+            await code(
+                outil.executer(
+                    { projet: P1, chemin: 'a.txt', contenu: 'x' },
+                    { sub: ALICE, tenantId: ESPACE_A },
+                ),
+            ),
+        ).toBe('tour_requis');
+        expect(reveils).toEqual([]);
+    });
+
+    it('compte hors porte : atelier_non_ouvert, aucun réveil', async () => {
+        const { outils, reveils } = mondeEteint({ porte: false });
+        const outil = outils.find((o) => o.nom === 'fichier_ecrire')!;
+        expect(
+            await code(outil.executer({ projet: P1, chemin: 'a.txt', contenu: 'x' }, question)),
+        ).toBe('atelier_non_ouvert');
+        expect(reveils).toEqual([]);
+    });
+
+    it('démon qui ne répond jamais : atelier_lent, aucune écriture', async () => {
+        const { m, outils } = mondeEteint({ demonMuet: true });
+        const outil = outils.find((o) => o.nom === 'fichier_ecrire')!;
+        expect(
+            await code(outil.executer({ projet: P1, chemin: 'a.txt', contenu: 'x' }, question)),
+        ).toBe('atelier_lent');
+        expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(false);
     });
 });

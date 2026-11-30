@@ -49,7 +49,7 @@ async function jetonHub(
 }
 
 const outilFactice: Outil = {
-    nom: 'builder.projets_lister',
+    nom: 'projets_lister',
     description: 'test',
     entree: z.object({}).strict(),
     lecture: true,
@@ -178,7 +178,7 @@ describe('passerelle MCP : protocole', () => {
         expect(r.statut).toBe(200);
         const outils = (r.corps as { result: { tools: { name: string; annotations: unknown }[] } })
             .result.tools;
-        expect(outils.map((o) => o.name)).toEqual(['builder.projets_lister']);
+        expect(outils.map((o) => o.name)).toEqual(['projets_lister']);
     });
 
     it('une notification (sans id) rend 202 sans corps', async () => {
@@ -204,7 +204,7 @@ describe('passerelle MCP : protocole', () => {
     it('définitions : noms et annotations relayés', () => {
         const d = definitionsOutils([outilFactice]);
         expect(d[0]).toMatchObject({
-            name: 'builder.projets_lister',
+            name: 'projets_lister',
             annotations: { readOnlyHint: true, destructiveHint: false },
         });
     });

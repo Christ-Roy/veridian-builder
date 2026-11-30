@@ -650,15 +650,45 @@ export function nonceAleatoire(): string {
     return Array.from(octets, (o) => o.toString(16).padStart(2, '0')).join('');
 }
 
-const METACARACTERES_SHELL = /[;&|`$<>()\\'"\n\r\\*?[\]{}~#!]/;
+/** Hors guillemets : tout caractère qui aurait un sens pour un shell (enchaînement, redirection, substitution…). */
+const METACARACTERES_SHELL = /[;&|`$<>()\\*?[\]{}~#!]/;
 
 /**
- * Découpe une commande saisie en argv, sans shell. Refuse tout caractère qui aurait un sens pour un shell
- * (pas de guillemets, pas de redirection, pas d'enchaînement) : la commande doit être une liste de mots simples.
+ * Découpe une commande en argv, SANS shell (le démon exécute l'argv directement). Les guillemets simples ou doubles
+ * groupent un argument et rien d'autre : leur contenu reste littéral (aucune expansion, puisqu'aucun shell ne tourne).
+ * Le 30/11, ils étaient refusés : `git config user.name "Veridian Builder"`, `git commit -m "…"` de l'éditeur échouaient.
+ * Hors guillemets, tout métacaractère de shell est refusé ; un retour à la ligne aussi, partout.
  */
 export function commandeEnArgv(commande: string): string[] {
-    if (METACARACTERES_SHELL.test(commande)) throw new Error('Atelier: caractère de shell refusé dans la commande');
-    const argv = commande.trim().split(/\s+/).filter(Boolean);
+    const refus = () => new Error('Atelier: caractère de shell refusé dans la commande');
+    const argv: string[] = [];
+    let courant = '';
+    let enMot = false;
+    let guillemet: '"' | "'" | null = null;
+    for (const c of commande) {
+        if (c === '\n' || c === '\r' || c === '\0') throw refus();
+        if (guillemet) {
+            if (c === guillemet) guillemet = null;
+            else courant += c;
+            continue;
+        }
+        if (c === '"' || c === "'") {
+            guillemet = c;
+            enMot = true;
+            continue;
+        }
+        if (/\s/.test(c)) {
+            if (enMot) argv.push(courant);
+            courant = '';
+            enMot = false;
+            continue;
+        }
+        if (METACARACTERES_SHELL.test(c)) throw refus();
+        courant += c;
+        enMot = true;
+    }
+    if (guillemet) throw new Error('Atelier: guillemet non fermé dans la commande');
+    if (enMot) argv.push(courant);
     if (argv.length === 0) throw new Error('Atelier: commande vide');
     return argv;
 }
