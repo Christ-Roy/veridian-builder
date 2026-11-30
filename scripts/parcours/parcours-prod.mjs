@@ -27,6 +27,7 @@ const APERCU_DELAI_MS = Number(process.env.APERCU_DELAI_MS ?? 600_000);
 let iaBranchee = false;
 // Projet créé par CE passage : supprimé en fin de parcours, même en échec (le compte freemium plafonne à 3 projets).
 let projetCree = '';
+let apercuSandbox = '';
 mkdirSync(OUT, { recursive: true });
 
 const journal = [];
@@ -177,7 +178,41 @@ try {
             const titre = cadre.getByRole('heading', { name: /Votre projet est prêt/i });
             while (Date.now() < delai && (await titre.count()) === 0) await page.waitForTimeout(3000);
             if ((await titre.count()) === 0) throw faux(`iframe ${cadre.url()} chargée sans le gabarit Next`);
+            apercuSandbox = new URL(cadre.url()).host.split('.')[0].replace(/^p-/, '');
             return `aperçu réel : iframe ${new URL(cadre.url()).host} avec « Votre projet est prêt »`;
+        });
+    }
+
+    // Épreuve réseau (infra, 30/11) : depuis le terminal du démon, un vrai npm install et un appel au Hub.
+    // Le démon est joint par la session du navigateur (sandbox.start -> agentUrl + jeton) ; sorties dans le journal.
+    if (ATELIER_ATTENDU && apercuSandbox) {
+        const lancer = async (nom, argv) => {
+            const session = await page.request.post(`${BUILDER}/api/trpc/sandbox.start`, {
+                headers: { Origin: BUILDER },
+                data: { json: { sandboxId: apercuSandbox } },
+            });
+            if (!session.ok()) throw new Error(`session atelier HTTP ${session.status()}`);
+            const s = (await session.json()).result.data.json;
+            const rep = await page.request.post(`${s.agentUrl}/v1/exec`, {
+                headers: { Authorization: `Bearer ${s.jeton}`, 'Content-Type': 'application/json' },
+                data: { argv, timeoutMs: 300_000 },
+                timeout: 330_000,
+            });
+            const corps = await rep.text();
+            console.log(`[épreuve ${nom}] HTTP ${rep.status()} : ${corps.slice(0, 600)}`);
+            return { status: rep.status(), corps };
+        };
+        await etape(page, 'atelier-npm-install', async () => {
+            const r = await lancer('npm', ['npm', 'install', '--no-audit', '--no-fund', 'dayjs']);
+            const j = JSON.parse(r.corps || '{}');
+            if (r.status !== 200 || j.exitCode !== 0) throw new Error(`npm install : HTTP ${r.status}, code ${j.exitCode ?? '?'}`);
+            return `npm install dayjs OK (code 0) : ${String(j.stdout ?? '').trim().split('\n').slice(-1)[0]}`;
+        });
+        await etape(page, 'atelier-appel-hub', async () => {
+            const r = await lancer('hub', ['sh', '-c', "(command -v curl >/dev/null && curl -sS -o /dev/null -w '%{http_code}' https://app.veridian.site/api/health) || node -e \"fetch('https://app.veridian.site/api/health').then(r=>console.log(r.status))\""]);
+            const j = JSON.parse(r.corps || '{}');
+            if (r.status !== 200 || j.exitCode !== 0) throw new Error(`appel Hub : HTTP ${r.status}, code ${j.exitCode ?? '?'} ${String(j.stderr ?? '').slice(0, 160)}`);
+            return `appel Hub /api/health : ${String(j.stdout ?? '').trim()}`;
         });
     }
 
