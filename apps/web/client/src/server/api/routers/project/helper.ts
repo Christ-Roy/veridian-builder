@@ -46,6 +46,24 @@ export async function verifyProjectAccess(
 }
 
 /**
+ * Seul le propriétaire supprime un projet : un membre invité (rôle admin) y a accès mais ne peut pas le détruire.
+ * Même message que verifyProjectAccess dans tous les cas de refus (pas d'énumération).
+ */
+export async function verifyProjectOwner(db: DbOrTx, userId: string, projectId: string): Promise<void> {
+    const project = await db.query.projects.findFirst({
+        where: eq(projects.id, projectId),
+        with: {
+            userProjects: {
+                where: eq(userProjects.userId, userId),
+            },
+        },
+    });
+    if (!project || !project.userProjects.some((up) => up.role === 'owner')) {
+        throw new Error('Unauthorized or not found');
+    }
+}
+
+/**
  * Verifies that a user has access to a conversation via its parent project.
  * @throws Error if the conversation doesn't exist or the user lacks project access
  */

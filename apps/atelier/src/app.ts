@@ -27,6 +27,8 @@ const SORTIE_MAX = 2 * 1024 * 1024;
 export const WS_MESSAGE_MAX = 1024 * 1024;
 export const WS_MESSAGES_PAR_SECONDE = 200;
 export const WS_CONNEXIONS_MAX = 8;
+/** exécutions /v1/exec simultanées : au-delà, 429 (un déluge de processus ne doit pas saturer le conteneur) */
+export const EXEC_SIMULTANEES_MAX = 4;
 
 export interface ConfigDemon {
     projectId: string;
@@ -138,31 +140,38 @@ export function creerDemon(cfg: ConfigDemon): Demon {
     const demon: { fermer: () => Promise<void> } = { fermer: async () => {} };
     let dernier = Date.now();
     let sockets = 0;
+    let execEnCours = 0;
     const toucher = () => {
         dernier = Date.now();
     };
+    // registre des nonces : repart vide à chaque démarrage, d'où la règle sur iat ci-dessous
+    const demarrage = Date.now();
 
     // nonces déjà consommés, par valeur, jusqu'à l'expiration du jeton qui les a portés
     const nonces = new Map<string, number>();
-    const consommerNonce = (nonce: string | undefined, exp: number): void => {
+    type Identite = { exp: number; iat?: number };
+    const consommerNonce = (nonce: string | undefined, id: Identite): void => {
         if (!nonce || nonce.length < 16 || nonce.length > 128) throw new ErreurHttp(400, 'nonce_absent');
+        // jeton émis avant le démarrage de CE démon : refusé. Le registre ayant été vidé au démarrage,
+        // un tel jeton rejouerait une destruction déjà faite (ou une purge qui a suivi).
+        if (typeof id.iat !== 'number' || id.iat < Math.floor(demarrage / 1000)) throw new ErreurHttp(401, 'jeton_anterieur');
         const maintenant = Date.now();
         for (const [k, jusque] of nonces) if (jusque <= maintenant) nonces.delete(k);
         if (nonces.has(nonce)) throw new ErreurHttp(409, 'nonce_rejoue');
-        nonces.set(nonce, exp * 1000);
+        nonces.set(nonce, id.exp * 1000);
     };
 
     const surveillances = new Set<SurveillanceFichiers>();
 
-    const verifier = (req: IncomingMessage, url: URL): number => {
+    const verifier = (req: IncomingMessage, url: URL): Identite => {
         const jeton = jetonDe(req, url);
         if (!jeton) throw new ErreurHttp(401, 'jeton_absent');
         const r = verifyToken(cfg.cle, cfg.projectId, jeton);
         if (!r.ok) throw new ErreurHttp(401, `jeton_${r.reason}`);
-        return r.payload.exp;
+        return { exp: r.payload.exp, iat: r.payload.iat };
     };
 
-    const routeFichier = async (op: string, corps: Record<string, unknown>, url: URL, req: IncomingMessage, res: ServerResponse, exp: number) => {
+    const routeFichier = async (op: string, corps: Record<string, unknown>, url: URL, req: IncomingMessage, res: ServerResponse, id: Identite) => {
         if (req.method === 'GET' && op === 'download') {
             const buf = await fichiers.brut(String(url.searchParams.get('path') ?? ''));
             res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': buf.length });
@@ -184,7 +193,7 @@ export function creerDemon(cfg: ConfigDemon): Demon {
                 await fichiers.renommer(String(corps.oldPath), String(corps.newPath));
                 return envoyer(res, 200, {});
             case 'delete':
-                consommerNonce(req.headers['x-nonce'] as string | undefined, exp);
+                consommerNonce(req.headers['x-nonce'] as string | undefined, id);
                 await fichiers.supprimer(p, corps.recursive === true);
                 return envoyer(res, 200, {});
             case 'copy':
@@ -204,23 +213,23 @@ export function creerDemon(cfg: ConfigDemon): Demon {
         if (req.method === 'GET' && url.pathname === '/health') {
             return envoyer(res, 200, { ok: true, version: VERSION_DEMON, projet: cfg.projectId, taches: taches.listeNoms() });
         }
-        const exp = verifier(req, url);
+        const id = verifier(req, url);
         const corps = req.method === 'POST' ? ((await lireCorps(req)) as Record<string, unknown>) : {};
 
         const m = /^\/v1\/fs\/([a-z]+)$/.exec(url.pathname);
-        if (m) return routeFichier(m[1]!, corps, url, req, res, exp);
-        if (req.method === 'GET' && url.pathname === '/v1/fs/download') return routeFichier('download', {}, url, req, res, exp);
+        if (m) return routeFichier(m[1]!, corps, url, req, res, id);
+        if (req.method === 'GET' && url.pathname === '/v1/fs/download') return routeFichier('download', {}, url, req, res, id);
 
         // mise en veille : nonce obligatoire, sortie 0 après réponse
         if (req.method === 'POST' && url.pathname === '/v1/fermer') {
-            consommerNonce(req.headers['x-nonce'] as string | undefined, exp);
+            consommerNonce(req.headers['x-nonce'] as string | undefined, id);
             envoyer(res, 200, { closing: true });
             setTimeout(() => void demon.fermer().finally(() => sortie(0)), 100);
             return;
         }
         // suppression du projet : nonce obligatoire, purge limitée à la racine, sortie 0
         if (req.method === 'POST' && url.pathname === '/v1/purger') {
-            consommerNonce(req.headers['x-nonce'] as string | undefined, exp);
+            consommerNonce(req.headers['x-nonce'] as string | undefined, id);
             await fichiers.purgerRacine();
             envoyer(res, 200, { purged: true });
             setTimeout(() => void demon.fermer().finally(() => sortie(0)), 100);
@@ -229,8 +238,14 @@ export function creerDemon(cfg: ConfigDemon): Demon {
         if (req.method === 'POST' && url.pathname === '/v1/exec') {
             const argv = argvDeRequete(corps.argv);
             if (!argv) throw new ErreurHttp(400, 'argv_invalide');
+            if (execEnCours >= EXEC_SIMULTANEES_MAX) throw new ErreurHttp(429, 'trop_d_executions');
             const delai = Math.min(Number(corps.timeoutMs) || 120_000, 600_000);
-            return envoyer(res, 200, await executer(cfg.racine, argv, env, delai));
+            execEnCours++;
+            try {
+                return envoyer(res, 200, await executer(cfg.racine, argv, env, delai));
+            } finally {
+                execEnCours--;
+            }
         }
         if (req.method === 'POST' && url.pathname === '/v1/git/status') {
             if (!existsSync(path.join(cfg.racine, '.git'))) return envoyer(res, 200, { changedFiles: [] });
@@ -340,7 +355,10 @@ export function creerDemon(cfg: ConfigDemon): Demon {
                 try {
                     switch (msg.type) {
                         case 'watch.start': {
-                            if (surv.watcher) await surv.watcher.arreter();
+                            if (surv.watcher) {
+                                surveillances.delete(surv.watcher);
+                                await surv.watcher.arreter();
+                            }
                             // exclusions : fixes côté serveur, le client ne peut qu'en ajouter
                             const excl = ['node_modules', '.next', '.git'];
                             const s = new SurveillanceFichiers(cfg.racine, excl, (e: EvenementFichier) =>
@@ -384,7 +402,8 @@ export function creerDemon(cfg: ConfigDemon): Demon {
                             return envoi({ type: 'error', error: 'type_inconnu' });
                     }
                 } catch (e) {
-                    envoi({ type: 'error', error: e instanceof Error && e.message === 'trop_de_terminaux' ? 'trop_de_terminaux' : 'erreur' });
+                    const connu = e instanceof Error && (e.message === 'trop_de_terminaux' || e.message === 'arbre_trop_grand');
+                    envoi({ type: 'error', error: connu ? (e as Error).message : 'erreur' });
                 }
             })();
         });

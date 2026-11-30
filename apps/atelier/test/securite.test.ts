@@ -21,8 +21,9 @@ const PROJET = 'p-secu';
 const CLE = deriveProjectKey(SECRET, PROJET);
 const MAINTENANT = Math.floor(Date.now() / 1000);
 
+// iat = émission réelle : les verbes destructeurs refusent un jeton émis avant le démarrage du démon
 function jeton(exp = MAINTENANT + 900, p = PROJET, cle = CLE): string {
-    return signToken(cle, { p, exp });
+    return signToken(cle, { p, exp, iat: Math.floor(Date.now() / 1000) });
 }
 
 let racine: string;

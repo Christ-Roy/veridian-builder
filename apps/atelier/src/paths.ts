@@ -39,7 +39,12 @@ export async function assertNoEscape(root: string, abs: string): Promise<void> {
             probe = parent;
         }
     }
-    const real = await realpath(probe).catch(() => probe);
+    const real = await realpath(probe).catch(async () => {
+        // lien pendant (cible absente) ou boucle de liens : écrire à travers le lien créerait la cible où qu'elle soit.
+        const s = await lstat(probe).catch(() => null);
+        if (s?.isSymbolicLink()) throw new PathError(`lien non résoluble : ${abs}`, 'outside');
+        return probe;
+    });
     if (real !== realRoot && !real.startsWith(realRoot + path.sep)) {
         throw new PathError(`lien hors du projet : ${abs}`, 'outside');
     }

@@ -8,6 +8,7 @@ import {
     verifyFrameAccess,
     verifyMessagesAccess,
     verifyProjectAccess,
+    verifyProjectOwner,
     verifySandboxAccess,
 } from './helper';
 
@@ -236,5 +237,28 @@ describe('listAccessibleSandboxIds', () => {
         const db = makeDb({ userProjects: { findMany: async () => [] } });
         const ids = await listAccessibleSandboxIds(db, MEMBER);
         expect(ids.size).toBe(0);
+    });
+});
+
+describe('verifyProjectOwner', () => {
+    const db = (role: string | null) =>
+        makeDb({
+            projects: {
+                findFirst: async () => ({ id: 'p1', userProjects: role ? [{ userId: MEMBER, role }] : [] }),
+            },
+        });
+
+    it('laisse le propriétaire supprimer', async () => {
+        await expect(verifyProjectOwner(db('owner'), MEMBER, 'p1')).resolves.toBeUndefined();
+    });
+
+    it('refuse un membre invité (admin) : il a accès mais ne détruit pas', async () => {
+        await expect(verifyProjectOwner(db('admin'), MEMBER, 'p1')).rejects.toThrow('Unauthorized or not found');
+    });
+
+    it('refuse un inconnu et un projet absent, avec le même message', async () => {
+        await expect(verifyProjectOwner(db(null), MEMBER, 'p1')).rejects.toThrow('Unauthorized or not found');
+        const absent = makeDb({ projects: { findFirst: async () => undefined } });
+        await expect(verifyProjectOwner(absent, MEMBER, 'nope')).rejects.toThrow('Unauthorized or not found');
     });
 });
