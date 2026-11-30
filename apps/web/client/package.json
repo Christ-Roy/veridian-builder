@@ -20,7 +20,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "eslint --fix .",
     "typecheck": "tsc --noEmit",
-    "test": "bun test src/lib src/app/api",
+    "test": "bun test src/lib src/app/api src/server/publication",
     "build": "next build",
     "start": "next start",
     "preview": "bun run build && bun run start",
