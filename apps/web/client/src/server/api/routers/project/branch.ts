@@ -1,4 +1,4 @@
-import { nouveauProjetVide, SANS_ATELIER } from '@/server/atelier';
+import { atelierOuvertPour, nouveauProjetVide, SANS_ATELIER } from '@/server/atelier';
 import { branches, branchInsertSchema, branchUpdateSchema, canvases, createDefaultFrame, frames, fromDbBranch, fromDbFrame } from '@onlook/db';
 import type { Frame } from '@onlook/models';
 import { calculateNonOverlappingPosition, generateUniqueBranchName } from '@onlook/utility';
@@ -253,7 +253,7 @@ export const branchRouter = createTRPCRouter({
                     }
 
                     // Atelier vide : le démon copie le gabarit au premier démarrage
-                    const { sandboxId, previewUrl } = nouveauProjetVide();
+                    const { sandboxId, previewUrl } = nouveauProjetVide(await atelierOuvertPour(ctx.db, ctx.user));
 
                     // Create new branch
                     const newBranchId = uuidv4();

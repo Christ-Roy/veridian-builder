@@ -12,6 +12,8 @@ import { randomUUID } from 'node:crypto';
 import { clientTaskApi } from './taskapi';
 import { configAtelierDepuisEnv, Orchestrateur } from './orchestrateur';
 
+export { atelierOuvert, listeComptesAtelier } from './porte';
+export { atelierOuvertPour } from './porte-utilisateur';
 export { AtelierIndisponible, AtelierRefuse, Orchestrateur, ProjetInvalide, type SessionAtelier } from './orchestrateur';
 
 export function orchestrateurDepuisEnv(): Orchestrateur | null {
@@ -32,10 +34,10 @@ export const SANS_ATELIER = { sandboxId: '', previewUrl: '' };
 
 /**
  * Atelier vide pour un nouveau projet (gabarit, branche vide) : l'identifiant suffit, le démon copie le gabarit
- * au premier démarrage. Sans configuration : SANS_ATELIER.
+ * au premier démarrage. Sans configuration, ou compte hors porte (`ouvert` faux) : SANS_ATELIER.
  */
-export function nouveauProjetVide(): { sandboxId: string; previewUrl: string } {
-    if (!orchestrateurDepuisEnv()) return SANS_ATELIER;
+export function nouveauProjetVide(ouvert: boolean): { sandboxId: string; previewUrl: string } {
+    if (!ouvert || !orchestrateurDepuisEnv()) return SANS_ATELIER;
     const sandboxId = randomUUID();
     return { sandboxId, previewUrl: urlApercu(sandboxId) ?? '' };
 }

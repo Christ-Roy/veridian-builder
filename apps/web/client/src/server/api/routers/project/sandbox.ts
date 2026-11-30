@@ -14,6 +14,7 @@ import {
     type Orchestrateur,
     urlApercu,
 } from '@/server/atelier';
+import { atelierOuvertPour } from '@/server/atelier';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
 import { verifySandboxAccess } from './helper';
 
@@ -57,7 +58,7 @@ export const sandboxRouter = createTRPCRouter({
                 title: z.string().optional(),
             }),
         )
-        .mutation(async () => nouveauProjetVide()),
+        .mutation(async ({ ctx }) => nouveauProjetVide(await atelierOuvertPour(ctx.db, ctx.user))),
 
     start: protectedProcedure
         .input(
@@ -68,6 +69,10 @@ export const sandboxRouter = createTRPCRouter({
         .mutation(async ({ input, ctx }) => {
             const orchestrateur = orchestrateurOuErreur();
             await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
+            // Porte : un compte hors liste ne déclenche jamais de dispatch (l'éditeur affiche « bientôt disponible »).
+            if (!(await atelierOuvertPour(ctx.db, ctx.user))) {
+                throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
+            }
             try {
                 return await orchestrateur.demarrer(input.sandboxId);
             } catch (e) {
@@ -79,6 +84,7 @@ export const sandboxRouter = createTRPCRouter({
         .input(z.object({ sandboxId: z.string() }))
         .query(async ({ input, ctx }) => {
             await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
+            if (!(await atelierOuvertPour(ctx.db, ctx.user))) return { url: null };
             return { url: urlApercu(input.sandboxId) };
         }),
     hibernate: protectedProcedure
@@ -113,8 +119,9 @@ export const sandboxRouter = createTRPCRouter({
             }),
         )
         .mutation(async ({ input, ctx }) => {
-            // Sans atelier configuré : pas de fork, la ligne de projet est créée sans identifiant.
-            if (!orchestrateurDepuisEnv()) return SANS_ATELIER;
+            // Sans atelier configuré, ou compte hors porte : pas de fork, la ligne de projet est créée sans identifiant.
+            const ouvert = await atelierOuvertPour(ctx.db, ctx.user);
+            if (!ouvert || !orchestrateurDepuisEnv()) return SANS_ATELIER;
             // Un gabarit (pas de ligne en base) donne un atelier vide. Dupliquer un projet existant exigerait
             // de copier son contenu : pas encore branché, la copie part sans atelier plutôt que vide en silence.
             const existant = input.sandbox.id ? await identifiantExistant(ctx.db, input.sandbox.id) : false;
@@ -122,7 +129,7 @@ export const sandboxRouter = createTRPCRouter({
                 await verifySandboxAccess(ctx.db, ctx.user.id, input.sandbox.id);
                 return SANS_ATELIER;
             }
-            return nouveauProjetVide();
+            return nouveauProjetVide(ouvert);
         }),
     delete: protectedProcedure
         .input(
