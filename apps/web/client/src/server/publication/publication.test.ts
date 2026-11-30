@@ -382,7 +382,7 @@ describe('ConstructeurAtelier', () => {
             const auth = (init.headers as Record<string, string>).Authorization ?? null;
             appels.push({ url, auth });
             if (url.endsWith('/v1/construire')) return new Response(JSON.stringify({ journaux: 'ok' }), { status: 200 });
-            return new Response(archive, { status: 200, headers: { 'content-length': String(archive.length) } });
+            return new Response(new Uint8Array(archive), { status: 200, headers: { 'content-length': String(archive.length) } });
         };
         const c = new ConstructeurAtelier(async () => ({ url: 'http://demon.test/', cle: cleDuProjet('secret', PROJET) }), recuperer);
         const r = await c.construire(PROJET);

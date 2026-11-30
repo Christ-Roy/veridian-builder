@@ -49,7 +49,7 @@ function reponseFichier(requete: Request, f: FichierPublie, chemin: string, stat
     }
     const corps = requete.method === 'HEAD'
         ? null
-        : new Uint8Array(f.contenu.buffer, f.contenu.byteOffset, f.contenu.byteLength);
+        : new Uint8Array(f.contenu);
     return new Response(corps, { status: statut, headers: entetes });
 }
 
