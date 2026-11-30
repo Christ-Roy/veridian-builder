@@ -84,6 +84,8 @@ export async function traiterAppel(
         email: jeton.email,
         tenantId: jeton.tenantId,
         clientName: jeton.clientName,
+        initiative: jeton.initiative,
+        approbation: jeton.approbation,
     };
     const rendu = await traiterMessage(corps, contexte, deps.outils(contexte));
     if (rendu === null) return { statut: 202, corps: null };

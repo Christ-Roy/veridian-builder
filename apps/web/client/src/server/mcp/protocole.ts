@@ -27,6 +27,9 @@ export interface Contexte {
     /** espace choisi, présent seulement si le Hub l'a signé et vérifié */
     tenantId?: string;
     clientName?: string;
+    /** claims du Hub pour une écriture approuvée hors de Builder (fenêtre du Hub, IA du CRM) */
+    initiative?: string;
+    approbation?: string;
 }
 
 export interface Outil {

@@ -186,6 +186,8 @@ describe('anti-rejeu des jti', () => {
         const r = new RegistreJti(() => t);
         expect(r.premier('a')).toBe(true);
         t = 100_000;
+        expect(r.premier('a')).toBe(false); // encore dans la fenêtre (300 s + 30 s)
+        t = 400_000;
         expect(r.premier('a')).toBe(true);
     });
 

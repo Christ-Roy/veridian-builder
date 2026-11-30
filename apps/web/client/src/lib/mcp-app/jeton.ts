@@ -26,7 +26,18 @@ export const DUREE_JETON_MAX_S = 300;
 const TOLERANCE_HORLOGE_S = 30;
 
 export type ResultatJeton =
-    | { ok: true; sub: string; email?: string; tenantId?: string; jti: string; clientName?: string }
+    | {
+          ok: true;
+          sub: string;
+          email?: string;
+          tenantId?: string;
+          jti: string;
+          clientName?: string;
+          /** « utilisateur » quand l'appel naît d'un geste de la personne (approbation au Hub) */
+          initiative?: string;
+          /** identifiant de l'approbation donnée par l'utilisateur à CETTE écriture (à usage unique) */
+          approbation?: string;
+      }
     | {
           ok: false;
           raison:
@@ -84,6 +95,13 @@ export async function verifierJetonHub(token: string, config: ConfigJeton): Prom
         tenantId: charge.tenant_id as string | undefined,
         jti: charge.jti,
         clientName: typeof charge.client_name === 'string' ? charge.client_name : undefined,
+        initiative: typeof charge.initiative === 'string' ? charge.initiative : undefined,
+        approbation:
+            typeof charge.approbation === 'string' &&
+            charge.approbation.length > 0 &&
+            charge.approbation.length <= 128
+                ? charge.approbation
+                : undefined,
     };
 }
 

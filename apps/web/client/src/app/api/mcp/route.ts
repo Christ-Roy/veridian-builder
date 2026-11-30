@@ -25,6 +25,8 @@ export const dynamic = 'force-dynamic';
 
 const APPELS_PAR_MINUTE = 120;
 const registreJti = new RegistreJti();
+// Approbations du Hub déjà consommées : même fenêtre que le jti (durée de vie du jeton).
+const approbations = new RegistreJti();
 const limite = new LimiteDebit({ capacite: APPELS_PAR_MINUTE, fenetreMs: 60_000 });
 let cles: JWTVerifyGetKey | null = null;
 
@@ -69,6 +71,7 @@ export async function POST(req: Request) {
             },
             outils: (contexte) =>
                 creerOutils({
+                    approbations,
                     entrepot: entrepotDrizzle(db),
                     atelier,
                     f: fetch,

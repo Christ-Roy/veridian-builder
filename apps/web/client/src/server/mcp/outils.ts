@@ -14,7 +14,7 @@ import { normaliserChemin, normaliserDossier } from './chemin';
 import { appelDemon } from './demon';
 import { CONTENU_MAX_OCTETS } from './limites';
 import { McpErreur } from './protocole';
-import { enregistrerEcriture, exigerTour } from './tours';
+import { enregistrerEcriture, exigerTour, fermerTour, ouvrirTour } from './tours';
 
 /** Contenu renvoyé par builder.fichier_lire : au-delà, tronqué avec un avis (sorties bornées). */
 export const LECTURE_MAX_CARACTERES = 12_000;
@@ -30,6 +30,8 @@ export interface DepsOutils {
     ) => Promise<{ agentUrl: string; apercuUrl: string; jeton: string }>;
     /** porte d'accès à l'atelier pour ce compte (porte.ts : provisionne_max ou liste ATELIER_COMPTES_AUTORISES) */
     atelierOuvertPour: (sub: string) => Promise<boolean>;
+    /** approbations du Hub déjà consommées (une approbation = une écriture ; rejeu refusé) */
+    approbations: { premier(id: string): boolean };
 }
 
 const uuid = z.string().uuid();
@@ -167,16 +169,40 @@ export function creerOutils(deps: DepsOutils): Outil[] {
             const octets = Buffer.byteLength(a.contenu, 'utf8');
             if (octets > CONTENU_MAX_OCTETS) throw new McpErreur('contenu_trop_grand', 413);
             await verifierAcces(deps, ctx, a.projet);
-            // Hors tour : refus, avant tout appel à l'atelier.
-            const tour: TourMcp = await exigerTour(tours, porteur(ctx), a.projet);
-            const s = await sessionAtelier(deps, a.projet);
-            await appelDemon(deps.f, s, '/v1/fs/write', {
-                path: chemin,
-                content: a.contenu,
-                encoding: 'utf8',
-                overwrite: ecraser,
-            });
-            await enregistrerEcriture(tours, tour, chemin, octets);
+            const ecrireDans = async (tour: TourMcp) => {
+                const s = await sessionAtelier(deps, a.projet);
+                await appelDemon(deps.f, s, '/v1/fs/write', {
+                    path: chemin,
+                    content: a.contenu,
+                    encoding: 'utf8',
+                    overwrite: ecraser,
+                });
+                await enregistrerEcriture(tours, tour, chemin, octets);
+            };
+            // Deux sources d'autorisation (Hub, 30/11) : un tour ouvert par Builder (message dans son chat), OU une
+            // approbation que l'utilisateur a donnée à CETTE écriture dans une autre fenêtre (claims signés par le
+            // Hub, à usage unique). L'approbation ouvre un tour d'une seule écriture, fermé aussitôt : commit
+            // (annulable) et journal comme un tour du chat. Sinon : refus, avant tout appel à l'atelier.
+            const approuvee =
+                ctx.initiative === 'utilisateur' && typeof ctx.approbation === 'string';
+            const ouvert = await deps.entrepot.tourOuvert(
+                ctx.sub,
+                a.projet,
+                porteur(ctx).tenantId,
+                deps.maintenant(),
+            );
+            if (ouvert) {
+                await ecrireDans(await exigerTour(tours, porteur(ctx), a.projet));
+            } else if (approuvee && deps.approbations.premier(ctx.approbation!)) {
+                const tour = await ouvrirTour(tours, porteur(ctx), a.projet);
+                try {
+                    await ecrireDans(tour);
+                } finally {
+                    await fermerTour(tours, porteur(ctx), a.projet);
+                }
+            } else {
+                await exigerTour(tours, porteur(ctx), a.projet); // lève tour_requis
+            }
             return { chemin, octets };
         },
     });

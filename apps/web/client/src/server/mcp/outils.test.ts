@@ -6,6 +6,7 @@ import { entrepotMemoire, etatInitial } from './entrepot.memoire';
 import { creerOutils } from './outils';
 import { McpErreur } from './protocole';
 import { DUREE_TOUR_MS, ouvrirTour } from './tours';
+import { RegistreJti } from '@/lib/mcp-app/jeton';
 
 const P1 = '11111111-1111-4111-8111-111111111111';
 const P2 = '22222222-2222-4222-8222-222222222222';
@@ -81,6 +82,7 @@ function monde(): Monde {
             return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
         },
         atelierOuvertPour: async () => porteOuverte,
+        approbations: new RegistreJti(() => horloge.t.getTime()),
     });
     return { etat, appels, horloge, outils, ctx: { sub: ALICE, tenantId: ESPACE_A } };
 }
@@ -199,6 +201,37 @@ describe('outils MCP : écritures et tour', () => {
         m.horloge.t = new Date(m.horloge.t.getTime() + 5 * 60_000);
         await appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' });
         expect(m.etat.tours[0]!.expireLe.getTime()).toBeGreaterThan(expireAvant);
+    });
+});
+
+describe('outils MCP : écriture approuvée hors de Builder (fenêtre du Hub)', () => {
+    let m: Monde;
+    beforeEach(() => {
+        m = monde();
+    });
+    const ecrire = (ctx: Contexte) =>
+        appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }, ctx);
+
+    it('approbation de l utilisateur signée par le Hub : l écriture passe, dans un tour fermé aussitôt', async () => {
+        const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'appro-1' };
+        expect(await code(ecrire(ctx))).toBe('ok');
+        expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(true);
+        expect(m.etat.tours.length).toBe(1);
+        expect(m.etat.tours[0]!.fermeLe).not.toBeNull();
+    });
+
+    it('approbation rejouée : refusée', async () => {
+        const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'appro-2' };
+        expect(await code(ecrire(ctx))).toBe('ok');
+        expect(await code(ecrire(ctx))).toBe('tour_requis');
+    });
+
+    it('approbation sans initiative utilisateur : refusée', async () => {
+        expect(await code(ecrire({ ...m.ctx, approbation: 'appro-3' }))).toBe('tour_requis');
+    });
+
+    it('initiative sans approbation : refusée', async () => {
+        expect(await code(ecrire({ ...m.ctx, initiative: 'utilisateur' }))).toBe('tour_requis');
     });
 });
 
@@ -337,6 +370,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
         const base = fauxFetch(m.appels);
         const longue = 'x'.repeat(20_000);
         const outilsLongs = creerOutils({
+            approbations: new RegistreJti(),
             entrepot: entrepotMemoire(m.etat),
             atelier: atelierVivant(),
             f: (async (url: string | URL | Request, init?: RequestInit) => {
@@ -359,6 +393,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
 
     it('atelier éteint : atelier_eteint, sans rien créer', async () => {
         const eteint = creerOutils({
+            approbations: new RegistreJti(),
             entrepot: entrepotMemoire(m.etat),
             atelier: { trouver: async () => null, session: () => ({}) as never },
             f: fauxFetch(m.appels),
@@ -389,6 +424,7 @@ describe('outils MCP : aperçu et porte de l atelier', () => {
     it('sans atelier configuré (interrupteur éteint) : pas de dispatch', async () => {
         const m = monde();
         const sans = creerOutils({
+            approbations: new RegistreJti(),
             entrepot: entrepotMemoire(m.etat),
             atelier: null,
             f: fauxFetch(m.appels),
