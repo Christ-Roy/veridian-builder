@@ -406,7 +406,8 @@ try {
             .catch((e) => ({ ok: () => false, status: () => String(e) }));
         console.log(`débranchement IA : ${rep.ok() ? 'fait' : `ÉCHEC ${rep.status()} : retirer à la main`}`);
     }
-    if (projetCree) {
+    // PARCOURS_GARDER=1 : le projet reste (diagnostic des tours en base et dans l atelier) ; à supprimer à la main ensuite.
+    if (projetCree && process.env.PARCOURS_GARDER !== "1") {
         // Même chemin que l'app (tRPC project.delete, session du navigateur), jamais la base en direct.
         const rep = await page.request
             .post(`${BUILDER}/api/trpc/project.delete`, { headers: { Origin: BUILDER }, data: { json: { id: projetCree } } })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 
-import { estNouvelleDemande, tourSeFerme } from './cycle-tour';
+import { attendOutilsDuNavigateur, estNouvelleDemande } from './cycle-tour';
 
 describe('cycle du tour dans le chat (outils exécutés dans le navigateur)', () => {
     it('un message de l utilisateur ouvre un tour ; la suite avec résultats d outils n en ouvre pas', () => {
@@ -9,17 +9,34 @@ describe('cycle du tour dans le chat (outils exécutés dans le navigateur)', ()
         expect(estNouvelleDemande([])).toBe(false);
     });
 
-    it('le tour reste ouvert après une étape d appels d outils, se ferme à la fin réelle', () => {
-        expect(tourSeFerme('tool-calls')).toBe(false);
-        for (const r of [
-            'stop',
-            'length',
-            'content-filter',
-            'error',
-            'other',
-            'unknown',
-        ] as const) {
-            expect(tourSeFerme(r)).toBe(true);
-        }
+    it('appel d outil sans résultat dans la réponse : le tour reste ouvert', () => {
+        expect(
+            attendOutilsDuNavigateur({
+                parts: [
+                    { type: 'text' },
+                    { type: 'tool-read_file', state: 'output-available' },
+                    { type: 'tool-search_replace_edit_file', state: 'input-available' },
+                ],
+            }),
+        ).toBe(true);
+        expect(
+            attendOutilsDuNavigateur({
+                parts: [{ type: 'dynamic-tool', state: 'input-available' }],
+            }),
+        ).toBe(true);
+    });
+
+    it('réponse finie (texte, outils tous résolus ou en erreur) : le tour se ferme', () => {
+        expect(attendOutilsDuNavigateur({ parts: [{ type: 'text' }] })).toBe(false);
+        expect(
+            attendOutilsDuNavigateur({
+                parts: [
+                    { type: 'tool-read_file', state: 'output-available' },
+                    { type: 'tool-write_file', state: 'output-error' },
+                    { type: 'text' },
+                ],
+            }),
+        ).toBe(false);
+        expect(attendOutilsDuNavigateur(undefined)).toBe(false);
     });
 });
