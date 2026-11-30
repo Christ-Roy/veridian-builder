@@ -39,9 +39,8 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 | IA | relais du Hub allumé ; clé d'API prouvée ; abonnement Claude servi par le Hub (outils de l'app exécutés dans le navigateur) ; édition par le chat prouvée sur l'aperçu réel | essai d'édition de Robert sur son abonnement |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
-| Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, éditeur utilisable sur l'aperçu réel (atelier-11 : CORS du démon, attente du démon prêt), arrêt sur inactivité, purge du dossier à la suppression (arrêt par le démon puis `builder-purge`), git et `.gitignore` du projet, commandes composées par `sh -c` | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
+| Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, éditeur utilisable sur l'aperçu réel (atelier-11 : CORS du démon, attente du démon prêt), arrêt sur inactivité, purge du dossier à la suppression (arrêt par le démon puis `builder-purge`), git et `.gitignore` du projet, commandes composées par `sh -c` ; `oom_score_adj = 1000`, réservation 768 Mo (mesure infra : ≈ 750 Mo au repos, pic 1 141) | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
 | MCP d'app (`/api/mcp`) et tours | inscrit au Hub (ES256, jeton ≤ 300 s, `tenant_id` exigé) ; lecture et écriture prouvées par le Hub sur l'abonnement de Robert, dans l'atelier de la branche par défaut (`rattachement.ts`), atelier éteint réveillé (85 s) ; un tour par message, fermé quand la réponse n'attend plus d'outil, commit de fin avant fermeture, récapitulatif et « Annuler ce tour » prouvés en prod (edition-15 : aperçu réel revenu) | — |
-| Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
 
@@ -51,12 +50,21 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
   Risque assumé : ce domaine envoie la prospection, une page malveillante publiée peut faire lister tout le domaine.
   Jamais sous `.veridian.site` (cookie du Hub, contrat §6bis.2). En variable : `APERCU_DOMAINE`, `SITES_DOMAINE`.
   Certificats wildcard et route : session infra. Traefik retire Cookie et Set-Cookie sur l'aperçu.
-- **Runtime isolé** (Kata ou gVisor) : fenêtre annoncée par la session infra (redémarrage du démon Docker du nœud).
-- **Réseau des bacs à sable** : pont dédié en préparation par l'infra (sortie : registre npm et Hub seulement) ;
-  namespace `builder`, ports 8080 (démon) et 3000 (aperçu) transmis.
-- **Atelier en prod** (parente, 30/11) : aucun job `builder-projet`, même pour nous, avant le pont `builder0` et son
-  relais ; ensuite `runc` pour les comptes provisionnés seulement.
-- **Ouverture à des inconnus** : seulement après runtime isolé et les points ouverts de la revue du démon.
+- **Ouverture à des inconnus** : gVisor et le pont `builder0` sont en place ; restent le plafond disque et la revue du démon.
+- **Commerce (Robert, 30/11)** : Medusa disparaît à terme. Commerce = Cloudflare Worker + PostgreSQL, Redis Cloudflare
+  plus tard ; Builder en est l'interface (prix, produits, stock édités depuis l'éditeur).
+
+## Prochains lots (go de Robert, mis en pause par la parente le 30/11 : POC validé, quota serré)
+
+1. **Droits par plan lus au Hub** : code prêt sur `sauvegarde/droits-par-plan` (128 tests verts, typecheck vert, jamais
+   déployé). Grille freemium / pro / business / provisionne_max : atelier, ateliers allumés en même temps (1, 2, 5,
+   illimité), projets, sites, intégrations GitHub et MCP ; `ATELIER_COMPTES_AUTORISES` retiré. Reste : fusion, parcours.
+2. **Deux instances de `builder`** (count = 2) : déplacer en base les `approbations` du MCP (mémoire, `route.ts`),
+   dispatch d'atelier idempotent (`IdempotencyToken` Nomad, le verrou par projet est en mémoire). Migrations : verrou
+   consultatif déjà là ; débit MCP par instance (acceptable).
+3. **GitHub aller-retour** : pousser une branche et ouvrir une PR depuis l'atelier (git présent), notre GitHub App
+   (clé privée au coffre et en Variable, jamais ici). Cible : ASD édite son site sur son dépôt, sa CI déploie. Rien
+   sur ASD sans ordre de Robert.
 
 ## Règles du dépôt
 
@@ -139,19 +147,9 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 
 ### MobX + React Stores
 
-- Create store instances with `useState(() => new Store())` for stability across
-  renders.
-- Keep active store in `useRef`; clean up async with
-  `setTimeout(() => storeRef.current?.clear(), 0)` to avoid route-change races.
-- Avoid `useMemo` for store instances; React may drop memoized values leading to
-  data loss.
-- Avoid putting the store instance in effect deps if it loops; split concerns
-  (e.g., project vs branch).
-- `observer` components are client-only. Place one client boundary at the
-  feature entry; child observers need not include `use client` (e.g.,
-  `apps/web/client/src/app/project/[id]/_components/main.tsx`).
-- Example store: `apps/web/client/src/components/store/editor/engine.ts:1` (uses
-  `makeAutoObservable`).
+- Stores via `useState(() => new Store())`, never `useMemo`; active store in `useRef`, async cleanup with
+  `setTimeout(() => storeRef.current?.clear(), 0)`. One `use client` boundary at the feature entry (`_components/main.tsx`);
+  example store: `components/store/editor/engine.ts`.
 
 ### Styling & UI
 
@@ -170,18 +168,8 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 
 ### Common Pitfalls
 
-- Missing `use client` where needed (events/browser APIs) causes unbound events;
-  a single boundary at the feature root is sufficient.
-- New tRPC routers not exported in `src/server/api/root.ts` (endpoints
-  unreachable).
-- Env vars not typed/exposed in `src/env.ts` cause runtime/edge failures. Prefer
-  `env`; avoid new `process.env` reads in client code.
-- Importing server-only code into client components (bundling/runtime errors).
-  Note: `path` is already used in specific client code-editor modules; avoid
-  expanding Node API usage beyond those areas.
-- Bypassing i18n by hardcoding strings instead of using message files/hooks.
-- Avoid `useMemo` to create MobX stores (risk of lost references); avoid
-  synchronous cleanup on route change (race conditions).
+- Missing `use client`; routers not exported in `root.ts`; env vars not declared in `src/env.ts`; server-only code in
+  client components; hardcoded user-facing strings; `useMemo` for MobX stores.
 
 ### Notes
 
