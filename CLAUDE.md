@@ -36,11 +36,11 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 |---|---|---|
 | Socle | Next 16.4.6, React 19.3, CI verte, Husky pre-push, lint à base figée par paquet, audit critique (avis des outils de dev ignorés par id, garde de version de Next) | surcharges et failles high de `sauvegarde/correctif-audit` et `sauvegarde/socle` |
 | Identité | OIDC du Hub, sessions en base, back-channel, routes tenants HMAC v2 seule (v1 refusée), `/api/health` | — |
-| IA | relais du Hub allumé (`IA_RELAIS=actif`) ; question prouvée en prod le 30/11 (« 42 », compte réel propriétaire de son organisation) | « Connecter Claude » côté Hub ; un compte sans organisation reçoit « identité incomplète » |
+| IA | relais du Hub allumé ; clé d'API prouvée (« 42 ») ; abonnement Claude servi par le Hub (texte puis outils de l'app, `tool_calls` exécutés dans le navigateur) | essai d'édition de Robert sur son abonnement |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
-| Bac à sable « atelier » | sur `main`, ÉTEINT (`ATELIER_ACTIF`) : démon `apps/atelier` (revue indépendante, 23 attaques), orchestrateur Task API, `deploy/builder-projet.nomad.hcl` (jamais lancé), image en CI ; CodeSandbox retiré | infra : namespace `builder`, ACL de l'identité de tâche, réseau `builder0` et son relais, runtime isolé, volume ; dispatch à prouver. Démon avant inconnus : contre-pression PTY/WS, jeton hors URL, `/health`, écrasement sans nonce |
-| Claude Code (abonnement) | règle d'initiative gardée ; MCP d'app en cours | MCP servi, inscrit au Hub, refus levé, preuve en prod |
+| Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé en réel le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, aperçu `p-` servi, `npm install` et Hub joints depuis l'atelier | éditeur utilisable sur l'aperçu (préchargement dans le gabarit, reconnexion WS) ; purge du dossier à la suppression (job `builder-purge` de l'infra) ; avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
+| MCP d'app (`/api/mcp`) | servi et inscrit au Hub : ES256 du Hub, jeton ≤ 300 s, `tenant_id` exigé par les outils, refus journalisés ; écriture par tour (message du chat) ou question de l'utilisateur au Hub (`initiative` + `tour`) | épreuve du Hub en prod |
 | Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
