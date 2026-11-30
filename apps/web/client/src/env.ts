@@ -13,6 +13,10 @@ export const env = createEnv({
         SUPABASE_SERVICE_ROLE_KEY: z.string(),
         RESEND_API_KEY: z.string().optional(),
         FREESTYLE_API_KEY: z.string().optional(),
+        // Publication des sites (domaine des sites : jamais en dur) et démon de l'atelier
+        SITES_DOMAINE: z.string().optional(),
+        ATELIER_SECRET: z.string().optional(),
+        ATELIER_DEMON_URL_MODELE: z.string().optional(),
 
         // Stripe
         STRIPE_WEBHOOK_SECRET: z.string().optional(),
@@ -105,6 +109,9 @@ export const env = createEnv({
 
         // Hosting
         FREESTYLE_API_KEY: process.env.FREESTYLE_API_KEY,
+        SITES_DOMAINE: process.env.SITES_DOMAINE,
+        ATELIER_SECRET: process.env.ATELIER_SECRET,
+        ATELIER_DEMON_URL_MODELE: process.env.ATELIER_DEMON_URL_MODELE,
         NEXT_PUBLIC_HOSTING_DOMAIN: process.env.NEXT_PUBLIC_HOSTING_DOMAIN,
 
         // Stripe
