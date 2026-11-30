@@ -23,6 +23,8 @@ if [ -x "$LINT_GITOPS" ]; then
         }
     done
 fi
+# Chaque nomadVar doit être lisible par l'identité de sa tâche (30/11 : nomad/jobs/builder/atelier en 403, canari mort).
+python3 scripts/gardes/variables-nomad.py deploy/*.nomad.hcl || { echo "variables Nomad : REFUS (voir ci-dessus)" >&2; exit 1; }
 # Le PATH de git ne contient pas toujours ~/bin : le 30/11, la vérification a tourné SUR le bastion (et s'y est figée
 # 4 h) faute de trouver lourd-si-bastion. Chemin absolu en repli.
 L="$(command -v lourd-si-bastion 2>/dev/null || echo "$HOME/bin/lourd-si-bastion")"
