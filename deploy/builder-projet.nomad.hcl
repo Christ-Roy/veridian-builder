@@ -121,7 +121,7 @@ job "builder-projet" {
         security_opt    = ["no-new-privileges:true"]
         # Plafond de processus (terminaux, tâche dev, git) : un projet ne peut pas faire tomber le nœud par fork.
         pids_limit = 512
-        # Runtime isolé gVisor (runsc), exigé par la contrainte atelier_runtime ci-dessus : un nœud sans runsc n'accueille
+        # Runtime isolé gVisor (runsc), exigé par la contrainte de capacité runsc ci-dessus : un nœud sans runsc n'accueille
         # jamais un atelier.
         runtime = "runsc"
         labels = {
