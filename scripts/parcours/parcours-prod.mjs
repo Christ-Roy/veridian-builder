@@ -123,7 +123,19 @@ try {
             await menu.first().click();
             await page.getByRole('menuitem', { name: /Projet vierge/i }).click();
         }
-        await page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 });
+        // Compte freemium à sa limite (3 projets) : le refus doit s'afficher, puis on ouvre un projet existant.
+        const limite = page.getByText(/Limite de \d+ projets atteinte/i);
+        const issue = await Promise.race([
+            page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 }).then(() => 'cree'),
+            limite.first().waitFor({ timeout: 60_000 }).then(() => 'limite'),
+        ]);
+        if (issue === 'limite') {
+            await page.screenshot({ path: path.join(OUT, `${String(n).padStart(2, '0')}-limite-freemium.png`) });
+            await page.keyboard.press('Escape');
+            await page.getByRole('button', { name: /Modifier l'application/i }).first().click({ force: true });
+            await page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 });
+            return `limite freemium affichée, projet existant ouvert ${new URL(page.url()).pathname}`;
+        }
         return `éditeur ${new URL(page.url()).pathname}`;
     });
 
