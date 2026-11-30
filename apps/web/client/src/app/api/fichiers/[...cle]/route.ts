@@ -10,8 +10,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(_req: Request, { params }: { params: Promise<{ cle: string[] }> }) {
     const { cle } = await params;
     if (cle.length < 2) return NextResponse.json({ error: 'not_found' }, { status: 404 });
-    const [bucket, ...reste] = cle.map((s) => decodeURIComponent(s));
-    const chemin = reste.join('/');
+    const bucket = decodeURIComponent(cle[0] ?? '');
+    const chemin = cle.slice(1).map((s) => decodeURIComponent(s)).join('/');
 
     const fichier = await lireFichier(db, bucket, chemin);
     if (!fichier) return NextResponse.json({ error: 'not_found' }, { status: 404 });

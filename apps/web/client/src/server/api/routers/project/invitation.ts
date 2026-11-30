@@ -44,7 +44,6 @@ export const invitationRouter = createTRPCRouter({
 
         return {
             ...invitation,
-            // @ts-expect-error - Drizzle is not typed correctly
             inviter: fromDbUser(invitation.inviter),
         };
     }),
@@ -73,7 +72,6 @@ export const invitationRouter = createTRPCRouter({
         return {
             ...invitation,
             token: null,
-            // @ts-expect-error - Drizzle is not typed correctly
             inviter: fromDbUser(invitation.inviter),
         };
     }),

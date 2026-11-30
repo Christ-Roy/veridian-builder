@@ -46,6 +46,17 @@ export async function changerPlan(
     return { ok: true, plan, previousPlan: existant?.plan ?? null };
 }
 
+/**
+ * Le Hub retire un tenant (DELETE /api/tenants/:id). Builder efface sa copie du plan : les organisations retombent en
+ * freemium. Les données de projet ne sont pas touchées ici (elles relèvent du cycle de vie décidé au Hub).
+ */
+export async function supprimerTenant(base: Base, tenantId: string): Promise<{ ok: true; supprime: boolean } | ErreurTenant> {
+    const [existant] = await base.select().from(hubTenants).where(eq(hubTenants.hubTenantId, tenantId)).limit(1);
+    if (!existant) return { ok: true, supprime: false };
+    await base.delete(hubTenants).where(eq(hubTenants.hubTenantId, tenantId));
+    return { ok: true, supprime: true };
+}
+
 /** Niveau effectif d'un utilisateur : le plus favorable de ses organisations Hub. Sans organisation, freemium. */
 export async function niveauDesOrganisations(base: Base, orgIds: readonly string[]) {
     if (orgIds.length === 0) return niveauEffectif([]);

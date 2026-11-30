@@ -21,7 +21,7 @@ export const users = pgTable('users', {
     lastName: text('last_name'),
     displayName: text('display_name'),
     avatarUrl: text('avatar_url'),
-    email: text('email'),
+    email: text('email').notNull(),
     orgs: jsonb('orgs').$type<OrgCopie[]>().notNull().default([]),
     dernierAcces: timestamp('dernier_acces', { withTimezone: true }).defaultNow().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

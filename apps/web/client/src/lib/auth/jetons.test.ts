@@ -44,7 +44,7 @@ describe('transaction OIDC chiffrée', () => {
     test('refuse une transaction dont le texte chiffré a été modifié', async () => {
         const j = await chiffrerTransaction(cle, tx);
         const morceaux = j.split('.');
-        const chiffre = morceaux[3];
+        const chiffre = morceaux[3] ?? '';
         const remplace = chiffre[0] === 'A' ? 'B' : 'A';
         morceaux[3] = remplace + chiffre.slice(1);
         expect(await dechiffrerTransaction(cle, morceaux.join('.'))).toBeNull();
