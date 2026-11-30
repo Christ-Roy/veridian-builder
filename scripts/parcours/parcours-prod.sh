@@ -25,7 +25,7 @@ export IA_CLE IA_MODELE PARCOURS_SANS_IA="${PARCOURS_SANS_IA:-0}"
 AT="${ATELIER_ATTENDU:-0}"; AD="${APERCU_DELAI_MS:-600000}"
 # Hors compte d'essai (ex. E2E) : garde « hors atelier » (voir parcours-prod.mjs), le parcours s'arrête si le compte est dans la porte.
 HORS=0; [ "$C" != ESSAI ] && HORS=1
-lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE,PARCOURS_SANS_IA env ATELIER_ATTENDU="$AT" APERCU_DELAI_MS="$AD" PARCOURS_HORS_ATELIER="$HORS" PARCOURS_TOUR="${PARCOURS_TOUR:-0}" bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
+lourd --navigateur ${PARCOURS_SUR:+--sur "$PARCOURS_SUR"} --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE,PARCOURS_SANS_IA env ATELIER_ATTENDU="$AT" APERCU_DELAI_MS="$AD" PARCOURS_HORS_ATELIER="$HORS" PARCOURS_TOUR="${PARCOURS_TOUR:-0}" bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
 CLE=$(printf '%s' "$PWD" | sha256sum | cut -c1-10)
 mkdir -p "captures/$ETQ"
 for n in rise node02; do

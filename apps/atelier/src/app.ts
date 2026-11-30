@@ -42,6 +42,11 @@ export interface ConfigDemon {
     env?: NodeJS.ProcessEnv;
     /** sortie du processus après /fermer ou /purger (process.exit par défaut ; injectée par les tests) */
     sortie?: (code: number) => void;
+    /**
+     * Origines du navigateur autorisées (CORS) : l'éditeur Builder appelle le démon depuis son propre domaine, avec
+     * l'en-tête Authorization (donc un preflight). Sans elles, aucune réponse lisible par le navigateur.
+     */
+    origines?: string[];
 }
 
 export interface Demon {
@@ -293,7 +298,24 @@ export function creerDemon(cfg: ConfigDemon): Demon {
         throw new ErreurHttp(404, 'introuvable');
     };
 
+    const origines = new Set(cfg.origines ?? []);
     const http = createServer((req, res) => {
+        // CORS : seulement les origines configurées, sur toutes les réponses (erreurs comprises : un 401 doit rester
+        // lisible par le navigateur, pas devenir un « échec CORS »). Pas de cookies : le jeton suffit.
+        const origine = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+        const autorisee = origine !== '' && origines.has(origine);
+        if (autorisee) {
+            res.setHeader('Access-Control-Allow-Origin', origine);
+            res.setHeader('Vary', 'Origin');
+        }
+        if (req.method === 'OPTIONS') {
+            res.writeHead(autorisee ? 204 : 403, autorisee ? {
+                'Access-Control-Allow-Methods': 'GET, POST',
+                'Access-Control-Allow-Headers': 'Authorization, Content-Type, X-Nonce',
+                'Access-Control-Max-Age': '600',
+            } : {});
+            return res.end();
+        }
         gerer(req, res).catch((e: unknown) => {
             if (res.headersSent) return res.end();
             if (e instanceof ErreurHttp) {

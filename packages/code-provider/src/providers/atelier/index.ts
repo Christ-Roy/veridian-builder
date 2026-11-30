@@ -77,11 +77,21 @@ export interface AtelierProviderOptions {
     getSession?: (projectId: string) => Promise<AtelierSession | null>;
     /** session déjà connue (ouverture immédiate sans passer par getSession) */
     session?: AtelierSession;
+    /** attente maximale du démon à l'ouverture (défaut ATTENTE_PRET_MS) ; injectée par les tests */
+    attentePretMs?: number;
+    /** attentes entre deux sondes de /health (défaut DELAIS_PRET_MS) ; injectées par les tests */
+    delaisPretMs?: number[];
 }
 
 export type AtelierCreateSessionOutput = CreateSessionOutput & AtelierSession;
 
 const DELAI_RENOUVELLEMENT_MS = 60_000;
+/**
+ * Un atelier neuf met une à deux minutes à répondre (image, runtime isolé, copie du gabarit) ; avant, le relais rend 503.
+ * Le 30/11, l'éditeur appelait le démon tout de suite : synchronisation en échec, préchargement jamais posé, éditeur voilé.
+ */
+const ATTENTE_PRET_MS = 240_000;
+const DELAIS_PRET_MS = [1000, 2000, 3000, 5000];
 
 class DemonErreur extends Error {
     constructor(
@@ -217,6 +227,14 @@ export class Canal {
     ecouter(cb: (m: Message) => void): () => void {
         this.auditeurs.add(cb);
         return () => this.auditeurs.delete(cb);
+    }
+
+    /** Nouvelle session (jeton renouvelé) : la connexion se rouvre à la nouvelle adresse, abonnements conservés. */
+    relancer(): void {
+        const ws = this.ws;
+        if (!ws) return;
+        this.ws = null;
+        ws.close();
     }
 
     fermer(): void {
@@ -391,7 +409,8 @@ export class AtelierProvider extends Provider {
         const fraiche = await this.options.getSession(this.options.projectId);
         if (!fraiche) throw new Error('Atelier: session refusée');
         this.session = fraiche;
-        this.canal.fermer();
+        // Pas `fermer()` : il oubliait les abonnements (watch, journaux) à chaque renouvellement du jeton (≈ 15 min).
+        this.canal.relancer();
         return fraiche;
     }
 
@@ -438,7 +457,28 @@ export class AtelierProvider extends Provider {
         if (!this.session && this.options.getSession && this.options.projectId) {
             await this.renouveler();
         }
+        if (this.session) await this.attendrePret();
         return {};
+    }
+
+    /** Attend que le démon réponde `/health` 200 : avant, aucun appel (fichiers, canal) n'est tenté. */
+    private async attendrePret(): Promise<void> {
+        const url = `${this.requireSession().agentUrl.replace(/\/+$/, '')}/health`;
+        const max = this.options.attentePretMs ?? ATTENTE_PRET_MS;
+        const delais = this.options.delaisPretMs ?? DELAIS_PRET_MS;
+        const debut = Date.now();
+        for (let n = 0; ; n++) {
+            try {
+                const r = await fetch(url, { cache: 'no-store' });
+                if (r.ok) return;
+            } catch {
+                // 503 du relais sans CORS, connexion refusée : pas encore prêt
+            }
+            if (Date.now() - debut >= max) {
+                throw new DemonErreur(0, `atelier injoignable : aucune réponse après ${Math.round(max / 1000)} s`);
+            }
+            await new Promise((r) => setTimeout(r, delais[Math.min(n, delais.length - 1)] ?? 1000));
+        }
     }
 
     async reload(): Promise<boolean> {

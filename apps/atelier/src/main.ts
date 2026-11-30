@@ -8,6 +8,8 @@
  *   ATELIER_DEV_ARGV     argv JSON de la tâche `dev` (défaut : serveur de dev Next.js sur 3000)
  *   ATELIER_AUTOSTART    1 : démarre `dev` au lancement
  *   ATELIER_IDLE_MIN     minutes sans appel avant sortie 0 (défaut 15, 0 = jamais)
+ *   ATELIER_ORIGINES     origines du navigateur autorisées (CORS), séparées par des virgules
+ *                        (défaut https://builder.app.veridian.site, l'éditeur)
  */
 import { cp, readdir } from 'node:fs/promises';
 
@@ -44,6 +46,10 @@ async function main(): Promise<void> {
         racine,
         taches: [{ nom: 'dev', argv: devArgv }],
         autostart: process.env.ATELIER_AUTOSTART === '1' ? ['dev'] : [],
+        origines: (process.env.ATELIER_ORIGINES || 'https://builder.app.veridian.site')
+            .split(',')
+            .map((o) => o.trim())
+            .filter(Boolean),
     });
 
     demon.server.listen(port, '0.0.0.0', () => {

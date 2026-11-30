@@ -25,32 +25,64 @@ export type IFrameView = HTMLIFrameElement & {
     isLoading: () => boolean;
 } & PromisifiedPendpalChildMethods;
 
-// Creates a proxy that provides safe fallback methods for any property access
-const createSafeFallbackMethods = (): PromisifiedPendpalChildMethods => {
-    return new Proxy({} as PromisifiedPendpalChildMethods, {
-        get(_target, prop: string | symbol) {
-            if (typeof prop === 'symbol') return undefined;
+// Méthodes de l'aperçu avant la connexion penpal : un VRAI objet (clés propres), car il est copié sur l'iframe par
+// Object.assign. Le 30/11, un Proxy sans clés ne copiait rien : `view.getTheme is not a function` tant que l'aperçu
+// chargeait. La liste est exhaustive (vérifiée par le typecheck : `satisfies Record<…>`).
+const METHODES_APERCU = {
+    processDom: true,
+    getElementAtLoc: true,
+    getElementByDomId: true,
+    setFrameId: true,
+    setBranchId: true,
+    getElementIndex: true,
+    getComputedStyleByDomId: true,
+    updateElementInstance: true,
+    getFirstOnlookElement: true,
+    setElementType: true,
+    getElementType: true,
+    getParentElement: true,
+    getChildrenCount: true,
+    getOffsetParent: true,
+    getActionLocation: true,
+    getActionElement: true,
+    getInsertLocation: true,
+    getRemoveAction: true,
+    getTheme: true,
+    setTheme: true,
+    startDrag: true,
+    drag: true,
+    dragAbsolute: true,
+    endDragAbsolute: true,
+    endDrag: true,
+    endAllDrag: true,
+    startEditingText: true,
+    editText: true,
+    stopEditingText: true,
+    updateStyle: true,
+    insertElement: true,
+    removeElement: true,
+    moveElement: true,
+    groupElements: true,
+    ungroupElements: true,
+    insertImage: true,
+    removeImage: true,
+    isChildTextEditable: true,
+    handleBodyReady: true,
+    captureScreenshot: true,
+    buildLayerTree: true,
+} satisfies Record<keyof PromisifiedPendpalChildMethods, true>;
 
-            return async (..._args: any[]) => {
-                const method = String(prop);
-                if (
-                    method.startsWith('get') ||
-                    method.includes('capture') ||
-                    method.includes('build')
-                ) {
-                    return null;
-                }
-                if (method.includes('Count')) {
-                    return 0;
-                }
-                if (method.includes('Editable') || method.includes('supports')) {
-                    return false;
-                }
-                return undefined;
-            };
-        },
-    });
+const valeurDeRepli = (method: string): unknown => {
+    if (method.startsWith('get') || method.includes('capture') || method.includes('build')) return null;
+    if (method.includes('Count')) return 0;
+    if (method.includes('Editable') || method.includes('supports')) return false;
+    return undefined;
 };
+
+const createSafeFallbackMethods = (): PromisifiedPendpalChildMethods =>
+    Object.fromEntries(
+        Object.keys(METHODES_APERCU).map((nom) => [nom, async (..._args: unknown[]) => valeurDeRepli(nom)]),
+    ) as unknown as PromisifiedPendpalChildMethods;
 
 interface FrameViewProps extends IframeHTMLAttributes<HTMLIFrameElement> {
     frame: Frame;

@@ -32,6 +32,11 @@ mkdirSync(OUT, { recursive: true });
 
 const journal = [];
 const erreursJs = [];
+// Console de l'éditeur ET de l'aperçu (iframes comprises) : seulement les canaux qui disent pourquoi l'éditeur reste
+// voilé (préchargement, penpal, fournisseur, démon), bornée. Le 30/11, seules les erreurs JS étaient gardées : la cause
+// de l'overlay « Astuce » restait invisible.
+const consoleEditeur = [];
+const CANAUX_CONSOLE = /penpal|preload|PreloadScript|SandboxManager|Provider|atelier|websocket|WebSocket|router|sync/i;
 let n = 0;
 async function etape(page, nom, fn) {
     n += 1;
@@ -56,6 +61,13 @@ const navigateur = await chromium.launch({ executablePath: process.env.CH, args:
 const ctx = await navigateur.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => erreursJs.push(`${page.url()} : ${e.message}`));
+page.on('console', (m) => {
+    const texte = m.text();
+    if (consoleEditeur.length < 400 && (m.type() === 'error' || CANAUX_CONSOLE.test(texte))) {
+        const origine = (m.location()?.url ?? '').replace(/^https?:\/\//, '').split('/')[0];
+        consoleEditeur.push(`${new Date().toISOString().slice(11, 19)} ${m.type()} [${origine}] ${texte.slice(0, 400)}`);
+    }
+});
 
 try {
     if (INVITE) {
@@ -383,7 +395,7 @@ try {
         console.log(`suppression du projet ${projetCree} : ${rep.ok() ? 'faite' : `ÉCHEC ${rep.status()}`}`);
         journal.push({ etape: 'nettoyage-projet', etat: rep.ok() ? 'VRAI' : 'NON_ABOUTI', detail: projetCree, url: '', capture: '' });
     }
-    writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, date: new Date().toISOString() }, null, 2));
+    writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, consoleEditeur, date: new Date().toISOString() }, null, 2));
     await navigateur.close();
 }
 const pire = journal.some((r) => r.etat === 'FAUX') || erreursJs.length ? 1 : journal.some((r) => r.etat === 'NON_ABOUTI') ? 2 : 0;
