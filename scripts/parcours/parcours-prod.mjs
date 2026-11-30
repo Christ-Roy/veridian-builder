@@ -168,18 +168,27 @@ try {
     // + next dev, délai large.
     if (ATELIER_ATTENDU) {
         await etape(page, 'builder-apercu-atelier', async () => {
+            // frameLocator se résout à chaque appel : une iframe rechargée (HMR, relance) ne casse pas la boucle
+            // (le premier passage tombait « Target page … closed » sur un cadre périmé, en 10 s, sans attendre).
             const delai = Date.now() + APERCU_DELAI_MS;
-            let cadre = null;
-            while (Date.now() < delai && !cadre) {
-                cadre = page.frames().find((f) => /^https:\/\/p-[0-9a-f-]{36}\.agence-veridian\.fr/.test(f.url())) ?? null;
-                if (!cadre) await page.waitForTimeout(3000);
+            const selCadre = 'iframe[src^="https://p-"]';
+            const titre = page.frameLocator(selCadre).getByRole('heading', { name: /Votre projet est prêt/i });
+            let trouve = false;
+            let presente = false;
+            while (Date.now() < delai && !trouve) {
+                try {
+                    presente = (await page.locator(selCadre).count()) > 0;
+                    trouve = presente && (await titre.count()) > 0;
+                } catch {
+                    // cadre en cours de rechargement : on réessaie
+                }
+                if (!trouve) await page.waitForTimeout(3000);
             }
-            if (!cadre) throw new Error('aucune iframe p-<projet> dans l\'éditeur après le délai (NON ABOUTI, pas un refus)');
-            const titre = cadre.getByRole('heading', { name: /Votre projet est prêt/i });
-            while (Date.now() < delai && (await titre.count()) === 0) await page.waitForTimeout(3000);
-            if ((await titre.count()) === 0) throw faux(`iframe ${cadre.url()} chargée sans le gabarit Next`);
-            apercuSandbox = new URL(cadre.url()).host.split('.')[0].replace(/^p-/, '');
-            return `aperçu réel : iframe ${new URL(cadre.url()).host} avec « Votre projet est prêt »`;
+            if (!presente) throw new Error('aucune iframe p-<projet> dans l\'éditeur après le délai (NON ABOUTI, pas un refus)');
+            const src = await page.locator(selCadre).first().getAttribute('src');
+            if (!trouve) throw faux(`iframe ${src} présente sans le gabarit Next après le délai`);
+            apercuSandbox = new URL(src).host.split('.')[0].replace(/^p-/, '');
+            return `aperçu réel : iframe ${new URL(src).host} avec « Votre projet est prêt »`;
         });
     }
 
