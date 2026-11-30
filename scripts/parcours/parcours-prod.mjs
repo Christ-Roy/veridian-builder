@@ -394,6 +394,19 @@ try {
                     throw faux(`« Annuler ce tour » ${annuler ? 'présent' : 'absent'} alors que ${fichiers.length} fichier(s) modifié(s)`);
                 }
                 detail += `, ligne affichée, « Annuler ce tour » ${annuler ? 'présent' : 'absent'}`;
+                // Le geste de l'utilisateur : annuler, puis l'aperçu réel revient au titre d'avant l'édition.
+                if (annuler && process.env.PARCOURS_EDITION === '1') {
+                    await page.screenshot({ path: path.join(OUT, 'tour-avant-annulation.png') }).catch(() => undefined);
+                    await page.getByRole('button', { name: 'Annuler ce tour' }).first().click();
+                    const cadre = page.frameLocator('iframe[src^="https://p-"]');
+                    await cadre
+                        .getByRole('heading', { name: /Votre projet est prêt/i })
+                        .waitFor({ timeout: 120_000 })
+                        .catch(() => {
+                            throw faux('après « Annuler ce tour », l’aperçu n’est pas revenu à « Votre projet est prêt »');
+                        });
+                    detail += ', annulé : l’aperçu réel est revenu à « Votre projet est prêt »';
+                }
             } else {
                 detail += ', IA non branchée : affichage non vérifié';
             }
