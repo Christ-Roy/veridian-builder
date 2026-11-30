@@ -336,6 +336,24 @@ try {
             if (premier === 'erreur') throw faux(`erreur affichée : ${(await erreur.first().innerText()).slice(0, 160)}`);
             return 'réponse de l’assistant reçue (42)';
         });
+
+        // PARCOURS_EDITION=1 (atelier attendu) : ce que fera Robert. L'IA change le titre du site, l'aperçu réel le montre.
+        if (process.env.PARCOURS_EDITION === '1' && ATELIER_ATTENDU) {
+            await etape(page, 'builder-edition-ia', async () => {
+                const champ = page.locator('textarea').first();
+                await champ.waitFor({ timeout: 20_000 });
+                await champ.fill(
+                    'Dans app/page.tsx, remplace le titre « Votre projet est prêt » par « Bonjour Veridian ». Ne change rien d’autre.',
+                );
+                await champ.press('Enter');
+                const cadre = page.frameLocator('iframe[src^="https://p-"]');
+                const nouveau = cadre.getByRole('heading', { name: /Bonjour Veridian/i });
+                await nouveau.first().waitFor({ timeout: 240_000 }).catch(() => {
+                    throw faux('le titre de l’aperçu n’a pas changé en 4 min');
+                });
+                return 'titre de l’aperçu réel changé par l’IA : « Bonjour Veridian »';
+            });
+        }
     }
 
     // PARCOURS_TOUR=1 : le tour d'écriture de l'IA, après la question. La ligne « Modifications de ce tour » doit suivre la
