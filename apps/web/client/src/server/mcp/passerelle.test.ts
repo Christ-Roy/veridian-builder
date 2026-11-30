@@ -99,14 +99,25 @@ describe('passerelle MCP : jeton', () => {
         expect((await appel(`${h}.${c}.${s.slice(0, -4)}AAAA`)).statut).toBe(401);
     });
 
-    it('jeton sans espace : 403 tenant_requis, jamais de repli sur l espace par défaut', async () => {
-        const r = await appel(await jetonHub({ sans: ['tenant_id'] }));
-        expect(r.statut).toBe(403);
-        expect(r.corps).toEqual({ error: 'tenant_requis' });
+    it('jeton sans espace : tools/list passe (découverte, le Hub ne signe pas tenant_id à ce moment)', async () => {
+        const r = await appel(await jetonHub({ sans: ['tenant_id'] }), liste);
+        expect(r.statut).toBe(200);
     });
 
-    it('jeton de plus de 60 s : 401', async () => {
-        expect((await appel(await jetonHub({ duree: '5m' }))).statut).toBe(401);
+    it('chaque refus de jeton est journalisé avec sa raison, jamais muet', async () => {
+        const vus: Array<{ refus?: string }> = [];
+        const bon = await jetonHub();
+        const [h, c, s] = bon.split('.') as [string, string, string];
+        await appel(`${h}.${c}.${s.slice(0, -4)}AAAA`, liste, deps({ journaliser: (i) => vus.push(i) }));
+        expect(vus.some((v) => typeof v.refus === 'string')).toBe(true);
+    });
+
+    it('jeton de la durée du Hub (300 s) : accepté', async () => {
+        expect((await appel(await jetonHub({ duree: '300s' }), liste)).statut).toBe(200);
+    });
+
+    it('jeton de plus de 300 s : 401', async () => {
+        expect((await appel(await jetonHub({ duree: '6m' }))).statut).toBe(401);
     });
 
     it('rejeu d un jti : 401 jeton_rejoue à la seconde présentation', async () => {

@@ -25,7 +25,7 @@ beforeAll(async () => {
 
 let compteur = 0;
 
-/** Jeton conforme au contrat : 60 s, jti unique, tenant_id présent. Chaque option sort le cas à tester. */
+/** Jeton conforme au contrat : 60 s par défaut (≤ 300), jti unique, tenant_id présent. Chaque option sort le cas à tester. */
 function jeton(
     opts: {
         charge?: Record<string, unknown>;
@@ -54,7 +54,7 @@ function jeton(
     return j.sign(privee);
 }
 
-describe('jeton du Hub (ES256, JWKS, contrat 60 s)', () => {
+describe('jeton du Hub (ES256, JWKS, contrat 300 s)', () => {
     it('accepte un jeton conforme et rend sub, espace et jti', async () => {
         const r = await verifierJetonHub(await jeton(), config);
         expect(r.ok).toBe(true);
@@ -90,8 +90,12 @@ describe('jeton du Hub (ES256, JWKS, contrat 60 s)', () => {
         expect(await verifierJetonHub(expire, config)).toEqual({ ok: false, raison: 'expire' });
     });
 
-    it('refuse une durée de vie supérieure à 60 s', async () => {
-        expect(await verifierJetonHub(await jeton({ duree: '5m' }), config)).toEqual({
+    it('accepte la durée de vie du Hub (300 s, DOWNSTREAM_TTL_S)', async () => {
+        expect((await verifierJetonHub(await jeton({ duree: '300s' }), config)).ok).toBe(true);
+    });
+
+    it('refuse une durée de vie supérieure à 300 s', async () => {
+        expect(await verifierJetonHub(await jeton({ duree: '6m' }), config)).toEqual({
             ok: false,
             raison: 'duree_trop_longue',
         });
@@ -104,11 +108,10 @@ describe('jeton du Hub (ES256, JWKS, contrat 60 s)', () => {
         });
     });
 
-    it('refuse un jeton sans tenant_id : pas de repli sur l espace par défaut', async () => {
-        expect(await verifierJetonHub(await jeton({ sans: ['tenant_id'] }), config)).toEqual({
-            ok: false,
-            raison: 'tenant_absent',
-        });
+    it('accepte un jeton sans tenant_id (découverte des outils) : espace absent, jamais un espace par défaut', async () => {
+        const r = await verifierJetonHub(await jeton({ sans: ['tenant_id'] }), config);
+        expect(r.ok).toBe(true);
+        expect(r.ok && r.tenantId).toBeUndefined();
     });
 
     it('refuse un tenant_id vide ou non texte', async () => {

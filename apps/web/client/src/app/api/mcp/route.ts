@@ -1,6 +1,6 @@
 /**
  * Serveur MCP de Builder, derrière la porte du Hub (CONTRAT-MCP). Transport Streamable HTTP, réponse JSON seulement.
- * Le pipeline (jeton 60 s, jti à usage unique, espace obligatoire, débit, protocole) est dans server/mcp/passerelle.ts.
+ * Le pipeline (jeton ≤ 300 s, jti à usage unique, espace exigé par les outils, débit, protocole) est dans server/mcp/passerelle.ts.
  * Émetteur, audience et adresse JWKS : valeurs publiques par défaut dans env.ts.
  */
 import type { JWTVerifyGetKey } from 'jose';
@@ -92,6 +92,7 @@ export async function POST(req: Request) {
                         appel: info.appel,
                         sub: info.sub,
                         outil: info.outil,
+                        refus: info.refus,
                     }),
                 ),
         },

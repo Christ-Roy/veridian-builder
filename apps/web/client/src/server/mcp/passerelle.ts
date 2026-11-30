@@ -1,5 +1,5 @@
 /**
- * Pipeline d'un appel MCP venu du Hub : jeton (ES256, 60 s, jti unique, tenant_id obligatoire), utilisateur connu,
+ * Pipeline d'un appel MCP venu du Hub : jeton (ES256, 60 s, jti unique ; tenant_id exigé par les outils seulement), utilisateur connu,
  * débit, corps borné, puis protocole. Module pur : la route Next ne fait que le brancher, les tests le pilotent.
  */
 import type { JWTVerifyGetKey } from 'jose';
@@ -21,7 +21,7 @@ export interface DepsPasserelle {
     /** outils de cet appel (construits avec les accès de la requête) */
     outils(contexte: Contexte): Outil[];
     /** journal de l'en-tête X-Veridian-MCP-Appel : information seulement, jamais une autorité */
-    journaliser(info: { appel: string | null; sub: string; outil?: string }): void;
+    journaliser(info: { appel: string | null; sub?: string; outil?: string; refus?: string }): void;
 }
 
 export interface ReponsePasserelle {
@@ -48,17 +48,23 @@ export async function traiterAppel(
         audience: deps.audience,
         cles: deps.cles,
     });
+    // Chaque refus est journalisé avec sa raison (jamais le jeton) : le 30/11, un 401 muet a coûté un aller-retour au Hub.
     if (!jeton.ok) {
-        // jeton sans espace : refus explicite (contrat), jamais un repli
-        if (jeton.raison === 'tenant_absent' || jeton.raison === 'tenant_invalide')
-            return refus(403, 'tenant_requis');
+        deps.journaliser({ appel: entrees.appel, refus: jeton.raison });
+        if (jeton.raison === 'tenant_invalide') return refus(403, 'tenant_requis');
         return refus(401, 'jeton_refuse', {});
     }
 
-    if (!deps.registreJti.premier(jeton.jti)) return refus(401, 'jeton_rejoue');
+    if (!deps.registreJti.premier(jeton.jti)) {
+        deps.journaliser({ appel: entrees.appel, sub: jeton.sub, refus: 'jeton_rejoue' });
+        return refus(401, 'jeton_rejoue');
+    }
     deps.journaliser({ appel: entrees.appel, sub: jeton.sub });
 
-    if (!(await deps.utilisateurConnu(jeton.sub))) return refus(401, 'hub_user_unknown');
+    if (!(await deps.utilisateurConnu(jeton.sub))) {
+        deps.journaliser({ appel: entrees.appel, sub: jeton.sub, refus: 'hub_user_unknown' });
+        return refus(401, 'hub_user_unknown');
+    }
     if (!deps.limite.autoriser(jeton.sub))
         return refus(429, 'trop_d_appels', { 'Retry-After': '30' });
     if (entrees.texte.length > CORPS_MAX_OCTETS) return refus(413, 'corps_trop_grand');

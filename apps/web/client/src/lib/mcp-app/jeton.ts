@@ -20,12 +20,13 @@ export interface ConfigJeton {
     cles: JWTVerifyGetKey;
 }
 
-/** Durée de vie maximale d'un jeton du Hub pour l'app (CONTRAT-MCP accepté par le Hub : 60 s). */
-export const DUREE_JETON_MAX_S = 60;
+/** Durée de vie maximale d'un jeton du Hub pour l'app : 300 s (DOWNSTREAM_TTL_S du Hub, contrat MCP commun à toutes les
+ * apps ; le « 60 s » du 30/11 était une erreur du contrat, 401 `duree_trop_longue` au premier appel réel). */
+export const DUREE_JETON_MAX_S = 300;
 const TOLERANCE_HORLOGE_S = 30;
 
 export type ResultatJeton =
-    | { ok: true; sub: string; email?: string; tenantId: string; jti: string; clientName?: string }
+    | { ok: true; sub: string; email?: string; tenantId?: string; jti: string; clientName?: string }
     | {
           ok: false;
           raison:
@@ -36,7 +37,6 @@ export type ResultatJeton =
               | 'aud'
               | 'expire'
               | 'sub_absent'
-              | 'tenant_absent'
               | 'tenant_invalide'
               | 'duree_trop_longue'
               | 'jti_absent'
@@ -69,16 +69,19 @@ export async function verifierJetonHub(token: string, config: ConfigJeton): Prom
     }
     if (typeof charge.jti !== 'string' || charge.jti.length === 0)
         return { ok: false, raison: 'jti_absent' };
-    // espace obligatoire : pas de repli sur l'espace par défaut
-    if (charge.tenant_id === undefined) return { ok: false, raison: 'tenant_absent' };
-    if (typeof charge.tenant_id !== 'string' || charge.tenant_id.length === 0) {
+    // Le Hub ne signe `tenant_id` qu'à l'exécution d'un outil (pas à la découverte, tools/list) : absent, il reste absent,
+    // et chaque outil le refuse (`tenant_requis`) ; jamais de repli sur un espace par défaut. Présent, c'est une chaîne.
+    if (
+        charge.tenant_id !== undefined &&
+        (typeof charge.tenant_id !== 'string' || charge.tenant_id.length === 0)
+    ) {
         return { ok: false, raison: 'tenant_invalide' };
     }
     return {
         ok: true,
         sub: charge.sub,
         email: typeof charge.email === 'string' ? charge.email : undefined,
-        tenantId: charge.tenant_id,
+        tenantId: charge.tenant_id as string | undefined,
         jti: charge.jti,
         clientName: typeof charge.client_name === 'string' ? charge.client_name : undefined,
     };
@@ -86,7 +89,7 @@ export async function verifierJetonHub(token: string, config: ConfigJeton): Prom
 
 /**
  * Anti-rejeu : un `jti` ne sert qu'une fois, pendant la durée de vie maximale du jeton. Mémoire bornée (MAX_JTI) : au-delà,
- * les plus anciens sont oubliés (ils ont expiré de toute façon, la durée étant de 60 s).
+ * les plus anciens sont oubliés (fenêtre = durée de vie maximale du jeton plus la tolérance d'horloge).
  */
 export const MAX_JTI = 20_000;
 export class RegistreJti {
