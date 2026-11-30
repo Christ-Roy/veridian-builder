@@ -204,8 +204,9 @@ VERIDIAN_HUB_URL=https://app.veridian.site
 OIDC_ISSUER=https://app.veridian.site/oidc
 OIDC_CLIENT_ID=builder-KtdmixWBuWpE
 NEXT_PUBLIC_VERIDIAN_HUB_URL=https://app.veridian.site
-# Relais IA du Hub : éteint tant que le Hub ne sert pas Builder (arbitrage de la parente, 30/11) ; le chat montre « Connecter Claude ».
-IA_RELAIS=eteint
+# Relais IA du Hub : ouvert à veridian-builder par le Hub le 30/11 (authentification sondée en prod). « eteint » coupe
+# tout appel au Hub ; le chat montre alors « Connecter Claude ».
+IA_RELAIS=actif
 # Domaines du contenu utilisateur, tranchés par Robert le 30/11 (jamais sous .veridian.site).
 APERCU_DOMAINE=agence-veridian.fr
 SITES_DOMAINE=agence-veridian.fr

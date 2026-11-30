@@ -17,23 +17,21 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
-## État au 30/11/2026 : en cours (lots en parallèle, chacun sur sa branche, fusionnés un à un sur `main`)
+## État au 30/11/2026 : en ligne, parcours de base
 
-Rien n'est encore exposé : le job `builder` n'est pas déployé, aucun bac à sable ne tourne. Une pause annoncée
-puis annulée le 30/11 a laissé une copie de chaque lot sur `sauvegarde/<lot>` : à supprimer dès que le lot est fusionné.
+`builder.app.veridian.site` tourne (job Nomad `builder`, `deploy/builder.nomad.hcl`, migrations en prestart) et se
+déploie seul à chaque push sur `main` (CI : vérification, build, image GHCR, verbe `veridian-ci-deploy builder`).
+Preuve navigateur : `scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai du coffre, captures dans `captures/`).
 
-| Lot | Où | État | Reste |
-|---|---|---|---|
-| Socle : dépendances | `main` (`210b91d7`, CI verte) | Next 16.4.6 (hors plage des RCE), React 19.3.1, drizzle 0.45.4, tRPC 11.32, next-intl 4.16, ai 5.0.294 ; audit 17 critiques → 5 (outils de dev) | rien |
-| Socle : outillage | `sauvegarde/socle` | CI (verify, build, image GHCR sur `main`), Husky pre-push, Dockerfile standalone non root, script de test racine réparé | seuil de lint (14 213 problèmes hérités : base figée), audit prod niveau high rc 1, build Next à prouver, job de déploiement CI (verbe `veridian-ci-deploy builder` déjà installé) |
-| Identité, base, stockage | `sauvegarde/identite` | OIDC (openid-client), sessions en base, back-channel, retrait de Supabase, table `fichiers`, `/api/tenants/{provision,update-plan}` HMAC v2, `/api/health`, migrations, `migrer.mjs` | JAMAIS compilé : typecheck, tests, `DELETE /api/tenants/:id` |
-| Bac à sable « atelier » | `sauvegarde/atelier` | démon maison `apps/atelier` (envd écarté : il exige root), `AtelierProvider`, image `builder-atelier` et sa CI | tests de sécurité à lire, banc de bout en bout, CodeSandbox à remplacer dans les routeurs, revue de sécurité par un agent qui ne l'a pas écrit, clé du démon à dériver par HMAC (aujourd'hui sha256 concaténé) |
-| IA et retrait des SaaS | `sauvegarde/ia-saas` | client du relais du Hub, JWT d'identité, faux relais de test, garde-fou d'imports | tests non lus ; le Hub ne sert pas encore Builder |
-| Français et marque | `sauvegarde/francais` | `fr.json` 1 000 clés (égalité avec `en.json` mesurée), `fr` par défaut, marque « Veridian Builder », README | typecheck jamais abouti ; régénérer ou retirer `messages/en.d.json.ts` |
-| Publication, Medusa | rien | rien | build dans l'atelier, sites servis par Builder ; prix et produits édités inline écrits dans Medusa |
-
-Fusion : partir de `main`, fusionner une branche `sauvegarde/*` à la fois (ordre : socle, identité, ia-saas, français,
-atelier), prouver chacune (typecheck, tests vus échouer, CI verte), puis supprimer la branche.
+| Lot | État | Reste |
+|---|---|---|
+| Socle | Next 16.4.6, React 19.3, CI verte, Husky pre-push, lint à base figée par paquet, audit critique (avis des outils de dev ignorés par id, garde de version de Next) | surcharges et failles high de `sauvegarde/correctif-audit` et `sauvegarde/socle` |
+| Identité | OIDC du Hub, sessions en base, back-channel, routes tenants HMAC v2 seule (v1 refusée), `/api/health` | — |
+| IA | client du relais, JWT d'identité, faux relais de test ; interrupteur `IA_RELAIS` | relais ouvert par le Hub le 30/11 : allumer et prouver une question |
+| Français et marque | `fr` par défaut, « Veridian Builder » | — |
+| Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE` | `integration/v3` (préfixes `p-`/`a-` réservés, retrait de `feedbacks`) ; bout en bout |
+| Bac à sable « atelier » | `sauvegarde/atelier` : démon maison, `AtelierProvider`, banc | routes serveur (Nomad), retrait de CodeSandbox, image en CI, revue de sécurité indépendante ; d'ici là l'éditeur affiche « Aperçu bientôt disponible » |
+| Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
 
@@ -46,8 +44,6 @@ atelier), prouver chacune (typecheck, tests vus échouer, CI verte), puis suppri
 - **Runtime isolé** (Kata ou gVisor) : fenêtre annoncée par la session infra (redémarrage du démon Docker du nœud).
 - **Réseau des bacs à sable** : pont dédié en préparation par l'infra (sortie : registre npm et Hub seulement) ;
   namespace `builder`, ports 8080 (démon) et 3000 (aperçu) transmis.
-- **Hub** : accepter `veridian-builder` dans le relais IA, déclarer l'app `builder` (Connecter Claude, plans).
-  Secrets propres à Builder déjà posés côté Builder et nommés au Hub.
 - **Ouverture à des inconnus** : seulement après runtime isolé, domaine dédié et revue de sécurité du démon verte.
 
 ## Règles du dépôt
