@@ -21,16 +21,17 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
 
 `builder.app.veridian.site` tourne (job Nomad `builder`, `deploy/builder.nomad.hcl`, migrations en prestart) et se
 déploie seul à chaque push sur `main` (CI : vérification, build, image GHCR, verbe `veridian-ci-deploy builder`).
-Preuve navigateur : `scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai du coffre, captures dans `captures/`).
+Preuve navigateur : `PARCOURS_IA=1 scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai du coffre, captures
+dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet créé supprimé en fin de passage).
 
 | Lot | État | Reste |
 |---|---|---|
 | Socle | Next 16.4.6, React 19.3, CI verte, Husky pre-push, lint à base figée par paquet, audit critique (avis des outils de dev ignorés par id, garde de version de Next) | surcharges et failles high de `sauvegarde/correctif-audit` et `sauvegarde/socle` |
 | Identité | OIDC du Hub, sessions en base, back-channel, routes tenants HMAC v2 seule (v1 refusée), `/api/health` | — |
-| IA | client du relais, JWT d'identité, faux relais de test ; interrupteur `IA_RELAIS` | relais ouvert par le Hub le 30/11 : allumer et prouver une question |
+| IA | relais du Hub allumé (`IA_RELAIS=actif`) ; question prouvée en prod le 30/11 (« 42 », compte réel propriétaire de son organisation) | « Connecter Claude » côté Hub ; un compte sans organisation reçoit « identité incomplète » |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
-| Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE` | `integration/v3` (préfixes `p-`/`a-` réservés, retrait de `feedbacks`) ; bout en bout |
-| Bac à sable « atelier » | `sauvegarde/atelier` : démon maison, `AtelierProvider`, banc | routes serveur (Nomad), retrait de CodeSandbox, image en CI, revue de sécurité indépendante ; d'ici là l'éditeur affiche « Aperçu bientôt disponible » |
+| Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
+| Bac à sable « atelier » | sur `main`, ÉTEINT (`ATELIER_ACTIF`) : démon `apps/atelier` (revue indépendante, 23 attaques), orchestrateur Task API, `deploy/builder-projet.nomad.hcl` (jamais lancé), image en CI ; CodeSandbox retiré | infra : namespace `builder`, ACL de l'identité de tâche, réseau `builder0` et son relais, runtime isolé, volume ; dispatch à prouver. Démon avant inconnus : contre-pression PTY/WS, jeton hors URL, `/health`, écrasement sans nonce |
 | Medusa | rien | prix et produits édités inline écrits dans Medusa |
 
 ## Décisions et dépendances en attente
@@ -44,12 +45,15 @@ Preuve navigateur : `scripts/parcours/parcours-prod.sh <etiquette>` (compte d'es
 - **Runtime isolé** (Kata ou gVisor) : fenêtre annoncée par la session infra (redémarrage du démon Docker du nœud).
 - **Réseau des bacs à sable** : pont dédié en préparation par l'infra (sortie : registre npm et Hub seulement) ;
   namespace `builder`, ports 8080 (démon) et 3000 (aperçu) transmis.
-- **Ouverture à des inconnus** : seulement après runtime isolé, domaine dédié et revue de sécurité du démon verte.
+- **Atelier en prod** (parente, 30/11) : aucun job `builder-projet`, même pour nous, avant le pont `builder0` et son
+  relais ; ensuite `runc` pour les comptes provisionnés seulement.
+- **Ouverture à des inconnus** : seulement après runtime isolé et les points ouverts de la revue du démon.
 
 ## Règles du dépôt
 
 - Calcul (install, typecheck, tests, build) hors du bastion : `lourd` ; une image de prod se construit en CI.
-- Commit et push sur `main`, la branche qui déploie ; Husky (typecheck, lint, tests) doit échouer quand ça casse.
+- Commit et push sur `main`, la branche qui déploie ; Husky (gardes, typecheck, lint à base figée, tests) doit échouer
+  quand ça casse. Sur un clone neuf sans bun : `npx husky` une fois (sinon aucun pre-push ne tourne, vu le 30/11).
 - Fin : parcours réel en prod prouvé par captures (connexion par le Hub, site créé par l'IA, texte et couleur
   modifiés inline, publication, page servie).
 
