@@ -41,6 +41,10 @@ jobs:
               with:
                   context: apps/atelier
                   file: apps/atelier/Dockerfile
+                  # Script de préchargement d'Onlook (canal penpal éditeur ↔ aperçu), construit dans le dépôt : copié dans le
+                  # gabarit (public/) sans dupliquer le fichier ni élargir le contexte principal.
+                  build-contexts: |
+                      preload=apps/web/client/public
                   push: true
                   tags: |
                       ghcr.io/christ-roy/veridian-builder-atelier:${{ steps.meta.outputs.sha }}

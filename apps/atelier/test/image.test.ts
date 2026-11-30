@@ -20,6 +20,14 @@ test('le gabarit déclare ce que next dev exige pour un projet TypeScript', () =
     }
 });
 
+test("le gabarit charge le préchargement de l'éditeur, servi par le projet lui-même", () => {
+    const layout = readFileSync(join(racine, 'template', 'app', 'layout.tsx'), 'utf8');
+    assert.match(layout, /<Script[^>]*src="\/onlook-preload-script\.js"[^>]*id="onlook-preload-script"/);
+    assert.match(dockerfile, /COPY --from=preload onlook-preload-script\.js \.\/public\/onlook-preload-script\.js/);
+    const workflow = readFileSync(join(racine, '..', '..', '.github', 'workflows', 'atelier-image.yml'), 'utf8');
+    assert.match(workflow, /build-contexts:\s*\|\s*\n\s*preload=apps\/web\/client\/public/);
+});
+
 test("l'image installe les devDependencies du gabarit malgré NODE_ENV=production", () => {
     const bloc = dockerfile.slice(dockerfile.indexOf('WORKDIR /opt/atelier/template'));
     const installation = bloc.slice(0, bloc.indexOf('\n\n'));

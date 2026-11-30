@@ -21,6 +21,9 @@ RUN npm install --omit=dev --no-audit --no-fund \
 # Gabarit : node_modules installés à la construction de l'image
 WORKDIR /opt/atelier/template
 COPY template/ ./
+# Préchargement d'Onlook servi par le projet lui-même (/onlook-preload-script.js) : sans lui, l'éditeur n'établit pas son
+# canal avec l'aperçu (30/11 : « view.getTheme is not a function », l'injection à chaud par l'éditeur échouant en silence).
+COPY --from=preload onlook-preload-script.js ./public/onlook-preload-script.js
 RUN npm install --include=dev --no-audit --no-fund \
  && npm cache clean --force
 
