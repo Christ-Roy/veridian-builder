@@ -16,6 +16,12 @@ const HUB = process.env.HUB_URL ?? 'https://app.veridian.site';
 const EMAIL = process.env.ESSAI_EMAIL;
 const MDP = process.env.ESSAI_MDP;
 const INVITE = process.env.ESSAI_INVITE ?? '';
+// Facultatif : clé d'un modèle gratuit, branchée au compte d'essai PAR LE HUB le temps de la question, puis retirée.
+// Jamais écrite ni journalisée (elle arrive par le tube de lourd --secrets).
+const IA_CLE = process.env.IA_CLE ?? '';
+const IA_FOURNISSEUR = process.env.IA_FOURNISSEUR ?? 'openrouter';
+const IA_MODELE = process.env.IA_MODELE ?? '';
+let iaBranchee = false;
 mkdirSync(OUT, { recursive: true });
 
 const journal = [];
@@ -132,7 +138,40 @@ try {
         if ((await page.getByText(/Aperçu bientôt disponible/i).count()) === 0) throw faux('« Aperçu bientôt disponible » absent');
         return 'éditeur ouvert, « Aperçu bientôt disponible » affiché';
     });
+
+    if (IA_CLE) {
+        await etape(page, 'hub-branchement-ia', async () => {
+            const rep = await page.request.post(`${HUB}/api/ia/branchement`, {
+                headers: { Origin: HUB, 'Content-Type': 'application/json' },
+                data: { fournisseur: IA_FOURNISSEUR, modele: IA_MODELE || undefined, cle: IA_CLE },
+            });
+            if (!rep.ok()) throw faux(`branchement refusé : HTTP ${rep.status()} ${(await rep.text()).slice(0, 120)}`);
+            iaBranchee = true;
+            return `${IA_FOURNISSEUR} branché au compte (${IA_MODELE || 'modèle par défaut'})`;
+        });
+
+        await etape(page, 'builder-question-ia', async () => {
+            const champ = page.locator('textarea').first();
+            await champ.waitFor({ timeout: 20_000 });
+            await champ.fill('Combien font 7 fois 6 ? Réponds par le nombre seul.');
+            await champ.press('Enter');
+            const reponse = page.getByText(/\b42\b/);
+            const erreur = page.locator('[data-veridian-ia]').or(page.getByText(/Connecter Claude|erreur|indisponible/i));
+            const premier = await Promise.race([
+                reponse.first().waitFor({ timeout: 120_000 }).then(() => 'reponse'),
+                erreur.first().waitFor({ timeout: 120_000 }).then(() => 'erreur'),
+            ]);
+            if (premier === 'erreur') throw faux(`erreur affichée : ${(await erreur.first().innerText()).slice(0, 160)}`);
+            return 'réponse de l’assistant reçue (42)';
+        });
+    }
 } finally {
+    if (iaBranchee) {
+        const rep = await page.request
+            .delete(`${HUB}/api/ia/branchement?fournisseur=${IA_FOURNISSEUR}`, { headers: { Origin: HUB } })
+            .catch((e) => ({ ok: () => false, status: () => String(e) }));
+        console.log(`débranchement IA : ${rep.ok() ? 'fait' : `ÉCHEC ${rep.status()} : retirer à la main`}`);
+    }
     writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, date: new Date().toISOString() }, null, 2));
     await navigateur.close();
 }

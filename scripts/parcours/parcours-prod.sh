@@ -1,7 +1,7 @@
 #!/bin/bash
 # Parcours réel de Builder en production dans un vrai Chromium, lancé par `lourd --navigateur` (jamais sur le bastion).
 # Usage : scripts/parcours/parcours-prod.sh [etiquette]   → captures dans captures/<etiquette>/, code 0 VRAI, 1 FAUX, 2 NON ABOUTI.
-# Secrets lus dans le coffre et passés en mémoire (--secrets) : compte de test, lien d'invitation facultatif.
+# Secrets lus dans le coffre et passés en mémoire (--secrets) : compte de test, lien d'invitation et clé IA facultatifs.
 set -uo pipefail
 ETQ="${1:-parcours-$(date +%Y%m%d-%H%M)}"
 if [ "${2:-}" = --noeud ]; then # côté nœud, dans le conteneur Playwright de lourd
@@ -12,7 +12,12 @@ fi
 cd "$(git rev-parse --show-toplevel)" || exit 2
 set -a; . "$HOME/credentials/.all-creds.env"; set +a
 export ESSAI_EMAIL="${BUILDER_ESSAI_EMAIL:?}" ESSAI_MDP="${BUILDER_ESSAI_MDP:?}" ESSAI_INVITE="${BUILDER_ESSAI_INVITE:-}"
-lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
+# Question à l'assistant (facultative) : PARCOURS_IA=1 branche au compte d'essai, par le Hub, la clé du modèle gratuit
+# du coffre (0 $, celle de la batterie du Hub), le temps du parcours.
+IA_CLE=""; IA_MODELE=""
+if [ "${PARCOURS_IA:-0}" = 1 ]; then IA_CLE="${OPENROUTER_API_KEY:?}"; IA_MODELE="${PARCOURS_IA_MODELE:-nvidia/nemotron-3-ultra-550b-a55b:free}"; fi
+export IA_CLE IA_MODELE
+lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
 CLE=$(printf '%s' "$PWD" | sha256sum | cut -c1-10)
 mkdir -p "captures/$ETQ"
 for n in rise node02; do
