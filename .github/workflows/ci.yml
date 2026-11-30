@@ -10,9 +10,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Une pull request annule son run précédent ; un push sur main ATTEND le précédent au lieu de l'annuler (30/11 : chaque
+# push en plein déploiement le coupait, donc on retenait les commits et la prod prenait du retard).
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
