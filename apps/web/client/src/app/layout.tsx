@@ -19,15 +19,15 @@ import { faqSchema, organizationSchema } from './seo';
 const isProduction = env.NODE_ENV === 'production';
 
 export const metadata: Metadata = {
-    title: 'Veridian Builder, l'éditeur visuel de sites avec IA',
-    description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l'IA.',
+    title: 'Veridian Builder, l\'éditeur visuel de sites avec IA',
+    description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l\'IA.',
     icons: [{ rel: 'icon', url: '/favicon.svg', type: 'image/svg+xml' }],
     openGraph: {
         url: 'https://onlook.com/',
         type: 'website',
         siteName: 'Veridian Builder',
-        title: 'Veridian Builder, l'éditeur visuel de sites avec IA',
-        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l'IA.',
+        title: 'Veridian Builder, l\'éditeur visuel de sites avec IA',
+        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l\'IA.',
         images: [
             {
                 url: 'https://framerusercontent.com/images/ScnnNT7JpmUya7afqGAets8.png',
@@ -38,8 +38,8 @@ export const metadata: Metadata = {
         card: 'summary_large_image',
         site: '@onlookdev',
         creator: '@onlookdev',
-        title: 'Veridian Builder, l'éditeur visuel de sites avec IA',
-        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l'IA.',
+        title: 'Veridian Builder, l\'éditeur visuel de sites avec IA',
+        description: 'Modifiez visuellement votre site React et retrouvez vos changements dans le code en temps réel. Itérez et expérimentez avec l\'IA.',
         images: [
             {
                 url: 'https://framerusercontent.com/images/ScnnNT7JpmUya7afqGAets8.png',
