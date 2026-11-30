@@ -1,3 +1,4 @@
+import { hebergementEnRemplacement } from '../hebergeur-indisponible';
 import { trackEvent } from '@/utils/analytics/server';
 import { customDomains, customDomainVerification, projectCustomDomains, type CustomDomainVerification } from '@onlook/db';
 import { VerificationRequestStatus } from '@onlook/models';
@@ -6,7 +7,7 @@ import { and, eq, or } from 'drizzle-orm';
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '../../../trpc';
 import { verifyDomainVerificationAccess, verifyProjectAccess } from '../../project/helper';
-import { createDomainVerification, ensureUserOwnsDomain, getCustomDomain, getFailureReason, getVerification, verifyFreestyleDomain, verifyFreestyleDomainWithCustomDomain } from './helpers';
+import { createDomainVerification, ensureUserOwnsDomain, getCustomDomain, getFailureReason, getVerification } from './helpers';
 
 export const verificationRouter = createTRPCRouter({
     getActive: protectedProcedure.input(z.object({
@@ -68,7 +69,7 @@ export const verificationRouter = createTRPCRouter({
                 message: 'Verification request not found',
             });
         }
-        const domain = await verifyFreestyleDomain(verification.freestyleVerificationId);
+        const domain = hebergementEnRemplacement();
 
         if (!domain) {
             const failureReason = await getFailureReason(verification);
@@ -137,7 +138,7 @@ export const verificationRouter = createTRPCRouter({
         const { customDomain, subdomain } = await getCustomDomain(ctx.db, input.fullDomain);
 
         // TODO: There is a known issue with Freestyle where the domain verification can fail if another verification request was made for the same domain.
-        const verifiedDomain = await verifyFreestyleDomainWithCustomDomain(customDomain.apexDomain);
+        const verifiedDomain = hebergementEnRemplacement();
         if (!verifiedDomain) {
             return {
                 success: false,

@@ -15,7 +15,6 @@
         "db:studio": "drizzle-kit studio",
         "db:migrate": "bun ../../migrer.mjs",
         "db:seed": "bun src/seed/seed.ts",
-        "db:seed:stripe": "bun src/seed/stripe/stripe.ts",
         "db:reset": "bun src/seed/reset.ts",
         "db:drop": "drizzle-kit drop"
     },
@@ -25,8 +24,7 @@
         "drizzle-zod": "^0.8.3",
         "pg": "^8.16.3",
         "postgres": "^3.4.7",
-        "uuid": "^11.1.0",
-        "@onlook/stripe": "*"
+        "uuid": "^11.1.0"
     },
     "devDependencies": {
         "@onlook/eslint": "*",

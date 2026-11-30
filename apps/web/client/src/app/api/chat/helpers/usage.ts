@@ -41,7 +41,6 @@ export const getSessionUser = async (_request: NextRequest) => {
 
 export const incrementUsage = async (req: NextRequest, traceId?: string): Promise<{
     usageRecordId: string | undefined,
-    rateLimitId: string | undefined,
 } | null> => {
     try {
         const user = await getSessionUser(req);
@@ -55,7 +54,6 @@ export const incrementUsage = async (req: NextRequest, traceId?: string): Promis
         });
         return {
             usageRecordId: incrementRes?.usageRecordId,
-            rateLimitId: incrementRes?.rateLimitId,
         };
     } catch (error) {
         console.error('Error in chat usage increment', error);
@@ -67,21 +65,14 @@ export const decrementUsage = async (
     req: NextRequest,
     usageRecord: {
         usageRecordId: string | undefined,
-        rateLimitId: string | undefined,
     } | null
 ): Promise<void> => {
     try {
-        if (!usageRecord) {
-            return;
-        }
-        const { usageRecordId, rateLimitId } = usageRecord;
-        // We should call revertIncrement even if only one of the IDs is available
-        // For free plan users, rateLimitId will be undefined but we still want to delete the usage record
-        if (!usageRecordId && !rateLimitId) {
+        if (!usageRecord?.usageRecordId) {
             return;
         }
         const { api } = await createTRPCClient(req);
-        await api.usage.revertIncrement({ usageRecordId, rateLimitId });
+        await api.usage.revertIncrement({ usageRecordId: usageRecord.usageRecordId });
     } catch (error) {
         console.error('Error in chat usage decrement', error);
     }

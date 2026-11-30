@@ -1,12 +1,10 @@
-import { FuzzyEditFileTool, SearchReplaceEditTool, SearchReplaceMultiEditFileTool, TerminalCommandTool, TypecheckTool, WebSearchTool, WriteFileTool } from '@onlook/ai';
-import type { WebSearchResult } from '@onlook/models';
+import { SearchReplaceEditTool, SearchReplaceMultiEditFileTool, TerminalCommandTool, TypecheckTool, WriteFileTool } from '@onlook/ai';
 import type { ToolUIPart } from 'ai';
 import { observer } from 'mobx-react-lite';
 import stripAnsi from 'strip-ansi';
 import { type z } from 'zod';
 import { BashCodeDisplay } from '../../code-display/bash-code-display';
 import { CollapsibleCodeBlock } from '../../code-display/collapsible-code-block';
-import { SearchSourcesDisplay } from '../../code-display/search-sources-display';
 import { ToolCallSimple } from './tool-call-simple';
 
 const ToolCallDisplayComponent = ({
@@ -54,49 +52,8 @@ const ToolCallDisplayComponent = ({
         );
     }
 
-    if (toolName === WebSearchTool.toolName && toolPart.state === 'output-available') {
-        const searchResult: WebSearchResult | null = toolPart.output as WebSearchResult | null;
-        const args = toolPart.input as z.infer<typeof WebSearchTool.parameters>;
-        if (args?.query && searchResult?.result && searchResult.result.length > 0) {
-            return (
-                <SearchSourcesDisplay
-                    query={String(args.query)}
-                    results={Array.isArray(searchResult.result) ? (searchResult.result as unknown[]).map((result: unknown) => ({
-                        title: String((result as { title?: string; url?: string }).title ?? (result as { url?: string }).url ?? ''),
-                        url: String((result as { url?: string }).url ?? '')
-                    })) : []}
-                />
-            );
-        }
-    }
-
     if (toolName === WriteFileTool.toolName) {
         const args = toolPart.input as z.infer<typeof WriteFileTool.parameters> | null;
-        const filePath = args?.file_path;
-        const codeContent = args?.content;
-        const branchId = args?.branchId;
-        if (!filePath || !codeContent) {
-            return (
-                <ToolCallSimple
-                    toolPart={toolPart}
-                    key={toolPart.toolCallId}
-                />
-            );
-        }
-        return (
-            <CollapsibleCodeBlock
-                path={filePath}
-                content={codeContent}
-                messageId={messageId}
-                applied={applied}
-                isStream={isStream}
-                branchId={branchId}
-            />
-        );
-    }
-
-    if (toolName === FuzzyEditFileTool.toolName) {
-        const args = toolPart.input as z.infer<typeof FuzzyEditFileTool.parameters> | null;
         const filePath = args?.file_path;
         const codeContent = args?.content;
         const branchId = args?.branchId;

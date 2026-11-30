@@ -3,7 +3,6 @@
 import { useStateManager } from '@/components/store/state';
 import { api } from '@/trpc/react';
 import { seDeconnecter } from '@/lib/auth/connexion-client';
-import { openFeedbackWidget, resetTelemetry } from '@/utils/telemetry';
 import { Avatar, AvatarFallback, AvatarImage } from '@onlook/ui/avatar';
 import {
     DropdownMenu,
@@ -27,15 +26,7 @@ export const CurrentUserAvatar = ({ className }: { className?: string }) => {
     const [open, setOpen] = useState(false);
 
     const handleSignOut = async () => {
-        // Clear analytics/feedback identities before signing out
-        void resetTelemetry();
         seDeconnecter();
-    };
-
-    const handleOpenSubscription = () => {
-        stateManager.settingsTab = SettingsTabValue.SUBSCRIPTION;
-        stateManager.isSettingsModalOpen = true;
-        setOpen(false);
     };
 
     const handleOpenSettings = () => {
@@ -46,22 +37,9 @@ export const CurrentUserAvatar = ({ className }: { className?: string }) => {
 
     const BUTTONS = [
         {
-            label: t('subscription'),
-            icon: Icons.CreditCard,
-            onClick: handleOpenSubscription,
-        },
-        {
             label: t('settings'),
             icon: Icons.Gear,
             onClick: handleOpenSettings,
-        },
-        {
-            label: t('feedback'),
-            icon: Icons.MessageSquare,
-            onClick: () => {
-                void openFeedbackWidget();
-                setOpen(false);
-            },
         },
         {
             label: t('signOut'),

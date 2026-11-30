@@ -1,11 +1,8 @@
 export const Routes = {
     // Landing page
     HOME: '/',
-    PRICING: '/pricing',
-    FAQ: '/faq',
     ABOUT: '/about',
     CAREERS: '/careers',
-    SITEMAP: '/site-map',
     FEATURES: '/features',
     FEATURES_AI: '/features/ai',
     FEATURES_AI_FRONTEND: '/features/ai-for-frontend',
@@ -22,7 +19,6 @@ export const Routes = {
     AUTH_CALLBACK: '/auth/callback',
     AUTH_CODE_ERROR: '/auth/auth-code-error',
     AUTH_REDIRECT: '/auth/redirect',
-    DEMO_ONLY: '/see-a-demo',
 
     // Dashboard
     PROJECTS: '/projects',

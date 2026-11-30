@@ -1,8 +1,5 @@
 import { useEditorEngine } from '@/components/store/editor';
-import { useStateManager } from '@/components/store/state';
 import { api } from '@/trpc/react';
-import { ProductType } from '@onlook/stripe';
-import { Icons } from '@onlook/ui/icons';
 import { observer } from 'mobx-react-lite';
 import { useTranslations } from 'next-intl';
 import { UpgradePrompt } from '../upgrade-prompt';
@@ -10,26 +7,14 @@ import { DomainVerificationProvider } from './use-domain-verification';
 import { Verification } from './verification';
 import { Verified } from './verified';
 
+// Domaine personnalisé ouvert à tous (plus de plan payant : Stripe retiré).
 export const CustomDomain = observer(() => {
     const t = useTranslations('ui.customDomain');
     const editorEngine = useEditorEngine();
-    const stateManager = useStateManager();
 
-    const { data: subscription } = api.subscription.get.useQuery();
-    const product = subscription?.product;
     const { data: customDomain } = api.domain.custom.get.useQuery({ projectId: editorEngine.projectId });
 
     const renderContent = () => {
-        if (product?.type !== ProductType.PRO) {
-            return (
-                <UpgradePrompt
-                    onClick={() => {
-                        stateManager.isSettingsModalOpen = false;
-                        stateManager.isSubscriptionModalOpen = true;
-                    }}
-                />
-            );
-        }
         if (customDomain) {
             return <Verified />;
         }

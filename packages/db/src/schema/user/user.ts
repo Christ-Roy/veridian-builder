@@ -3,7 +3,6 @@ import { jsonb, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { createInsertSchema } from 'drizzle-zod';
 import { projectInvitations } from '../project';
 import { usageRecords } from '../subscription';
-import { subscriptions } from '../subscription/subscription';
 import { userSettings } from './settings';
 import { userCanvases } from './user-canvas';
 import { userProjects } from './user-project';
@@ -26,7 +25,6 @@ export const users = pgTable('users', {
     dernierAcces: timestamp('dernier_acces', { withTimezone: true }).defaultNow().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
-    stripeCustomerId: text('stripe_customer_id'),
     githubInstallationId: text('github_installation_id'),
 });
 
@@ -34,7 +32,6 @@ export const usersRelations = relations(users, ({ many, one }) => ({
     userCanvases: many(userCanvases),
     userProjects: many(userProjects),
     userSettings: one(userSettings),
-    subscriptions: many(subscriptions),
     usageRecords: many(usageRecords),
     projectInvitations: many(projectInvitations),
 }));

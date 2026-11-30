@@ -1,20 +1,14 @@
 import { DeploymentStatus } from "@onlook/models";
 import { timeAgo } from "@onlook/utility";
 import { ActionSection } from "./action";
-import { NoCustomDomain } from "./no-domain";
 import { useCustomDomainContext } from "./provider";
 import { useTranslations } from 'next-intl';
 
 export const DomainSection = () => {
-    const t = useTranslations('editorChrome');
-    const { isPro, customDomain, deployment, isDeploying } = useCustomDomainContext();
+    const { customDomain, deployment, isDeploying } = useCustomDomainContext();
 
     if (!customDomain) {
         return t('publish.somethingWrong');
-    }
-
-    if (!isPro) {
-        return <NoCustomDomain />
     }
 
     return (

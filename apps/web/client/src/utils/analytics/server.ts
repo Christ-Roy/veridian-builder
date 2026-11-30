@@ -1,32 +1,13 @@
-import { env } from "@/env";
-import { PostHog, type EventMessage } from "posthog-node";
-
-class PostHogSingleton {
-    private static instance: PostHog | null = null;
-    private constructor() { }
-
-    public static getInstance(): PostHog | null {
-        if (!env.NEXT_PUBLIC_POSTHOG_KEY) {
-            console.warn('PostHog key not found');
-            return null;
-        }
-        if (!PostHogSingleton.instance) {
-            PostHogSingleton.instance = new PostHog(env.NEXT_PUBLIC_POSTHOG_KEY, {
-                host: env.NEXT_PUBLIC_POSTHOG_HOST,
-                flushAt: 1,
-                flushInterval: 0,
-            });
-        }
-        return PostHogSingleton.instance;
-    }
+// PostHog retiré : aucune télémétrie de remplacement pour l'instant (décision Robert, lot SaaS).
+// Les appelants gardent leur signature ; l'événement est seulement journalisé en développement.
+export interface EvenementAnalytique {
+    distinctId: string;
+    event: string;
+    properties?: Record<string, unknown>;
 }
 
-const client = PostHogSingleton.getInstance();
-
-export const trackEvent = (props: EventMessage) => {
-    try {
-        client?.capture(props);
-    } catch (error) {
-        console.error('Error tracking event:', error);
+export const trackEvent = (evenement: EvenementAnalytique): void => {
+    if (process.env.NODE_ENV === 'development') {
+        console.debug('[analytics désactivé]', evenement.event);
     }
 };

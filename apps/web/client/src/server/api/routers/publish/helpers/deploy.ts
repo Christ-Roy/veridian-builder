@@ -3,54 +3,23 @@ import { deployments, type Deployment, type DrizzleDb } from '@onlook/db';
 import {
     DeploymentStatus,
     DeploymentType,
-    HostingProvider
 } from '@onlook/models';
 import { TRPCError } from '@trpc/server';
 import { randomUUID } from 'crypto';
-import {
-    type FreestyleFile,
-} from 'freestyle-sandboxes';
-import { HostingProviderFactory } from '../../domain/hosting-factory.ts';
+import { hebergementEnRemplacement } from '../../domain/hebergeur-indisponible';
+import type { FichierPublication } from '../fichier';
 
+// Publication en cours de remplacement : l'ancien hébergeur (Freestyle) est retiré.
 export const deployFreestyle = async (
-    {
-        files,
-        urls,
-        envVars,
-    }: {
-        files: Record<string, FreestyleFile>,
+    _params: {
+        files: Record<string, FichierPublication>,
         urls: string[],
         envVars?: Record<string, string>,
     }
-): Promise<{
-    success: boolean;
-    message?: string;
-}> => {
-    const entrypoint = 'server.js';
-    const adapter = HostingProviderFactory.create(HostingProvider.FREESTYLE);
-    const deploymentFiles: Record<string, { content: string; encoding?: 'utf-8' | 'base64' }> = {};
-    for (const [path, file] of Object.entries(files)) {
-        deploymentFiles[path] = {
-            content: file.content,
-            encoding: (file.encoding === 'base64' ? 'base64' : 'utf-8')
-        };
-    }
+): Promise<{ success: boolean; message?: string }> => {
+    return hebergementEnRemplacement();
+};
 
-    const result = await adapter.deploy({
-        files: deploymentFiles,
-        config: {
-            domains: urls,
-            entrypoint,
-            envVars,
-        },
-    });
-
-    if (!result.success) {
-        throw new Error(result.message ?? 'Failed to deploy project');
-    }
-
-    return result;
-}
 
 export async function createDeployment({
     db,

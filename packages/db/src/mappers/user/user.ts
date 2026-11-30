@@ -13,7 +13,6 @@ export const fromDbUser = (user: DbUser): User => {
         avatarUrl: user.avatarUrl,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
-        stripeCustomerId: user.stripeCustomerId,
         githubInstallationId: user.githubInstallationId,
     };
 };

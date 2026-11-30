@@ -5,11 +5,11 @@ import {
     conversationUpdateSchema,
     fromDbConversation
 } from '@onlook/db';
-import { LLMProvider, OPENROUTER_MODELS } from '@onlook/models';
+import { IA_MODELES, LLMProvider } from '@onlook/models';
 import { generateText } from 'ai';
 import { eq } from 'drizzle-orm';
-import { v4 as uuidv4 } from 'uuid';
 import { z } from 'zod';
+import { contexteIaDe } from '@/server/ia/contexte';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
 import { verifyConversationAccess, verifyProjectAccess } from '../project/helper';
 
@@ -78,28 +78,17 @@ export const conversationRouter = createTRPCRouter({
         }))
         .mutation(async ({ ctx, input }) => {
             await verifyConversationAccess(ctx.db, ctx.user.id, input.conversationId);
-            const { model, providerOptions, headers } = initModel({
-                provider: LLMProvider.OPENROUTER,
-                model: OPENROUTER_MODELS.CLAUDE_3_5_HAIKU,
+            const { model } = initModel({
+                provider: LLMProvider.VERIDIAN_HUB,
+                model: IA_MODELES.AUTO,
+                contexte: contexteIaDe(ctx.user, input.conversationId),
             });
 
             const MAX_NAME_LENGTH = 50;
             const result = await generateText({
                 model,
-                headers,
                 prompt: `Generate a concise and meaningful conversation title (2-4 words maximum) that reflects the main purpose or theme of the conversation based on user's creation prompt. Generate only the conversation title, nothing else. Keep it short and descriptive. User's creation prompt: <prompt>${input.content}</prompt>`,
-                providerOptions,
                 maxOutputTokens: 50,
-                experimental_telemetry: {
-                    isEnabled: true,
-                    metadata: {
-                        conversationId: input.conversationId,
-                        userId: ctx.user.id,
-                        tags: ['conversation-title-generation'],
-                        sessionId: input.conversationId,
-                        langfuseTraceId: uuidv4(),
-                    },
-                },
             });
 
             const generatedName = result.text.trim();
