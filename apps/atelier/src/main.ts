@@ -12,6 +12,7 @@
 import { cp, readdir } from 'node:fs/promises';
 
 import { creerDemon } from './app.ts';
+import { lireCle } from './cle.ts';
 
 function exiger(nom: string): string {
     const v = process.env[nom];
@@ -39,7 +40,7 @@ async function main(): Promise<void> {
 
     const demon = creerDemon({
         projectId: exiger('ATELIER_PROJECT_ID'),
-        cle: exiger('ATELIER_KEY'),
+        cle: await lireCle(process.env),
         racine,
         taches: [{ nom: 'dev', argv: devArgv }],
     });

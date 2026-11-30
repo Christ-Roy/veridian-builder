@@ -150,9 +150,8 @@ job "builder-projet" {
 
       config {
         image           = "${var.image_repo}:${var.image_tag}"
-        command         = "/bin/sh"
-        args            = ["-c", "export ATELIER_KEY=\"$(cat /local/atelier-cle)\"; exec node --experimental-strip-types /opt/atelier/daemon/src/main.ts"]
-        ports           = ["demon", "apercu"]
+        # Pas de command ni args : l'ENTRYPOINT de l'image (node, démon) s'exécute tel quel ; la clé est lue dans le fichier.
+        ports          = ["demon", "apercu"]
         # Projet = un volume persistant ; le chemin hôte est préparé par l'infra (propriétaire uid 10001).
         volumes         = ["/opt/builder-ateliers/${NOMAD_META_projet}:/workspace"]
         readonly_rootfs = true
@@ -189,6 +188,7 @@ job "builder-projet" {
         ATELIER_TEMPLATE   = "/opt/atelier/template"
         ATELIER_PORT       = "8080"
         ATELIER_IDLE_MIN   = "15"
+        ATELIER_KEY_FILE   = "/local/atelier-cle"
       }
 
       resources {
