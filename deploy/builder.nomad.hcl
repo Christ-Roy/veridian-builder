@@ -90,7 +90,8 @@ job "builder" {
         "traefik.http.routers.builderrelais.rule=HostRegexp(`^[pa]-[0-9a-f-]+[.]agence-veridian[.]fr$`)",
         "traefik.http.routers.builderrelais.entrypoints=websecure",
         "traefik.http.routers.builderrelais.tls=true",
-        "traefik.http.routers.builderrelais.tls.certresolver=letsencrypt",
+        # Pas de certresolver : le certificat *.agence-veridian.fr (DNS-01, routeur témoin de l'infra) est choisi par SNI ;
+        # un résolveur tenterait d'émettre un certificat par hôte, impossible depuis une HostRegexp.
         "traefik.http.routers.builderrelais.middlewares=builder-sans-cookies@file",
         "traefik.http.services.builderrelais.loadbalancer.healthcheck.path=/__sante",
         "traefik.http.services.builderrelais.loadbalancer.healthcheck.interval=5s",

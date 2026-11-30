@@ -29,7 +29,9 @@ job "builder-projet" {
   namespace   = "builder"
   datacenters = ["veridian-eu"]
   type        = "batch"
-  priority    = 60
+  # Priorité 40 (reco infra, 30/11) : préempte les batches de priorité <= 30 (odh, sec-scan, bench, lourd), jamais
+  # les sauvegardes (50), la transcription (50) ni la prod (80+). Un dispatch sans place reste en file.
+  priority    = 40
 
   meta {
     veridian_domaine = "saas"
