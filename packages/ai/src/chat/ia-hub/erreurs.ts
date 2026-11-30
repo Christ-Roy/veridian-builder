@@ -61,7 +61,8 @@ function lireCorps(responseBody: unknown): { code?: string; message?: string } {
     }
 }
 
-const messageLisible = (m: string | undefined): m is string => typeof m === 'string' && m.trim().length > 0 && m.length <= 500;
+const messageLisible = (m: string | undefined): m is string =>
+    typeof m === 'string' && m.trim().length > 0 && m.length <= 500;
 
 // Traduit ce qui sort du client IA en IaErreur. Renvoie null si l'erreur n'est pas liée au relais.
 export function traduireErreurIa(error: unknown): IaErreur | null {
@@ -75,7 +76,11 @@ export function traduireErreurIa(error: unknown): IaErreur | null {
     if (status === 401) return new IaErreur(IaCodeErreur.IDENTITE_REFUSEE);
 
     const regle = code ? PAR_CODE[code] : undefined;
-    if (regle) return new IaErreur(regle.code, regle.messageHub && messageLisible(message) ? message : undefined);
+    if (regle)
+        return new IaErreur(
+            regle.code,
+            regle.messageHub && messageLisible(message) ? message : undefined,
+        );
 
     if (status === 402) return new IaErreur(IaCodeErreur.SANS_MOTEUR);
     if (status === 403) return new IaErreur(IaCodeErreur.ACCES);
