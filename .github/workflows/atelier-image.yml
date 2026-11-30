@@ -1,14 +1,11 @@
 name: Image atelier
 
-# Construit et publie l'image du bac à sable (démon + gabarit) sur ghcr.io à chaque push sur main qui touche l'atelier.
-# Dépôt public : ubuntu-latest est permis ici.
+# Construit et publie l'image du bac à sable (démon + gabarit) sur ghcr.io à chaque push sur main.
+# Dockerfile : apps/atelier/Dockerfile (existant). Dépôt public : ubuntu-latest est permis ici.
 
 on:
     push:
         branches: [main]
-        paths:
-            - 'apps/atelier/**'
-            - '.github/workflows/atelier-image.yml'
     workflow_dispatch:
 
 permissions:
@@ -44,5 +41,5 @@ jobs:
                   file: apps/atelier/Dockerfile
                   push: true
                   tags: |
-                      ghcr.io/christ-roy/builder-atelier:${{ steps.meta.outputs.sha }}
-                      ghcr.io/christ-roy/builder-atelier:latest
+                      ghcr.io/christ-roy/veridian-builder-atelier:${{ steps.meta.outputs.sha }}
+                      ghcr.io/christ-roy/veridian-builder-atelier:latest
