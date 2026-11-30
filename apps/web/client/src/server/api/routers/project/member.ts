@@ -27,18 +27,14 @@ export const memberRouter = createTRPCRouter({
                     email: member.user.email,
                     createdAt: new Date(),
                     updatedAt: new Date(),
+                    orgs: [],
+                    dernierAcces: new Date(),
 
-                    // @ts-expect-error - TODO: Fix this later
                     firstName: member.user.firstName ?? '',
-                    // @ts-expect-error - TODO: Fix this later
                     lastName: member.user.lastName ?? '',
-                    // @ts-expect-error - TODO: Fix this later
                     displayName: member.user.displayName ?? '',
-                    // @ts-expect-error - TODO: Fix this later
                     avatarUrl: member.user.avatarUrl ?? '',
-                    // @ts-expect-error - TODO: Fix this later
                     stripeCustomerId: member.user.stripeCustomerId ?? null,
-                    // @ts-expect-error - TODO: Fix this later
                     githubInstallationId: member.user.githubInstallationId ?? null,
                 }),
             }));

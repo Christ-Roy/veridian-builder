@@ -1,6 +1,5 @@
 import { env } from '@/env';
 import {
-    authUsers,
     createDefaultUserCanvas,
     projectInvitationInsertSchema,
     projectInvitations,
@@ -45,7 +44,6 @@ export const invitationRouter = createTRPCRouter({
 
         return {
             ...invitation,
-            // @ts-expect-error - Drizzle is not typed correctly
             inviter: fromDbUser(invitation.inviter),
         };
     }),
@@ -74,7 +72,6 @@ export const invitationRouter = createTRPCRouter({
         return {
             ...invitation,
             token: null,
-            // @ts-expect-error - Drizzle is not typed correctly
             inviter: fromDbUser(invitation.inviter),
         };
     }),
@@ -124,11 +121,11 @@ export const invitationRouter = createTRPCRouter({
                     const existingUser = await tx
                         .select()
                         .from(userProjects)
-                        .innerJoin(authUsers, eq(authUsers.id, userProjects.userId))
+                        .innerJoin(users, eq(users.id, userProjects.userId))
                         .where(
                             and(
                                 eq(userProjects.projectId, input.projectId),
-                                eq(authUsers.email, input.inviteeEmail),
+                                eq(users.email, input.inviteeEmail),
                             ),
                         )
                         .limit(1);
@@ -272,24 +269,24 @@ export const invitationRouter = createTRPCRouter({
 
             const suggestedUsers = await ctx.db
                 .select()
-                .from(authUsers)
+                .from(users)
                 .leftJoin(
                     userProjects,
                     and(
-                        eq(userProjects.userId, authUsers.id),
+                        eq(userProjects.userId, users.id),
                         eq(userProjects.projectId, input.projectId),
                     ),
                 )
                 .leftJoin(
                     projectInvitations,
                     and(
-                        eq(projectInvitations.inviteeEmail, authUsers.email),
+                        eq(projectInvitations.inviteeEmail, users.email),
                         eq(projectInvitations.projectId, input.projectId),
                     ),
                 )
                 .where(
                     and(
-                        ilike(authUsers.email, `%@${domain}`),
+                        ilike(users.email, `%@${domain}`),
                         isNull(userProjects.userId), // Not in the project
                         isNull(projectInvitations.id), // Not invited
                     ),

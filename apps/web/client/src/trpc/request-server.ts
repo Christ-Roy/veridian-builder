@@ -1,28 +1,17 @@
 "use server";
 
-import { createClient as createSupabaseClient } from '@/utils/supabase/request-server';
+import { sessionCourante } from '@/lib/auth/session';
 import { db } from '@onlook/db/src/client';
 import { createHydrationHelpers } from '@trpc/react-query/rsc';
-import { TRPCError } from '@trpc/server';
 import type { NextRequest } from 'next/server';
 import { cache } from 'react';
 import { createCaller, type AppRouter } from '~/server/api/root';
 import { createQueryClient } from './query-client';
 
-export const createTRPCContext = async (req: NextRequest, opts: { headers: Headers }) => {
-    const supabase = await createSupabaseClient(req);
-    const {
-        data: { user },
-        error,
-    } = await supabase.auth.getUser();
-
-    if (error) {
-        throw new TRPCError({ code: 'UNAUTHORIZED', message: error.message });
-    }
-
+export const createTRPCContext = async (_req: NextRequest, opts: { headers: Headers }) => {
+    const user = await sessionCourante();
     return {
         db,
-        supabase,
         user,
         ...opts,
     };

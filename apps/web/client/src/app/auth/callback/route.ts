@@ -1,45 +1,51 @@
-import { trackEvent } from '@/utils/analytics/server';
-import { Routes } from '@/utils/constants';
-import { createClient } from '@/utils/supabase/server';
-import { NextResponse } from 'next/server';
-import { api } from '~/trpc/server';
+import { env } from '@/env';
+import { cleTransaction, COOKIE_TRANSACTION } from '@/lib/auth/cookies';
+import { dechiffrerTransaction } from '@/lib/auth/jetons';
+import { echangerCode, erreurRetour } from '@/lib/auth/oidc';
+import { synchroniserUtilisateur } from '@/lib/auth/utilisateur';
+import { ouvrirSession } from '@/lib/auth/session';
+import { db } from '@onlook/db/src/client';
+import { NextResponse, type NextRequest } from 'next/server';
+import { cookies } from 'next/headers';
 
-export async function GET(request: Request) {
-    const { searchParams, origin } = new URL(request.url);
-    const code = searchParams.get('code');
+export const dynamic = 'force-dynamic';
 
-    if (code) {
-        const supabase = await createClient();
-        const { error, data } = await supabase.auth.exchangeCodeForSession(code);
-        if (!error) {
-            const user = await api.user.upsert({
-                id: data.user.id,
-            });
+const ERREURS_SILENCIEUSES = new Set(['login_required', 'interaction_required', 'consent_required']);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-            if (!user) {
-                console.error(`Failed to create user for id: ${data.user.id}`, { user });
-                return NextResponse.redirect(`${origin}/auth/auth-code-error`);
-            }
+/**
+ * Retour du Hub. Erreur silencieuse (`login_required`) : renvoi vers /login, sans boucle (une seule tentative
+ * `prompt=none` par visite). Succès : échange du code (PKCE, nonce, state, signature vérifiés), copie de l'utilisateur,
+ * session de l'app, retour à la page demandée. L'origine vient de APP_URL, jamais de l'en-tête Host.
+ */
+export async function GET(request: NextRequest) {
+    const magasin = await cookies();
+    const tx = await dechiffrerTransaction(cleTransaction(), magasin.get(COOKIE_TRANSACTION)?.value);
+    magasin.delete(COOKIE_TRANSACTION);
+    const versLogin = (erreur: string, retour?: string) => {
+        const q = new URLSearchParams({ erreur });
+        if (retour) q.set('retour', retour);
+        return NextResponse.redirect(new URL(`/login?${q.toString()}`, env.APP_URL));
+    };
 
-            trackEvent({
-                distinctId: data.user.id,
-                event: 'user_signed_in',
-                properties: {
-                    name: data.user.user_metadata.name,
-                    email: data.user.email,
-                    avatar_url: data.user.user_metadata.avatar_url,
-                    $set_once: {
-                        signup_date: new Date().toISOString(),
-                    }
-                }
-            });
+    if (!tx) return versLogin('transaction');
 
-            // Always use the request origin to prevent open redirect via X-Forwarded-Host header manipulation
-            return NextResponse.redirect(`${origin}${Routes.AUTH_REDIRECT}`);
+    const erreur = erreurRetour(request.nextUrl);
+    if (erreur) {
+        if (tx.silencieux && ERREURS_SILENCIEUSES.has(erreur)) {
+            return NextResponse.redirect(new URL(`/login?retour=${encodeURIComponent(tx.retour)}`, env.APP_URL));
         }
-        console.error(`Error exchanging code for session: ${error}`);
+        return versLogin(erreur, tx.retour);
     }
 
-    // return the user to an error page with instructions
-    return NextResponse.redirect(`${origin}/auth/auth-code-error`);
+    try {
+        const claims = await echangerCode(request.nextUrl, tx);
+        if (!UUID.test(claims.sub)) return versLogin('sub_invalide');
+        await synchroniserUtilisateur(db, claims);
+        await ouvrirSession(db, claims);
+        return NextResponse.redirect(new URL(tx.retour, env.APP_URL));
+    } catch (err) {
+        console.error('[auth] échec du retour de connexion', err);
+        return versLogin('connexion', tx.retour);
+    }
 }

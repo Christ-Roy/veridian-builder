@@ -1,5 +1,6 @@
 import { env } from '@/env';
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
+import { ecrireFichier } from '@/lib/stockage/fichiers';
 import { trackEvent } from '@/utils/analytics/server';
 import { TRPCError } from '@trpc/server';
 import FirecrawlApp from '@mendable/firecrawl-js';
@@ -130,19 +131,14 @@ export const projectRouter = createTRPCRouter({
 
                 const path = getScreenshotPath(input.projectId, finalMimeType);
 
-                const { data, error } = await ctx.supabase.storage
-                    .from(STORAGE_BUCKETS.PREVIEW_IMAGES)
-                    .upload(path, finalBuffer, {
-                        contentType: finalMimeType,
-                    });
-
-                if (error) {
-                    throw new Error(`Supabase upload error: ${error.message}`);
-                }
-
-                if (!data) {
-                    throw new Error('No data returned from storage upload');
-                }
+                const fichier = await ecrireFichier(ctx.db, {
+                    bucket: STORAGE_BUCKETS.PREVIEW_IMAGES,
+                    chemin: path,
+                    type: finalMimeType,
+                    contenu: finalBuffer,
+                    projectId: input.projectId,
+                    proprietaireId: ctx.user.id,
+                });
 
                 const {
                     previewImgUrl,
@@ -153,7 +149,7 @@ export const projectRouter = createTRPCRouter({
                     type: 'storage',
                     storagePath: {
                         bucket: STORAGE_BUCKETS.PREVIEW_IMAGES,
-                        path: data.path,
+                        path: fichier.chemin,
                     },
                     updatedAt: new Date(),
                 });
@@ -168,7 +164,7 @@ export const projectRouter = createTRPCRouter({
                     })
                     .where(eq(projects.id, input.projectId));
 
-                return { success: true, path: data.path };
+                return { success: true, path: fichier.chemin };
             } catch (error) {
                 console.error('Error capturing project screenshot:', error);
                 return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };

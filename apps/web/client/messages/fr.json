@@ -100,7 +100,9 @@
             "google": "Se connecter avec Google",
             "lastUsed": "Vous l'avez utilisé la dernière fois",
             "loginToEdit": "Se connecter pour modifier",
-            "shareProjects": "Aucune carte bancaire requise • Un site en quelques secondes"
+            "shareProjects": "Aucune carte bancaire requise • Un site en quelques secondes",
+            "connect": "Se connecter",
+            "failed": "La connexion a échoué, veuillez réessayer."
         },
         "terms": {
             "agreement": "En vous inscrivant, vous acceptez notre",

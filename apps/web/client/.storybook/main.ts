@@ -62,8 +62,8 @@ const config: StorybookConfig = {
       },
       resolve: {
         alias: {
-          '@/utils/supabase/client': fileURLToPath(
-            new URL('./mocks/supabase-client.ts', import.meta.url)
+          '@/lib/stockage/client': fileURLToPath(
+            new URL('./mocks/stockage-client.ts', import.meta.url)
           ),
           '@/trpc/react': fileURLToPath(
             new URL('./mocks/trpc-react.tsx', import.meta.url)
