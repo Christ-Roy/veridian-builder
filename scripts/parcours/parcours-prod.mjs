@@ -237,6 +237,47 @@ try {
             if (r.status !== 200 || j.exitCode !== 0) throw new Error(`appel Hub : HTTP ${r.status}, code ${j.exitCode ?? '?'} ${String(j.stderr ?? '').slice(0, 160)}`);
             return `appel Hub /api/health : ${String(j.stdout ?? '').trim()}`;
         });
+
+        // WebSocket comme l'éditeur les ouvre : le démon (a-<projet>/v1/ws?token=, relais) et le HMR de next dev (p-<projet>).
+        // Ouverture dans le navigateur réel : open = 101 accepté, error = refus ou échec d'upgrade. Mesure, pas de réparation ici.
+        await etape(page, 'atelier-websocket', async () => {
+            const session = await page.request.post(`${BUILDER}/api/trpc/sandbox.start`, {
+                headers: { Origin: BUILDER },
+                data: { json: { sandboxId: apercuSandbox } },
+            });
+            const s = (await session.json()).result.data.json;
+            const wsDemon = `${s.agentUrl.replace(/^https:/, 'wss:').replace(/\/+$/, '')}/v1/ws?token=${encodeURIComponent(s.jeton)}`;
+            const wsHmr = `wss://p-${apercuSandbox}.agence-veridian.fr/_next/webpack-hmr`;
+            const essai = (url) =>
+                page.evaluate(
+                    (u) =>
+                        new Promise((res) => {
+                            let ws;
+                            try {
+                                ws = new WebSocket(u);
+                            } catch (e) {
+                                res(`exception: ${e.message}`);
+                                return;
+                            }
+                            const t = setTimeout(() => res('timeout'), 10000);
+                            ws.onopen = () => {
+                                clearTimeout(t);
+                                res('open');
+                                ws.close();
+                            };
+                            ws.onerror = () => {
+                                clearTimeout(t);
+                                res('error');
+                            };
+                        }),
+                    url,
+                );
+            const demon = await essai(wsDemon);
+            const hmr = await essai(wsHmr);
+            console.log(`[épreuve ws] démon a-… : ${demon} ; HMR p-…/_next/webpack-hmr : ${hmr}`);
+            if (demon !== 'open') throw new Error(`WebSocket du démon : ${demon} (HMR : ${hmr})`);
+            return `WebSocket démon : open ; HMR : ${hmr}`;
+        });
     }
 
     // PARCOURS_SANS_IA=1 : question SANS IA branchée. Le relais refuse (pas_de_branchement) : le chat doit afficher le

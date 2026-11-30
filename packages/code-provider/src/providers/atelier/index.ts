@@ -94,42 +94,119 @@ class DemonErreur extends Error {
 
 type Message = { type: string; [k: string]: unknown };
 
-/** Un canal WebSocket partagé par toutes les fonctionnalités (watch, terminaux, journal des tâches). */
-class Canal {
+/** Attentes entre deux essais de connexion (ms) : 0,5 s, 1 s, 2 s, 4 s, 8 s, puis plafond de 10 s. */
+const DELAIS_RECONNEXION_MS = [500, 1000, 2000, 4000, 8000];
+const DELAI_MAX_RECONNEXION_MS = 10_000;
+/** Durée d'essais infructueux avant abandon avec une erreur claire */
+const DUREE_MAX_ESSAIS_MS = 60_000;
+
+export interface OptionsCanal {
+    delaisMs?: number[];
+    dureeMaxMs?: number;
+}
+
+/**
+ * Un canal WebSocket partagé par toutes les fonctionnalités (watch, terminaux, journal des tâches).
+ * Un refus ou une coupure est réessayé à attente croissante ; après reconnexion, les abonnements (`souscrire`) sont
+ * renvoyés au démon. Abandon après `dureeMaxMs` d'essais infructueux, avec une erreur explicite.
+ */
+export class Canal {
     private ws: WebSocket | null = null;
     private ouverture: Promise<WebSocket> | null = null;
     private auditeurs = new Set<(m: Message) => void>();
+    private rejouables = new Map<string, unknown>();
+    private volontaire = false;
+    private readonly delais: number[];
+    private readonly dureeMax: number;
 
-    constructor(private readonly url: () => string) {}
+    constructor(
+        private readonly url: () => string,
+        options: OptionsCanal = {},
+    ) {
+        this.delais = options.delaisMs ?? DELAIS_RECONNEXION_MS;
+        this.dureeMax = options.dureeMaxMs ?? DUREE_MAX_ESSAIS_MS;
+    }
+
+    private delaiPour(n: number): number {
+        if (n < this.delais.length) return this.delais[n]!;
+        return Math.min(
+            this.delais[this.delais.length - 1] ?? DELAI_MAX_RECONNEXION_MS,
+            DELAI_MAX_RECONNEXION_MS,
+        );
+    }
 
     async ouvrir(): Promise<WebSocket> {
+        this.volontaire = false;
         if (this.ws && this.ws.readyState === WebSocket.OPEN) return this.ws;
         if (this.ouverture) return this.ouverture;
-        this.ouverture = new Promise<WebSocket>((resolve, reject) => {
-            const ws = new WebSocket(this.url());
-            ws.onmessage = (ev) => {
-                let m: Message;
-                try {
-                    m = JSON.parse(String(ev.data)) as Message;
-                } catch {
+        this.ouverture = this.connecter();
+        return this.ouverture;
+    }
+
+    /** Une tentative, puis les suivantes à attente croissante, jusqu'à l'ouverture ou l'abandon. */
+    private connecter(): Promise<WebSocket> {
+        const debut = Date.now();
+        return new Promise<WebSocket>((resolve, reject) => {
+            let n = 0;
+            const essayer = () => {
+                if (this.volontaire) {
+                    reject(new DemonErreur(0, 'canal fermé volontairement'));
                     return;
                 }
-                for (const a of this.auditeurs) a(m);
+                const ws = new WebSocket(this.url());
+                let ouvert = false;
+                ws.onmessage = (ev) => {
+                    let m: Message;
+                    try {
+                        m = JSON.parse(String(ev.data)) as Message;
+                    } catch {
+                        return;
+                    }
+                    for (const a of this.auditeurs) a(m);
+                };
+                ws.onopen = () => {
+                    ouvert = true;
+                    this.ws = ws;
+                    this.ouverture = null;
+                    for (const obj of this.rejouables.values()) ws.send(JSON.stringify(obj));
+                    resolve(ws);
+                };
+                ws.onerror = () => {
+                    // le onclose suit toujours : la reprise se fait là
+                };
+                ws.onclose = () => {
+                    if (this.ws === ws) this.ws = null;
+                    if (this.volontaire) return;
+                    if (ouvert) {
+                        // coupure après ouverture : reconnexion en arrière-plan ; les appels attendent la nouvelle ouverture
+                        this.ouverture = this.connecter();
+                        this.ouverture.catch(() => undefined);
+                        return;
+                    }
+                    if (Date.now() - debut >= this.dureeMax) {
+                        this.ouverture = null;
+                        const secondes = Math.round(this.dureeMax / 1000);
+                        reject(new DemonErreur(0, `websocket injoignable : abandon après ${secondes} s d'essais`));
+                        return;
+                    }
+                    const attente = this.delaiPour(n);
+                    n += 1;
+                    setTimeout(essayer, attente);
+                };
             };
-            ws.onopen = () => {
-                this.ws = ws;
-                this.ouverture = null;
-                resolve(ws);
-            };
-            ws.onerror = () => {
-                this.ouverture = null;
-                reject(new DemonErreur(0, 'websocket injoignable'));
-            };
-            ws.onclose = () => {
-                if (this.ws === ws) this.ws = null;
-            };
+            essayer();
         });
-        return this.ouverture;
+    }
+
+    /** Un abonnement (watch, journal de tâche…) : renvoyé après chaque reconnexion ; `cle` le remplace s'il existe. */
+    async souscrire(cle: string, obj: unknown): Promise<void> {
+        this.rejouables.set(cle, obj);
+        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            this.ws.send(JSON.stringify(obj));
+            return;
+        }
+        // pas encore ouvert : l'envoi se fait au rejeu de l'ouverture (pas de doublon)
+        await this.ouvrir();
     }
 
     async envoyer(obj: unknown): Promise<void> {
@@ -143,6 +220,8 @@ class Canal {
     }
 
     fermer(): void {
+        this.volontaire = true;
+        this.rejouables.clear();
         this.ws?.close();
         this.ws = null;
     }
@@ -162,7 +241,11 @@ class AtelierFileWatcher extends ProviderFileWatcher {
             const e: WatchEvent = { type: m.evt as WatchEvent['type'], paths: m.paths as string[] };
             for (const cb of this.callbacks) void cb(e);
         });
-        await this.canal.envoyer({ type: 'watch.start', path: input.args.path, excludes: input.args.excludes });
+        await this.canal.souscrire('watch', {
+            type: 'watch.start',
+            path: input.args.path,
+            excludes: input.args.excludes,
+        });
     }
 
     registerEventCallback(callback: (event: WatchEvent) => Promise<void>): void {
@@ -230,7 +313,10 @@ class AtelierTask extends ProviderTask {
         return this.nomTache;
     }
     async open(dimensions?: ProviderTerminalShellSize): Promise<string> {
-        await this.canal.envoyer({ type: 'task.logs', name: this.nomTache });
+        await this.canal.souscrire(`task.logs:${this.nomTache}`, {
+            type: 'task.logs',
+            name: this.nomTache,
+        });
         void dimensions;
         return this.nomTache;
     }
