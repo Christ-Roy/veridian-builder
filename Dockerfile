@@ -7,25 +7,27 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install -g bun@1.3.1
 
-# Dependances d'abord (couche cachee tant que les manifestes ne bougent pas)
 COPY . .
 RUN bun install --frozen-lockfile
 
-# Seuls les NEXT_PUBLIC_* publics sont figes au build (inlines dans le bundle).
-# Aucun secret ici : SKIP_ENV_VALIDATION saute la validation de src/env.ts au build,
-# elle reprend au demarrage du serveur avec l'environnement reel.
-ARG NEXT_PUBLIC_SITE_URL=http://localhost:3000
-ARG NEXT_PUBLIC_SUPABASE_URL=http://localhost
-ARG NEXT_PUBLIC_SUPABASE_ANON_KEY=build
-ARG NEXT_PUBLIC_HOSTING_DOMAIN
+# Seuls les NEXT_PUBLIC_* publics sont figes au build (inlines dans le bundle). Aucun secret ici :
+# SKIP_ENV_VALIDATION saute la validation de src/env.ts au build ; elle reprend au demarrage avec l'environnement reel.
+ARG NEXT_PUBLIC_SITE_URL=https://builder.app.veridian.site
+ARG NEXT_PUBLIC_VERIDIAN_HUB_URL=https://app.veridian.site
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL \
-    NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL \
-    NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY \
-    NEXT_PUBLIC_HOSTING_DOMAIN=$NEXT_PUBLIC_HOSTING_DOMAIN \
+    NEXT_PUBLIC_VERIDIAN_HUB_URL=$NEXT_PUBLIC_VERIDIAN_HUB_URL \
     SKIP_ENV_VALIDATION=1 \
     STANDALONE_BUILD=true \
     NODE_ENV=production
 RUN cd apps/web/client && bun run build:standalone
+
+# Migrations Drizzle autonomes : migrer.mjs, ses fichiers SQL et ses deux seules dependances, recopiees depuis
+# l'installation figee (memes versions que l'app). Lancees par la tache prestart du job : node /opt/migrer/migrer.mjs
+RUN mkdir -p /opt/migrer/node_modules /opt/migrer/packages/db \
+    && cp migrer.mjs /opt/migrer/ \
+    && cp -r packages/db/drizzle /opt/migrer/packages/db/ \
+    && cp -rL node_modules/drizzle-orm node_modules/postgres /opt/migrer/node_modules/ \
+    && cd /opt/migrer && node -e "import('drizzle-orm/postgres-js/migrator').then(()=>import('postgres')).then(()=>console.log('migrer: dependances resolues'))"
 
 FROM node:22-slim AS runner
 WORKDIR /app
@@ -37,10 +39,10 @@ ENV NODE_ENV=production \
 RUN groupadd --system --gid 1001 nextjs && useradd --system --uid 1001 --gid nextjs --no-create-home nextjs
 
 COPY --from=build --chown=nextjs:nextjs /app/apps/web/client/.next/standalone ./
+COPY --from=build --chown=nextjs:nextjs /opt/migrer /opt/migrer
 
-# Racine en lecture seule (readonly_rootfs) : le cache Next (images, ISR) va dans /tmp.
-RUN rm -rf apps/web/client/.next/cache \
-    && ln -s /tmp/next-cache apps/web/client/.next/cache
+# Racine en lecture seule (readonly_rootfs) : le job monte un tmpfs sur ce dossier pour le cache Next (images, ISR).
+RUN rm -rf apps/web/client/.next/cache && mkdir -p apps/web/client/.next/cache && chown nextjs:nextjs apps/web/client/.next/cache
 
 USER nextjs
 EXPOSE 3000
