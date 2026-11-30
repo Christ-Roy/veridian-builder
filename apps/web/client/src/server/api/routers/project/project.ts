@@ -3,7 +3,7 @@ import { ecrireFichier } from '@/lib/stockage/fichiers';
 import { trackEvent } from '@/utils/analytics/server';
 import { TRPCError } from '@trpc/server';
 import { initModel } from '@onlook/ai';
-import { getSandboxPreviewUrl, STORAGE_BUCKETS } from '@onlook/constants';
+import { STORAGE_BUCKETS } from '@onlook/constants';
 import {
     branches,
     canvases,
@@ -40,7 +40,7 @@ import { niveauDeUtilisateur } from '@/server/publication/plans';
 import { z } from 'zod';
 import { projectCreateRequestRouter } from './createRequest';
 import { fork } from './fork';
-import { extractCsbPort, verifyProjectAccess } from './helper';
+import { verifyProjectAccess } from './helper';
 
 export const projectRouter = createTRPCRouter({
     hasAccess: protectedProcedure

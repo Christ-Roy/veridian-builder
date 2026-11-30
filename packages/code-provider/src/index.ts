@@ -1,9 +1,7 @@
 import { CodeProvider } from './providers';
-import { CodesandboxProvider, type CodesandboxProviderOptions } from './providers/codesandbox';
 import { NodeFsProvider, type NodeFsProviderOptions } from './providers/nodefs';
 import { AtelierProvider, type AtelierProviderOptions } from './providers/atelier';
 export * from './providers';
-export { CodesandboxProvider } from './providers/codesandbox';
 export { NodeFsProvider } from './providers/nodefs';
 export { AtelierProvider, type AtelierProviderOptions, type AtelierSession } from './providers/atelier';
 export * from './types';
@@ -27,11 +25,7 @@ export async function createCodeProviderClient(
 
 export async function getStaticCodeProvider(
     codeProvider: CodeProvider,
-): Promise<typeof CodesandboxProvider | typeof NodeFsProvider | typeof AtelierProvider> {
-    if (codeProvider === CodeProvider.CodeSandbox) {
-        return CodesandboxProvider;
-    }
-
+): Promise<typeof NodeFsProvider | typeof AtelierProvider> {
     if (codeProvider === CodeProvider.Atelier) {
         return AtelierProvider;
     }
@@ -43,19 +37,11 @@ export async function getStaticCodeProvider(
 }
 
 export interface ProviderInstanceOptions {
-    codesandbox?: CodesandboxProviderOptions;
     nodefs?: NodeFsProviderOptions;
     atelier?: AtelierProviderOptions;
 }
 
 function newProviderInstance(codeProvider: CodeProvider, providerOptions: ProviderInstanceOptions) {
-    if (codeProvider === CodeProvider.CodeSandbox) {
-        if (!providerOptions.codesandbox) {
-            throw new Error('Codesandbox provider options are required.');
-        }
-        return new CodesandboxProvider(providerOptions.codesandbox);
-    }
-
     if (codeProvider === CodeProvider.Atelier) {
         if (!providerOptions.atelier) {
             throw new Error('Atelier provider options are required.');

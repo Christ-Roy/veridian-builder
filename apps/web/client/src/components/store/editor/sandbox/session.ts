@@ -41,14 +41,13 @@ export class SessionManager {
         this.isConnecting = true;
 
         const attemptConnection = async () => {
-            const provider = await createCodeProviderClient(CodeProvider.CodeSandbox, {
+            // Atelier : le navigateur parle au démon du projet ; la session (URL, jeton) vient de sandbox.start.
+            const provider = await createCodeProviderClient(CodeProvider.Atelier, {
                 providerOptions: {
-                    codesandbox: {
-                        sandboxId,
-                        userId,
-                        initClient: true,
-                        getSession: async (sandboxId, userId) => {
-                            return api.sandbox.start.mutate({ sandboxId });
+                    atelier: {
+                        projectId: sandboxId,
+                        getSession: async (projectId) => {
+                            return api.sandbox.start.mutate({ sandboxId: projectId });
                         },
                     },
                 },

@@ -255,7 +255,6 @@ export type ProviderTerminalShellSize = {
 
 /**
  * This is a wrapper around the terminal object from the code provider.
- * Inspired from @codesandbox/sdk/sessions/WebSocketSession/terminals.d.ts
  */
 export abstract class ProviderTerminal {
     /**

@@ -3,7 +3,6 @@
 import { useAuthContext } from '@/app/auth/auth-context';
 import { api } from '@/trpc/react';
 import { LocalForageKeys, Routes } from '@/utils/constants';
-import { getSandboxPreviewUrl } from '@onlook/constants';
 import type { Project, User } from '@onlook/models';
 import { Button } from '@onlook/ui/button';
 import {
@@ -52,6 +51,7 @@ export function TemplateModal({
 }: TemplateModalProps) {
     const t = useTranslations('pages.templates');
     const { mutateAsync: forkTemplate } = api.project.fork.useMutation();
+    const utils = api.useUtils();
     const { data: branches } = api.branch.getByProjectId.useQuery({ projectId: templateProject.id, onlyDefault: true });
     const { setIsAuthModalOpen } = useAuthContext();
     const [isCreatingProject, setIsCreatingProject] = useState(false);
@@ -98,14 +98,18 @@ export function TemplateModal({
         }
     };
 
-    const handlePreviewTemplate = () => {
+    const handlePreviewTemplate = async () => {
         if (!branches || branches.length === 0 || !branches[0]?.sandbox.id) {
             toast.error(t('noBranches'));
             return;
         }
 
-        const sandboxUrl = getSandboxPreviewUrl(branches[0].sandbox.id, 3000);
-        window.open(sandboxUrl, '_blank');
+        const { url } = await utils.sandbox.apercu.fetch({ sandboxId: branches[0].sandbox.id });
+        if (!url) {
+            toast.error(t('sandboxUnavailable'));
+            return;
+        }
+        window.open(url, '_blank');
     }
 
     const handleEditTemplate = () => {

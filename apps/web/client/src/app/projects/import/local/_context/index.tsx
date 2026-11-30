@@ -137,15 +137,15 @@ export const ProjectCreationProvider = ({ children, totalSteps }: ProjectCreatio
                 },
             });
 
-            const provider = await createCodeProviderClient(CodeProvider.CodeSandbox, {
+            if (!forkedSandbox.sandboxId) {
+                throw new Error('Bac à sable indisponible : aperçu bientôt disponible');
+            }
+            const provider = await createCodeProviderClient(CodeProvider.Atelier, {
                 providerOptions: {
-                    codesandbox: {
-                        sandboxId: forkedSandbox.sandboxId,
-                        userId: user.id,
-                        initClient: true,
-                        keepActiveWhileConnected: false,
-                        getSession: async (sandboxId) => {
-                            return startSandbox({ sandboxId });
+                    atelier: {
+                        projectId: forkedSandbox.sandboxId,
+                        getSession: async (projectId) => {
+                            return startSandbox({ sandboxId: projectId });
                         },
                     },
                 },

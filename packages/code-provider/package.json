@@ -34,7 +34,6 @@
         "typescript": "^5.5.4"
     },
     "dependencies": {
-        "@codesandbox/sdk": "^1.1.6",
         "@onlook/models": "*",
         "@onlook/parser": "*",
         "@onlook/utility": "*"
