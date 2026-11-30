@@ -4,7 +4,7 @@
  * d'historique : l'annulation d'un tour est un `git revert`.
  */
 import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const SHA = /^[0-9a-f]{7,40}$/;
@@ -56,6 +56,9 @@ async function git(cwd: string, env: NodeJS.ProcessEnv, args: string[]): Promise
         await new Promise((ok) => setTimeout(ok, ATTENTE_VERROU_MS));
         r = await git1(cwd, env, args);
     }
+    // Verrou abandonné (commande git tuée en plein travail, ex. `git add .` dépassant son délai) : jamais libéré, il
+    // bloquait tous les commits (30/11). Au-delà de VERROU_ABANDONNE_MS sans mouvement, il est retiré et git rejoué.
+    if (r.code !== 0 && VERROU_INDEX.test(r.err) && retirerVerrouAbandonne(cwd)) r = await git1(cwd, env, args);
     if (r.code !== 0) {
         console.log(
             JSON.stringify({ tag: 'atelier', evenement: 'git_echec', commande: args[0], code: r.code, msg: r.err.split('\n')[0]?.slice(0, 200) }),
@@ -76,7 +79,33 @@ export function shaValide(s: unknown): string | null {
     return typeof s === 'string' && SHA.test(s) ? s : null;
 }
 
+/** Un verrou d'index plus vieux que ça n'appartient plus à aucune commande en cours. */
+export const VERROU_ABANDONNE_MS = 60_000;
+
+export function retirerVerrouAbandonne(racine: string, maintenant = Date.now()): boolean {
+    const verrou = path.join(racine, '.git', 'index.lock');
+    try {
+        if (maintenant - statSync(verrou).mtimeMs < VERROU_ABANDONNE_MS) return false;
+        unlinkSync(verrou);
+        console.log(JSON.stringify({ tag: 'atelier', evenement: 'verrou_git_retire' }));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Exclusions git du projet. Sans elles, le `git add .` de l'éditeur indexait node_modules (des dizaines de milliers de
+ * fichiers) : verrou tenu longtemps, ou commande tuée et verrou abandonné (30/11). Écrit seulement s'il manque.
+ */
+export const GITIGNORE_DEFAUT = 'node_modules\n.next\n.npm\n.onlook\n*.log\n';
+export function assurerGitignore(racine: string): void {
+    const f = path.join(racine, '.gitignore');
+    if (!existsSync(f)) writeFileSync(f, GITIGNORE_DEFAUT);
+}
+
 async function assurerDepot(racine: string, env: NodeJS.ProcessEnv): Promise<void> {
+    assurerGitignore(racine);
     if (existsSync(path.join(racine, '.git'))) return;
     await git(racine, env, ['init', '-q', '-b', 'main']);
 }

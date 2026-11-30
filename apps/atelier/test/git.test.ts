@@ -147,3 +147,42 @@ test('commit du tour pendant qu un autre git tient l index (point de sauvegarde 
         await d.fermer();
     }
 });
+
+test('verrou d index abandonné (commande git tuée) : retiré après une minute, le commit du tour passe', async () => {
+    const { writeFile, utimes, mkdtemp: mk, mkdir: md } = await import('node:fs/promises');
+    const base = await mk(path.join(tmpdir(), 'atelier-git-abandon-'));
+    const racine = path.join(base, 'projet');
+    await md(racine);
+    const d = creerDemon({ projectId: PROJET, cle: CLE, racine, taches: [], sortie: () => {} });
+    await new Promise<void>((r) => d.server.listen(0, '127.0.0.1', () => r()));
+    const u = `http://127.0.0.1:${(d.server.address() as { port: number }).port}`;
+    try {
+        const appel = (message: string) =>
+            fetch(`${u}/v1/git/commit`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${jeton()}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message }),
+            });
+        assert.equal((await appel('premier')).status, 200);
+        const verrou = path.join(racine, '.git', 'index.lock');
+        await writeFile(verrou, '');
+        const ilYaDeuxMinutes = new Date(Date.now() - 120_000);
+        await utimes(verrou, ilYaDeuxMinutes, ilYaDeuxMinutes);
+        const r = await appel('après un verrou abandonné');
+        assert.equal(r.status, 200);
+    } finally {
+        await d.fermer();
+    }
+});
+
+test('.gitignore du projet : posé s il manque (node_modules exclu), jamais écrasé', async () => {
+    const { assurerGitignore, GITIGNORE_DEFAUT } = await import('../src/git.ts');
+    const { readFile, writeFile, mkdtemp: mk } = await import('node:fs/promises');
+    const racine = await mk(path.join(tmpdir(), 'atelier-gitignore-'));
+    assurerGitignore(racine);
+    assert.equal(await readFile(path.join(racine, '.gitignore'), 'utf8'), GITIGNORE_DEFAUT);
+    assert.match(GITIGNORE_DEFAUT, /^node_modules$/m);
+    await writeFile(path.join(racine, '.gitignore'), 'perso\n');
+    assurerGitignore(racine);
+    assert.equal(await readFile(path.join(racine, '.gitignore'), 'utf8'), 'perso\n');
+});

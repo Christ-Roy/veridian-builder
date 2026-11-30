@@ -38,3 +38,9 @@ test('l image installe git : chaque tour de l IA prend un commit (30/11 : git ab
     assert.match(dockerfile, /apt-get install[^\n]*\bgit\b/);
 });
 
+
+test('le gabarit porte un .gitignore (node_modules exclu du git add . de l éditeur)', () => {
+    const gi = readFileSync(join(racine, 'template', '.gitignore'), 'utf8');
+    assert.match(gi, /^node_modules$/m);
+    assert.match(gi, /^\.next$/m);
+});

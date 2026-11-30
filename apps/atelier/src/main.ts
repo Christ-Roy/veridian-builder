@@ -14,6 +14,7 @@
 import { cp, readdir } from 'node:fs/promises';
 
 import { creerDemon } from './app.ts';
+import { assurerGitignore } from './git.ts';
 import { lireCle } from './cle.ts';
 
 function exiger(nom: string): string {
@@ -39,6 +40,8 @@ async function main(): Promise<void> {
         : ['./node_modules/.bin/next', 'dev', '--hostname', '0.0.0.0', '--port', '3000'];
 
     await preparerRacine(racine, gabarit);
+    // projets créés avant le .gitignore du gabarit : il est posé au démarrage (le `git add .` de l'éditeur en dépend)
+    assurerGitignore(racine);
 
     const demon = creerDemon({
         projectId: exiger('ATELIER_PROJECT_ID'),
