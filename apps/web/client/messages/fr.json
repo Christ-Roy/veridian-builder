@@ -58,7 +58,9 @@
             "downloadingCode": "Préparation du téléchargement...",
             "downloadSuccess": "Le téléchargement a démarré",
             "downloadError": "Impossible de préparer le téléchargement",
-            "recentProjects": "Projets récents"
+            "recentProjects": "Projets récents",
+            "create": "Créer",
+            "creating": "Création…"
         },
         "dialogs": {
             "delete": {

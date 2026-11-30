@@ -1,3 +1,4 @@
+import { cheminDeUrl, origineDeUrl } from '@/lib/url';
 import type { IFrameView } from '@/app/project/[id]/_components/canvas/frame/view';
 import { api } from '@/trpc/client';
 import { toDbFrame, toDbPartialFrame } from '@onlook/db';
@@ -67,7 +68,7 @@ export class FramesManager {
     registerView(frame: Frame, view: IFrameView) {
         const isSelected = this.isSelected(frame.id);
         this._frameIdToData.set(frame.id, { frame, view, selected: isSelected });
-        const framePathname = new URL(view.src).pathname;
+        const framePathname = cheminDeUrl(view.src);
         this._navigation.registerFrame(frame.id, framePathname);
     }
 
@@ -165,7 +166,7 @@ export class FramesManager {
 
         try {
             const currentUrl = frameData.view.src;
-            const baseUrl = currentUrl ? new URL(currentUrl).origin : null;
+            const baseUrl = origineDeUrl(currentUrl);
 
             if (!baseUrl) {
                 console.warn('No base URL found');

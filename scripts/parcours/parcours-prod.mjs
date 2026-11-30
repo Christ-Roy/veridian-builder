@@ -84,13 +84,15 @@ try {
             const champ = page.locator('input[type=email], input[name=email]').first();
             if (await champ.count()) {
                 await champ.fill(EMAIL);
-                const suite = page.getByRole('button', { name: /Continuer|Suivant/i });
+                // Noms exacts : « Continuer avec Google » ou « … Microsoft » ne doivent jamais être cliqués (30/11 : le
+                // parcours partait chez Google).
+                const suite = page.getByRole('button', { name: /^\s*(Continuer|Suivant)\s*$/i });
                 if (await suite.count()) await suite.first().click();
             }
             const mdp = page.locator('input[type=password]').first();
             await mdp.waitFor({ timeout: 20_000 });
             await mdp.fill(MDP);
-            await page.getByRole('button', { name: /Se connecter|Connexion|Continuer/i }).first().click();
+            await page.getByRole('button', { name: /^\s*(Se connecter|Connexion)\s*$/i }).first().click();
             await page.waitForURL((u) => u.host === new URL(BUILDER).host, { timeout: 45_000 });
             return 'connecté au Hub, retour dans Builder';
         });
@@ -105,28 +107,35 @@ try {
     });
 
     await etape(page, 'builder-nouveau-projet', async () => {
-        const creer = page.getByRole('button', { name: /Nouveau projet|Créer un projet|Projet vierge|Commencer|Créer/i });
-        if ((await creer.count()) === 0) throw faux('aucun bouton de création de projet');
-        await creer.first().click();
-        await page.waitForTimeout(1500);
-        const vierge = page.getByRole('button', { name: /vierge|Partir de zéro|Démarrer/i });
-        if (await vierge.count()) await vierge.first().click();
+        // Le bouton de la page vide, sinon le menu « Créer » puis « Projet vierge ».
+        const vierge = page.getByRole('button', { name: /Créer un projet vierge/i });
+        if (await vierge.count()) {
+            await vierge.first().click();
+        } else {
+            const menu = page.getByRole('button', { name: /^\s*Créer\s*$/i });
+            if ((await menu.count()) === 0) throw faux('aucun bouton de création de projet');
+            await menu.first().click();
+            await page.getByRole('menuitem', { name: /Projet vierge/i }).click();
+        }
         await page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 });
         return `éditeur ${new URL(page.url()).pathname}`;
     });
 
     await etape(page, 'builder-editeur', async () => {
-        await page.waitForTimeout(6000);
+        await page.waitForTimeout(8000);
         if (!/\/project\//.test(new URL(page.url()).pathname)) throw faux(`pas dans l'éditeur : ${page.url()}`);
-        const indispo = await page.getByText(/Aperçu bientôt disponible/i).count();
-        const erreurBrute = await page.getByText(/Application error|Unhandled|TRPCClientError|Failed to start sandbox/i).count();
+        // 30/11 : l'éditeur tombait sur la page d'erreur de Next (« This page couldn't load ») sans que l'étape le voie.
+        const erreurBrute = await page
+            .getByText(/Application error|Unhandled|TRPCClientError|Failed to start sandbox|couldn.t load|Reload to try again/i)
+            .count();
         if (erreurBrute) throw faux('erreur brute affichée');
-        return indispo ? 'éditeur ouvert, « Aperçu bientôt disponible » affiché' : 'éditeur ouvert';
+        if ((await page.getByText(/Aperçu bientôt disponible/i).count()) === 0) throw faux('« Aperçu bientôt disponible » absent');
+        return 'éditeur ouvert, « Aperçu bientôt disponible » affiché';
     });
 } finally {
     writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, date: new Date().toISOString() }, null, 2));
     await navigateur.close();
 }
-const pire = journal.some((r) => r.etat === 'FAUX') ? 1 : journal.some((r) => r.etat === 'NON_ABOUTI') ? 2 : 0;
+const pire = journal.some((r) => r.etat === 'FAUX') || erreursJs.length ? 1 : journal.some((r) => r.etat === 'NON_ABOUTI') ? 2 : 0;
 console.log(`verdict : ${['VRAI', 'FAUX', 'NON_ABOUTI'][pire]} (${erreursJs.length} erreur(s) JS)`);
 process.exit(pire);

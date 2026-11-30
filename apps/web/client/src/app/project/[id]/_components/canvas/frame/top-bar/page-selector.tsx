@@ -1,3 +1,4 @@
+import { cheminDeUrl } from '@/lib/url';
 import { useEditorEngine } from '@/components/store/editor';
 import { LeftPanelTabValue, type Frame, type PageNode } from '@onlook/models';
 import { Button } from '@onlook/ui/button';
@@ -52,7 +53,7 @@ export const PageSelector = observer(({ frame, className, tooltipSide = "top", s
 
     // Find the current page based on the frame URL
     const currentPage = useMemo(() => {
-        const framePathname = new URL(frame.url).pathname;
+        const framePathname = cheminDeUrl(frame.url);
         return allPages.find(page => {
             const pagePath = page.path === '/' ? '' : page.path;
             return pathsEqual(framePathname, pagePath) || pathsEqual(framePathname, page.path);

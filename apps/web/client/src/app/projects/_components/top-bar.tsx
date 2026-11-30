@@ -216,11 +216,11 @@ export const TopBar = ({ searchQuery, onSearchChange }: TopBarProps) => {
                         >
                             {isCreatingProject ? (
                                 <>
-                                    Creating... <Icons.LoadingSpinner className="animate-spin" />
+                                    {t(transKeys.projects.actions.creating)} <Icons.LoadingSpinner className="animate-spin" />
                                 </>
                             ) : (
                                 <>
-                                    Create <Icons.ChevronDown />
+                                    {t(transKeys.projects.actions.create)} <Icons.ChevronDown />
                                 </>
                             )}
                         </Button>
