@@ -6,7 +6,17 @@ import {
 import { TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { createTRPCRouter, protectedProcedure } from '../trpc';
+import { droits } from '@/lib/plans';
+import { niveauPour } from '@/server/atelier';
+import { createTRPCRouter, protectedProcedure as procedureConnectee } from '../trpc';
+
+/** Intégration GitHub permise par le plan du compte (lib/plans.ts) : refus en clair sinon, avant tout appel à GitHub. */
+const protectedProcedure = procedureConnectee.use(async ({ ctx, next }) => {
+    if (!droits(await niveauPour(ctx.db, ctx.user)).integrations.github) {
+        throw new TRPCError({ code: 'FORBIDDEN', message: "Votre plan n'inclut pas l'intégration GitHub." });
+    }
+    return next();
+});
 
 const getUserGitHubInstallation = async (db: DrizzleDb, userId: string) => {
     const user = await db.query.users.findFirst({

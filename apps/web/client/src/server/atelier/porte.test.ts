@@ -1,29 +1,22 @@
 import { describe, expect, test } from 'bun:test';
-import { atelierOuvert, listeComptesAtelier } from './porte';
+import { atelierOuvert, refusAteliersSimultanes } from './porte';
 
-describe('porte de l atelier', () => {
-    test('un compte provisionne_max ouvre l atelier, sans liste', () => {
-        expect(atelierOuvert('provisionne_max', 'robert@veridian.site', undefined)).toBe(true);
+describe('porte de l atelier, lue dans le plan', () => {
+    test('chaque niveau de la grille ouvre l atelier (tout ouvert, dans les limites)', () => {
+        expect(atelierOuvert('freemium')).toBe(true);
+        expect(atelierOuvert('pro')).toBe(true);
+        expect(atelierOuvert('provisionne_max')).toBe(true);
     });
 
-    test('un compte freemium liste ouvre l atelier, casse et espaces ignores', () => {
-        const liste = ' Builder-Essai@veridian.site , autre@veridian.site';
-        expect(atelierOuvert('freemium', 'builder-essai@VERIDIAN.site', liste)).toBe(true);
-        expect(atelierOuvert('freemium', 'autre@veridian.site', liste)).toBe(true);
+    test('freemium : un seul atelier allumé ; le rouvrir ne compte pas, en ouvrir un second est refusé en clair', () => {
+        expect(refusAteliersSimultanes('freemium', [], 'a')).toBeNull();
+        expect(refusAteliersSimultanes('freemium', ['a'], 'a')).toBeNull();
+        expect(refusAteliersSimultanes('freemium', ['a'], 'b')).toContain('1 atelier ouvert en même temps');
     });
 
-    test('un compte freemium non liste garde l apercu bientot disponible', () => {
-        expect(atelierOuvert('freemium', 'inconnu@example.com', 'builder-essai@veridian.site')).toBe(false);
-    });
-
-    test('sans adresse, sans liste ou liste vide : ferme', () => {
-        expect(atelierOuvert('freemium', undefined, 'builder-essai@veridian.site')).toBe(false);
-        expect(atelierOuvert('freemium', 'builder-essai@veridian.site', undefined)).toBe(false);
-        expect(atelierOuvert('freemium', 'builder-essai@veridian.site', ' , ')).toBe(false);
-    });
-
-    test('la liste ignore les entrees vides et passe en minuscules', () => {
-        expect(listeComptesAtelier('a@x.fr,,  ,B@x.fr')).toEqual(['a@x.fr', 'b@x.fr']);
-        expect(listeComptesAtelier(undefined)).toEqual([]);
+    test('pro : deux ateliers ; provisionne_max : jamais de refus', () => {
+        expect(refusAteliersSimultanes('pro', ['a'], 'b')).toBeNull();
+        expect(refusAteliersSimultanes('pro', ['a', 'b'], 'c')).toContain('2 ateliers ouverts');
+        expect(refusAteliersSimultanes('provisionne_max', ['a', 'b', 'c', 'd', 'e', 'f'], 'g')).toBeNull();
     });
 });

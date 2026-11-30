@@ -1,23 +1,48 @@
 /**
- * Plans de Builder : le module unique. Le Hub est la source du plan par organisation ; Builder le stocke (table
- * `hub_tenants`) et le lit ici. Aucune règle de plan ailleurs.
+ * Plans de Builder : le module unique. Le Hub est la source du plan par organisation ET par app (`hub plan --app builder`,
+ * grille canonique free, pro, business, enterprise) ; Builder le stocke (table `hub_tenants`) et le lit ici. Aucune règle
+ * de plan ailleurs. Robert choisit au Hub, par client, ce qu'on lui donne (30/11 : « il faut qu'on puisse choisir ce
+ * qu'on donne à mes clients ») : chaque niveau ci-dessous dit ce qu'il ouvre. -1 = illimité.
  *
+ * - `freemium` : défaut, inscription spontanée. Tout est ouvert, dans des limites (VER-279).
+ * - `pro`, `business` : plus d'ateliers ouverts en même temps, de projets et de sites.
  * - `provisionne_max` : tout illimité. Compte provisionné par Robert ou à sa demande (VER-279).
- * - `freemium` : défaut. Tout est ouvert, dans des limites (-1 = illimité). L'IA n'est pas plafonnée ici : c'est l'IA de
- *   l'utilisateur (son fournisseur, sa clé).
  *
- * Les noms de plan du Hub (`enterprise`, `lifetime_partner`, `internal`…) sont ramenés à l'un de ces deux niveaux.
+ * L'IA n'est plafonnée nulle part ici : c'est l'IA de l'utilisateur (son fournisseur, sa clé, son abonnement).
  */
 
+export interface DroitsPlan {
+    /** bac à sable du projet (aperçu réel, terminal, npm) */
+    atelier: boolean;
+    /** ateliers allumés en même temps pour ce compte */
+    ateliersSimultanes: number;
+    projets: number;
+    sitesPublies: number;
+    integrations: {
+        /** import et envoi vers un dépôt GitHub */
+        github: boolean;
+        /** MCP de l'app : l'IA de l'espace (atelier du Hub) lit et écrit les projets */
+        mcp: boolean;
+    };
+}
+
+const TOUT_OUVERT = { github: true, mcp: true } as const;
+
 export const PLANS = {
-    freemium: { projets: 3, sitesPublies: 1 },
-    provisionne_max: { projets: -1, sitesPublies: -1 },
-} as const;
+    freemium: { atelier: true, ateliersSimultanes: 1, projets: 3, sitesPublies: 1, integrations: TOUT_OUVERT },
+    pro: { atelier: true, ateliersSimultanes: 2, projets: 20, sitesPublies: 5, integrations: TOUT_OUVERT },
+    business: { atelier: true, ateliersSimultanes: 5, projets: 100, sitesPublies: 25, integrations: TOUT_OUVERT },
+    provisionne_max: { atelier: true, ateliersSimultanes: -1, projets: -1, sitesPublies: -1, integrations: TOUT_OUVERT },
+} as const satisfies Record<string, DroitsPlan>;
 
 export type NiveauPlan = keyof typeof PLANS;
-export type LimiteCle = keyof (typeof PLANS)['freemium'];
+export type LimiteCle = 'projets' | 'sitesPublies' | 'ateliersSimultanes';
+export type Integration = keyof DroitsPlan['integrations'];
 
 export const PLAN_DEFAUT: NiveauPlan = 'freemium';
+
+/** Du moins au plus généreux : le niveau effectif est le plus haut des organisations de l'utilisateur. */
+const RANG: readonly NiveauPlan[] = ['freemium', 'pro', 'business', 'provisionne_max'];
 
 /** Plans que le Hub peut poser (CONTRAT-HUB §5.1 et §3.3). Un autre nom est refusé avec la liste. */
 export const PLANS_HUB = [
@@ -25,6 +50,7 @@ export const PLANS_HUB = [
     'freemium',
     'starter',
     'pro',
+    'business',
     'enterprise',
     'lifetime_site_vitrine',
     'lifetime_partner',
@@ -36,19 +62,37 @@ export const PLANS_HUB = [
 export const SOURCES_PLAN = ['hub', 'stripe', 'stripe_trial', 'grant_manual', 'downgrade_auto'] as const;
 export type SourcePlan = (typeof SOURCES_PLAN)[number];
 
-const ILLIMITES = new Set<string>(['provisionne_max', 'enterprise', 'internal', 'lifetime_partner']);
+/** Nom de plan du Hub (grille canonique et anciens noms) vers le niveau local. Un nom inconnu reste au défaut. */
+const NIVEAU_DU_PLAN_HUB: Record<string, NiveauPlan> = {
+    free: 'freemium',
+    freemium: 'freemium',
+    starter: 'pro',
+    pro: 'pro',
+    lifetime_site_vitrine: 'pro',
+    business: 'business',
+    enterprise: 'provisionne_max',
+    internal: 'provisionne_max',
+    lifetime_partner: 'provisionne_max',
+    provisionne_max: 'provisionne_max',
+};
 
 export const estPlanHub = (p: unknown): p is (typeof PLANS_HUB)[number] =>
     typeof p === 'string' && (PLANS_HUB as readonly string[]).includes(p);
 
 /** Niveau local d'un plan posé par le Hub. */
 export function niveauPourPlanHub(plan: string): NiveauPlan {
-    return ILLIMITES.has(plan) ? 'provisionne_max' : 'freemium';
+    return NIVEAU_DU_PLAN_HUB[plan] ?? PLAN_DEFAUT;
 }
 
-/** Une organisation qui a un plan illimité ouvre tout ; sinon le défaut. Sans organisation : espace personnel, freemium. */
+/** Le plus généreux des plans des organisations ; sans organisation (espace personnel), le défaut. */
 export function niveauEffectif(plansDesOrganisations: readonly string[]): NiveauPlan {
-    return plansDesOrganisations.some((p) => niveauPourPlanHub(p) === 'provisionne_max') ? 'provisionne_max' : PLAN_DEFAUT;
+    return plansDesOrganisations
+        .map(niveauPourPlanHub)
+        .reduce<NiveauPlan>((a, b) => (RANG.indexOf(b) > RANG.indexOf(a) ? b : a), PLAN_DEFAUT);
+}
+
+export function droits(niveau: NiveauPlan): DroitsPlan {
+    return PLANS[niveau];
 }
 
 /** Vrai si la limite est atteinte (`actuel` déjà utilisé). Illimité ne dépasse jamais. */

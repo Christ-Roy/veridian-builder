@@ -1,21 +1,25 @@
 /**
- * Porte de l'atelier : qui peut ouvrir un bac à sable (dispatch du job `builder-projet`) et voir l'aperçu.
- *
- * Ouvert : compte de niveau `provisionne_max` (lib/plans.ts), OU adresse listée dans `ATELIER_COMPTES_AUTORISES`
- * (liste d'adresses séparées par des virgules, Variable Nomad, jamais le dépôt). Tout autre compte reste en
- * « aperçu bientôt disponible », sans aucun dispatch.
+ * Porte de l'atelier : qui peut ouvrir un bac à sable (dispatch du job `builder-projet`) et voir l'aperçu. Le plan du
+ * compte en décide seul (lib/plans.ts, plan `builder` posé au Hub par client). La liste d'adresses
+ * `ATELIER_COMPTES_AUTORISES` est retirée le 30/11 : Robert choisit au Hub ce qu'il donne, pas dans une Variable Nomad.
  */
-import type { NiveauPlan } from '@/lib/plans';
+import { droits, depasse, type NiveauPlan } from '@/lib/plans';
 
-export function listeComptesAtelier(brut: string | undefined): string[] {
-    return (brut ?? '')
-        .split(',')
-        .map((a) => a.trim().toLowerCase())
-        .filter((a) => a.length > 0);
+export function atelierOuvert(niveau: NiveauPlan): boolean {
+    return droits(niveau).atelier;
 }
 
-export function atelierOuvert(niveau: NiveauPlan, email: string | undefined, listeBrute: string | undefined): boolean {
-    if (niveau === 'provisionne_max') return true;
-    if (!email) return false;
-    return listeComptesAtelier(listeBrute).includes(email.trim().toLowerCase());
+/**
+ * Message de refus si ouvrir l'atelier `cle` dépasse le nombre d'ateliers allumés en même temps permis par le plan, ou
+ * null. Rouvrir un atelier déjà allumé ne compte jamais : `allumes` = ateliers de ce compte en marche.
+ */
+export function refusAteliersSimultanes(
+    niveau: NiveauPlan,
+    allumes: readonly string[],
+    cle: string,
+): string | null {
+    if (allumes.includes(cle)) return null;
+    if (!depasse(niveau, 'ateliersSimultanes', allumes.length)) return null;
+    const max = droits(niveau).ateliersSimultanes;
+    return `Votre plan permet ${max} atelier${max > 1 ? 's' : ''} ouvert${max > 1 ? 's' : ''} en même temps : fermez un autre projet (il s'arrête seul après quelques minutes sans activité), ou passez à un plan supérieur.`;
 }

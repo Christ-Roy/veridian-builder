@@ -16,6 +16,8 @@ export interface DepsPasserelle {
     cles: JWTVerifyGetKey;
     limite: LimiteDebit;
     utilisateurConnu(sub: string): Promise<boolean>;
+    /** le plan du compte permet-il le MCP de l'app (lib/plans.ts, intégration `mcp`) ; absent = permis */
+    mcpPermis?(sub: string): Promise<boolean>;
     /** outils de cet appel (construits avec les accès de la requête) */
     outils(contexte: Contexte): Outil[];
     /** journal de l'en-tête X-Veridian-MCP-Appel : information seulement, jamais une autorité */
@@ -61,6 +63,10 @@ export async function traiterAppel(
     if (!(await deps.utilisateurConnu(jeton.sub))) {
         deps.journaliser({ appel: entrees.appel, sub: jeton.sub, refus: 'hub_user_unknown' });
         return refus(401, 'hub_user_unknown');
+    }
+    if (deps.mcpPermis && !(await deps.mcpPermis(jeton.sub))) {
+        deps.journaliser({ appel: entrees.appel, sub: jeton.sub, refus: 'mcp_hors_plan' });
+        return refus(403, 'mcp_hors_plan');
     }
     if (!deps.limite.autoriser(jeton.sub))
         return refus(429, 'trop_d_appels', { 'Retry-After': '30' });

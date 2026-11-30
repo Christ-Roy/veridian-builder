@@ -82,7 +82,7 @@ function monde(): Monde {
             dispatchs.push('dispatch');
             return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
         },
-        atelierOuvertPour: async () => porteOuverte,
+        refusAtelier: async () => (porteOuverte ? null : 'plan sans atelier'),
         approbations: new RegistreJti(() => horloge.t.getTime(), 24 * 3600_000),
     });
     return { etat, appels, horloge, outils, ctx: { sub: ALICE, tenantId: ESPACE_A } };
@@ -356,7 +356,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
                 return base(url, init);
             }) as typeof fetch,
             maintenant: () => m.horloge.t,
-            atelierOuvertPour: async () => true,
+            refusAtelier: async () => null,
         });
         const r = (await outilsLongs
             .find((o) => o.nom === 'fichier_lire')!
@@ -375,7 +375,7 @@ describe('outils MCP : chemins, tailles, lecture', () => {
             atelier: { trouver: async () => null, session: () => ({}) as never },
             f: fauxFetch(m.appels),
             maintenant: () => m.horloge.t,
-            atelierOuvertPour: async () => true,
+            refusAtelier: async () => null,
         });
         const outil = eteint.find((o) => o.nom === 'fichiers_lister')!;
         expect(await code(outil.executer({ projet: P1 }, m.ctx))).toBe('atelier_eteint');
@@ -404,7 +404,7 @@ describe('outils MCP : aperçu et porte de l atelier', () => {
             atelier: null,
             f: fauxFetch(m.appels),
             maintenant: () => m.horloge.t,
-            atelierOuvertPour: async () => true,
+            refusAtelier: async () => null,
         });
         const outil = sans.find((o) => o.nom === 'apercu_lancer')!;
         expect(await code(outil.executer({ projet: P1 }, m.ctx))).toBe('atelier_indisponible');
@@ -463,7 +463,7 @@ describe('outils MCP : réveil de l atelier (Lovable-like, Hub 30/11)', () => {
                 vivant = true;
                 return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
             },
-            atelierOuvertPour: async () => opts.porte ?? true,
+            refusAtelier: async () => ((opts.porte ?? true) ? null : 'plan sans atelier'),
             approbations: new RegistreJti(() => m.horloge.t.getTime(), 24 * 3600_000),
             attenteDemonMs: 50,
             pause: async () => undefined,
@@ -558,7 +558,7 @@ describe('outils MCP : réveil de l atelier (Lovable-like, Hub 30/11)', () => {
                 vivant = true;
                 return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
             },
-            atelierOuvertPour: async () => true,
+            refusAtelier: async () => null,
             approbations: new RegistreJti(() => m.horloge.t.getTime(), 24 * 3600_000),
             attenteDemonMs: 20,
             pause: async () => undefined,

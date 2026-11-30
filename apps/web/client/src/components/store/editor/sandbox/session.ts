@@ -1,6 +1,7 @@
 import { api } from '@/trpc/client';
 import { CodeProvider, createCodeProviderClient, type Provider } from '@onlook/code-provider';
 import type { Branch } from '@onlook/models';
+import { toast } from '@onlook/ui/sonner';
 import { makeAutoObservable } from 'mobx';
 import type { ErrorManager } from '../error';
 import { CLISessionImpl, CLISessionType, type CLISession, type TerminalSession } from './terminal';
@@ -9,11 +10,20 @@ import { CLISessionImpl, CLISessionType, type CLISession, type TerminalSession }
 const estIndisponible = (error: unknown) =>
     (error as { data?: { code?: string } } | null)?.data?.code === 'PRECONDITION_FAILED';
 
+// Refus du plan (FORBIDDEN : plan sans atelier, ou plafond d'ateliers allumés en même temps) : message en clair, pas de
+// nouvel essai (30/11 : trois relances muettes, l'aperçu restait vide).
+const refusDuPlan = (error: unknown): string | null => {
+    const e = error as { data?: { code?: string }; message?: string } | null;
+    return e?.data?.code === 'FORBIDDEN' ? (e.message ?? 'Atelier refusé') : null;
+};
+
 export class SessionManager {
     provider: Provider | null = null;
     isConnecting = false;
     // Bac à sable non configuré : l'éditeur reste ouvert, l'aperçu affiche « bientôt disponible ».
     indisponible = false;
+    /** message du refus du plan, affiché à l'utilisateur ; null si aucun */
+    refus: string | null = null;
     terminalSessions = new Map<string, CLISession>();
     activeTerminalSessionId = 'cli';
 
@@ -65,6 +75,15 @@ export class SessionManager {
                 this.isConnecting = false;
                 return;
             } catch (error) {
+                const refus = refusDuPlan(error);
+                if (refus) {
+                    this.refus = refus;
+                    this.indisponible = true;
+                    this.provider = null;
+                    this.isConnecting = false;
+                    toast.error(refus, { duration: 20_000 });
+                    return;
+                }
                 if (estIndisponible(error)) {
                     this.indisponible = true;
                     this.provider = null;

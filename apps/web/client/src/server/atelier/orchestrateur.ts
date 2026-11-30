@@ -208,6 +208,18 @@ export class Orchestrateur {
 
     /** Identifiant du job dispatché vivant pour ce projet, ou null. */
     async trouver(projet: string): Promise<string | null> {
+        for await (const { id, atelier } of this.jobsVivants()) if (atelier === projet) return id;
+        return null;
+    }
+
+    /** Ateliers allumés (job dispatché en attente ou en marche), tous comptes confondus : base du plafond par plan. */
+    async vivants(): Promise<string[]> {
+        const ateliers: string[] = [];
+        for await (const { atelier } of this.jobsVivants()) ateliers.push(atelier);
+        return ateliers;
+    }
+
+    private async *jobsVivants(): AsyncGenerator<{ id: string; atelier: string }> {
         const r = await this.appel(
             'GET',
             `/v1/jobs?prefix=${encodeURIComponent(PREFIXE_DISPATCH)}`,
@@ -219,9 +231,8 @@ export class Orchestrateur {
             const d = await this.appel('GET', `/v1/job/${encodeURIComponent(job.ID)}`);
             if (d.statut !== 200) continue;
             const meta = (d.corps as { Meta?: Record<string, string> } | null)?.Meta;
-            if (meta?.projet === projet) return job.ID;
+            if (meta?.projet) yield { id: job.ID, atelier: meta.projet };
         }
-        return null;
     }
 
     session(projet: string): SessionAtelier {

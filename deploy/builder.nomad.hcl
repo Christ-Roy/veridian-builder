@@ -290,9 +290,9 @@ IA_RELAIS=actif
 # Domaines du contenu utilisateur, tranchés par Robert le 30/11 (jamais sous .veridian.site).
 APERCU_DOMAINE=agence-veridian.fr
 SITES_DOMAINE=agence-veridian.fr
-# Atelier (bac à sable) allumé le 30/11 derrière la porte : comptes provisionne_max, ou adresses de
-# ATELIER_COMPTES_AUTORISES (Variable nomad/jobs/builder/app/builder : le seul sous-chemin que l'identité de cette
-# tâche lit sans politique ; nomad/jobs/builder/atelier rendait 403, garde scripts/gardes/variables-nomad.py). Aucun inconnu.
+# Atelier (bac à sable) allumé le 30/11. Qui l'ouvre, et combien en même temps : le plan `builder` du tenant posé au Hub
+# (apps/web/client/src/lib/plans.ts). La Variable nomad/jobs/builder/app/builder est le seul sous-chemin que l'identité
+# de cette tâche lit sans politique (nomad/jobs/builder/atelier rendait 403, garde scripts/gardes/variables-nomad.py).
 ATELIER_ACTIF=1
 ATELIER_DEMON_URL_MODELE=https://a-{projet}.agence-veridian.fr
 {{ with nomadVar "nomad/jobs/builder/app/builder" }}{{ range $k, $v := . }}{{ $k }}={{ $v }}

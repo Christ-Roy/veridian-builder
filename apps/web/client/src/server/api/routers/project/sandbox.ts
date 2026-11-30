@@ -14,7 +14,8 @@ import {
     type Orchestrateur,
     urlApercu,
 } from '@/server/atelier';
-import { atelierOuvertPour } from '@/server/atelier';
+import { droits } from '@/lib/plans';
+import { atelierOuvert, atelierOuvertPour, niveauPour, refusOuvertureAtelier } from '@/server/atelier';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
 import { verifySandboxAccess } from './helper';
 
@@ -69,21 +70,29 @@ export const sandboxRouter = createTRPCRouter({
         .mutation(async ({ input, ctx }) => {
             const orchestrateur = orchestrateurOuErreur();
             await verifySandboxAccess(ctx.db, ctx.user.id, input.sandboxId);
-            // Porte : un compte hors liste ne déclenche jamais de dispatch (l'éditeur affiche « bientôt disponible »).
+            // Porte : un plan sans atelier ne déclenche jamais de dispatch (l'éditeur affiche « bientôt disponible »).
             if (!(await atelierOuvertPour(ctx.db, ctx.user))) {
                 throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
             }
             try {
+                // Plafond du plan : ateliers allumés en même temps (lib/plans.ts), refus en clair.
+                const refus = await refusOuvertureAtelier(ctx.db, ctx.user, input.sandboxId, () =>
+                    orchestrateur.vivants(),
+                );
+                if (refus) throw new TRPCError({ code: 'FORBIDDEN', message: refus });
                 return await orchestrateur.demarrer(input.sandboxId);
             } catch (e) {
                 traduire(e);
             }
         }),
     /**
-     * Lecture seule : le compte est-il dans la porte de l'atelier ? Ne dispatche rien, n'écrit rien : la seule
-     * question posée est `atelierOuvertPour` (porte-utilisateur.ts, testée par porte-utilisateur.test.ts).
+     * Lecture seule : plan du compte (plan `builder` du tenant, posé au Hub) et ce qu'il donne. Ne dispatche rien,
+     * n'écrit rien.
      */
-    porte: protectedProcedure.query(async ({ ctx }) => ({ ouvert: await atelierOuvertPour(ctx.db, ctx.user) })),
+    porte: protectedProcedure.query(async ({ ctx }) => {
+        const niveau = await niveauPour(ctx.db, ctx.user);
+        return { ouvert: atelierOuvert(niveau), niveau, droits: droits(niveau) };
+    }),
     /** URL de l'aperçu d'un projet, ou null : l'éditeur et les modèles l'ouvrent sans connaître le domaine. */
     apercu: protectedProcedure
         .input(z.object({ sandboxId: z.string() }))

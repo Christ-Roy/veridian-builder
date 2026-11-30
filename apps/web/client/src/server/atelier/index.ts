@@ -12,8 +12,8 @@ import { randomUUID } from 'node:crypto';
 import { configAtelierDepuisEnv, Orchestrateur } from './orchestrateur';
 import { clientTaskApi } from './taskapi';
 
-export { atelierOuvert, listeComptesAtelier } from './porte';
-export { atelierOuvertPour } from './porte-utilisateur';
+export { atelierOuvert, refusAteliersSimultanes } from './porte';
+export { atelierOuvertPour, niveauPour, refusOuvertureAtelier } from './porte-utilisateur';
 export { ateliersAPurger, purgerAteliers, type LignePurge } from './purge';
 export {
     AtelierIndisponible,

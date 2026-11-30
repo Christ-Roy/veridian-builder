@@ -123,19 +123,15 @@ try {
         });
     }
 
-    // PARCOURS_HORS_ATELIER=1 (tout compte autre que le compte d'essai) : garde avant l'éditeur, par `sandbox.porte`
-    // (lecture seule de la porte : provisionne_max ou ATELIER_COMPTES_AUTORISES). Compte ouvert : arrêt du parcours.
-    if (process.env.PARCOURS_HORS_ATELIER === '1') {
-        const sansAtelier = await etape(page, 'garde-hors-atelier', async () => {
-            // Lecture seule (sandbox.porte) : la porte, rien d'autre. Aucune écriture, aucun dispatch.
-            const rep = await page.request.get(`${BUILDER}/api/trpc/sandbox.porte`, { headers: { Origin: BUILDER } });
-            if (!rep.ok()) throw new Error(`sandbox.porte : HTTP ${rep.status()}`);
-            const { ouvert } = (await rep.json()).result.data.json;
-            if (ouvert) throw faux('compte dans la porte de l’atelier (provisionne_max ou liste ATELIER_COMPTES_AUTORISES) : arrêt');
-            return 'compte hors porte : aucun atelier ouvert, rien dispatché';
-        });
-        if (!sansAtelier) throw new Error('garde hors atelier non franchie : arrêt avant tout dispatch');
-    }
+    // Plan du compte, lu par `sandbox.porte` (lecture seule : plan `builder` du tenant posé au Hub, droits de lib/plans.ts).
+    await etape(page, 'plan-du-compte', async () => {
+        const rep = await page.request.get(`${BUILDER}/api/trpc/sandbox.porte`, { headers: { Origin: BUILDER } });
+        if (!rep.ok()) throw new Error(`sandbox.porte : HTTP ${rep.status()}`);
+        const { ouvert, niveau, droits } = (await rep.json()).result.data.json;
+        if (!niveau || !droits) throw faux('sandbox.porte ne rend pas le plan du compte');
+        const n = (x) => (x < 0 ? 'illimité' : String(x));
+        return `plan ${niveau} : atelier ${ouvert ? 'oui' : 'non'}, ateliers en même temps ${n(droits.ateliersSimultanes)}, projets ${n(droits.projets)}, sites ${n(droits.sitesPublies)}, GitHub ${droits.integrations.github ? 'oui' : 'non'}, MCP ${droits.integrations.mcp ? 'oui' : 'non'}`;
+    });
 
     await etape(page, 'builder-projets', async () => {
         await page.waitForLoadState('networkidle').catch(() => undefined);

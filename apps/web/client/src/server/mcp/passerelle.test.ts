@@ -150,6 +150,19 @@ describe('passerelle MCP : jeton', () => {
         );
         expect(r.corps).toEqual({ error: 'hub_user_unknown' });
     });
+
+    it('plan sans l intégration MCP : 403 mcp_hors_plan, journalisé ; plan qui l inclut : passe', async () => {
+        const vus: Array<{ refus?: string }> = [];
+        const r = await appel(
+            await jetonHub(),
+            liste,
+            deps({ mcpPermis: async () => false, journaliser: (i) => vus.push(i) }),
+        );
+        expect(r.statut).toBe(403);
+        expect(r.corps).toEqual({ error: 'mcp_hors_plan' });
+        expect(vus.some((v) => v.refus === 'mcp_hors_plan')).toBe(true);
+        expect((await appel(await jetonHub(), liste, deps({ mcpPermis: async () => true }))).statut).toBe(200);
+    });
 });
 
 describe('passerelle MCP : débit et corps', () => {

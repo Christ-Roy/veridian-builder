@@ -14,8 +14,9 @@ import { db } from '@onlook/db/src/client';
 import { env } from '@/env';
 import { RegistreJti } from '@/lib/mcp-app/jeton';
 import { LimiteDebit } from '@/lib/mcp-app/limite';
-import { atelierOuvertPour, orchestrateurDepuisEnv, urlApercu } from '@/server/atelier';
-import { atelierParProjet } from '@/server/atelier/rattachement';
+import { droits } from '@/lib/plans';
+import { niveauPour, orchestrateurDepuisEnv, refusOuvertureAtelier, urlApercu } from '@/server/atelier';
+import { atelierDuProjet, atelierParProjet } from '@/server/atelier/rattachement';
 import { entrepotDrizzle } from '@/server/mcp/entrepot';
 import { CORPS_MAX_OCTETS } from '@/server/mcp/limites';
 import { creerOutils } from '@/server/mcp/outils';
@@ -30,6 +31,11 @@ const APPELS_PAR_MINUTE = 120;
 const approbations = new RegistreJti(Date.now, 24 * 3600_000);
 const limite = new LimiteDebit({ capacite: APPELS_PAR_MINUTE, fenetreMs: 60_000 });
 let cles: JWTVerifyGetKey | null = null;
+
+async function compte(sub: string): Promise<{ orgs: { id: string }[] } | null> {
+    const [u] = await db.select({ orgs: users.orgs }).from(users).where(eq(users.id, sub)).limit(1);
+    return u ?? null;
+}
 
 function jwks(): JWTVerifyGetKey {
     if (!cles) {
@@ -71,6 +77,10 @@ export async function POST(req: Request) {
                     .limit(1);
                 return u !== undefined;
             },
+            mcpPermis: async (sub) => {
+                const u = await compte(sub);
+                return u ? droits(await niveauPour(db, u)).integrations.mcp : false;
+            },
             outils: (contexte) =>
                 creerOutils({
                     approbations,
@@ -79,15 +89,14 @@ export async function POST(req: Request) {
                     f: fetch,
                     maintenant: () => new Date(),
                     dispatcher: atelier ? (projet) => atelier.dispatcher(projet) : undefined,
-                    atelierOuvertPour: async (sub) => {
-                        const [u] = await db
-                            .select({ email: users.email, orgs: users.orgs })
-                            .from(users)
-                            .where(eq(users.id, sub))
-                            .limit(1);
-                        return u
-                            ? atelierOuvertPour(db, { email: u.email ?? undefined, orgs: u.orgs })
-                            : false;
+                    refusAtelier: async (sub, projet) => {
+                        const u = await compte(sub);
+                        if (!u || !orchestrateur) return "L'atelier n'est pas disponible.";
+                        // Clé de l'atelier du projet ; un projet sans atelier recevra son identifiant au réveil.
+                        const cle = (await atelierDuProjet(db, projet, false, { urlApercu })) ?? projet;
+                        return refusOuvertureAtelier(db, { id: sub, orgs: u.orgs }, cle, () =>
+                            orchestrateur.vivants(),
+                        );
                     },
                 }),
             journaliser: (info) =>

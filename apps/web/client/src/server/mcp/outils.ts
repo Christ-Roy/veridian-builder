@@ -29,8 +29,11 @@ export interface DepsOutils {
     dispatcher?: (
         projet: string,
     ) => Promise<{ agentUrl: string; apercuUrl: string; jeton: string }>;
-    /** porte d'accès à l'atelier pour ce compte (porte.ts : provisionne_max ou liste ATELIER_COMPTES_AUTORISES) */
-    atelierOuvertPour: (sub: string) => Promise<boolean>;
+    /**
+     * refus en clair d'allumer l'atelier de ce projet pour ce compte (plan sans atelier, ou plafond d'ateliers allumés
+     * atteint : lib/plans.ts), ou null
+     */
+    refusAtelier: (sub: string, projet: string) => Promise<string | null>;
     /** questions de l'utilisateur (claim `tour` du Hub) qui ont déjà ouvert un tour Builder : jamais une seconde fois */
     approbations: { premier(id: string): boolean; contient(id: string): boolean };
     /** attente maximale du démon après un réveil (défaut ATTENTE_DEMON_MS) ; injectée par les tests */
@@ -100,7 +103,8 @@ async function sessionAtelier(deps: DepsOutils, ctx: Contexte, projetId: string)
     if (await deps.atelier.trouver(projetId)) return deps.atelier.session(projetId);
     if (!deps.dispatcher)
         throw new McpErreur('atelier_eteint', 409, "Lancez l'aperçu pour démarrer l'atelier");
-    if (!(await deps.atelierOuvertPour(ctx.sub))) throw new McpErreur('atelier_non_ouvert', 403);
+    const refus = await deps.refusAtelier(ctx.sub, projetId);
+    if (refus) throw new McpErreur('atelier_non_ouvert', 403, refus);
     const reveil = await deps.dispatcher(projetId);
     await attendreDemon(deps, reveil.agentUrl);
     return deps.atelier.session(projetId);
@@ -256,8 +260,8 @@ export function creerOutils(deps: DepsOutils): Outil[] {
             const a = valider(schema({ projet: uuid, relancer: z.boolean().optional() }), args);
             await verifierAcces(deps, ctx, a.projet);
             // Porte d'accès d'abord : un compte hors porte ne déclenche AUCUN dispatch.
-            if (!(await deps.atelierOuvertPour(ctx.sub)))
-                throw new McpErreur('atelier_non_ouvert', 403);
+            const refus = await deps.refusAtelier(ctx.sub, a.projet);
+            if (refus) throw new McpErreur('atelier_non_ouvert', 403, refus);
             if (!deps.dispatcher) throw new McpErreur('atelier_indisponible', 503);
             const s = await deps.dispatcher(a.projet);
             await attendreDemon(deps, s.agentUrl);

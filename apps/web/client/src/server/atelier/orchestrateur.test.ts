@@ -160,6 +160,19 @@ describe('orchestrateur de l atelier', () => {
         expect(appels.filter((a) => a.methode === 'POST')).toHaveLength(1);
     });
 
+    test('vivants : les ateliers en attente ou en marche, ni les morts ni les purges', async () => {
+        const { client } = fauxNomad({
+            jobs: {
+                'builder-projet/dispatch-0-mort': { Status: 'dead', projet: 'mort' },
+                'builder-projet/dispatch-0-a': { Status: 'running', projet: PROJET },
+                'builder-projet/dispatch-0-b': { Status: 'pending', projet: AUTRE },
+                'builder-purge/dispatch-0-p': { Status: 'running', projet: 'purge' },
+            },
+        });
+        const vivants = await new Orchestrateur(CONFIG, client, () => MAINTENANT).vivants();
+        expect(vivants.sort()).toEqual([PROJET, AUTRE].sort());
+    });
+
     test('deux demarrages simultanes ne dispatchent qu une fois', async () => {
         const { client, appels } = fauxNomad();
         const o = new Orchestrateur(CONFIG, client, () => MAINTENANT);
