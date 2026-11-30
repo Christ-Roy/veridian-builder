@@ -78,6 +78,29 @@ describe('cycle de vie du tour', () => {
         expect(await fermerTour(deps(etat, horloge, f), PORTEUR, P1)).toBe(0);
     });
 
+    it('pendant le commit de fin, le tour reste ouvert : un tour fermé a toujours son commit de fin', async () => {
+        const { f: base } = demon();
+        const vus: (Date | null)[] = [];
+        const f = (async (url: string | URL | Request, init?: RequestInit) => {
+            if (new URL(String(url)).pathname === '/v1/git/commit' && etat.tours[0])
+                vus.push(etat.tours[0].fermeLe);
+            return base(url, init);
+        }) as typeof fetch;
+        await ouvrirTour(deps(etat, horloge, f), PORTEUR, P1);
+        await fermerTour(deps(etat, horloge, f), PORTEUR, P1);
+        // commit de début (pas encore de tour), puis commit de fin : le tour n'était pas encore fermé
+        expect(vus).toEqual([null]);
+        expect(etat.tours[0]!.commitFin).toBe('sha2');
+    });
+
+    it('un tour expiré resté ouvert est fermé avec son commit de fin', async () => {
+        const { f } = demon();
+        await ouvrirTour(deps(etat, horloge, f), PORTEUR, P1);
+        horloge.t = new Date(horloge.t.getTime() + DUREE_TOUR_MS + 1000);
+        expect(await fermerTour(deps(etat, horloge, f), PORTEUR, P1)).toBe(1);
+        expect(etat.tours[0]!.commitFin).toBe('sha2');
+    });
+
     it('sans atelier, ouvrir et fermer restent valides (aucun commit)', async () => {
         const { f } = demon();
         const tour = await ouvrirTour(deps(etat, horloge, f, false), PORTEUR, P1);

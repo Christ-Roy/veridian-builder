@@ -16,9 +16,13 @@ export const TourRecap = ({ projectId }: { projectId: string }) => {
     const t = useTranslations();
     const utils = api.useUtils();
     // Tant que le tour est ouvert (fin de réponse vue ici avant le commit de fin côté serveur), on redemande.
+    // Chaque réponse relit le serveur : la réponse gardée 30 s par défaut (`staleTime` du client) était celle du tour
+    // PRÉCÉDENT (30/11 : « 0 fichier » et pas d'annulation sous une édition faite juste après une question).
     const { data } = api.tour.fichiers.useQuery(
         { projectId },
         {
+            staleTime: 0,
+            refetchOnMount: 'always',
             refetchOnWindowFocus: false,
             refetchInterval: (q) => (q.state.data?.enCours ? 1500 : false),
         },

@@ -73,19 +73,32 @@ export async function ouvrirTour(
     return tour;
 }
 
-/** Ferme le tour ouvert de ce propriétaire sur ce projet (fin de réponse, ou demande explicite). Idempotent. */
+/**
+ * Ferme le tour ouvert de ce propriétaire sur ce projet (fin de réponse, ou demande explicite). Idempotent.
+ * Le commit de fin se prend AVANT de marquer le tour fermé : un tour fermé a toujours son commit de fin (atelier
+ * allumé). Le 30/11, la fermeture venait d'abord : le récapitulatif lisait un tour fermé sans commit de fin pendant le
+ * commit (plusieurs secondes sous gVisor) et affichait « 0 fichier », sans bouton « Annuler ce tour ».
+ */
 export async function fermerTour(
     deps: DepsTours,
     porteur: Porteur,
     projetId: string,
 ): Promise<number> {
+    const ouvert = await deps.entrepot.tourOuvert(
+        porteur.sub,
+        projetId,
+        porteur.tenantId,
+        deps.maintenant(),
+    );
+    const s = ouvert ? await sessionVivante(deps, projetId) : null;
+    let sha = s ? await commit(deps, s, 'tour : fin') : null;
     const fermes = await deps.entrepot.fermerToursOuverts(porteur.sub, projetId, deps.maintenant());
-    if (fermes.length === 0) return 0;
-    const s = await sessionVivante(deps, projetId);
-    if (s) {
-        const sha = await commit(deps, s, 'tour : fin');
-        for (const id of fermes) await deps.entrepot.fixerCommitFin(id, sha);
+    // Tour expiré resté ouvert (non vu par `tourOuvert`) : son commit de fin se prend après, comme avant.
+    if (!ouvert && fermes.length > 0) {
+        const tardive = await sessionVivante(deps, projetId);
+        sha = tardive ? await commit(deps, tardive, 'tour : fin') : null;
     }
+    if (sha) for (const id of fermes) await deps.entrepot.fixerCommitFin(id, sha);
     return fermes.length;
 }
 
