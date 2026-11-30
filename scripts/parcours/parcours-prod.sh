@@ -19,8 +19,8 @@ export ESSAI_EMAIL="${!V_EMAIL:?compte $C absent du coffre}" ESSAI_MDP="${!V_MDP
 # du coffre (0 $, celle de la batterie du Hub), le temps du parcours.
 IA_CLE=""; IA_MODELE=""
 if [ "${PARCOURS_IA:-0}" = 1 ]; then IA_CLE="${OPENROUTER_API_KEY:?}"; IA_MODELE="${PARCOURS_IA_MODELE:-nvidia/nemotron-3-ultra-550b-a55b:free}"; fi
-export IA_CLE IA_MODELE
-lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
+export IA_CLE IA_MODELE PARCOURS_SANS_IA="${PARCOURS_SANS_IA:-0}"
+lourd --navigateur --secrets ESSAI_EMAIL,ESSAI_MDP,ESSAI_INVITE,IA_CLE,IA_MODELE,PARCOURS_SANS_IA bash scripts/parcours/parcours-prod.sh "$ETQ" --noeud; RC=$?
 CLE=$(printf '%s' "$PWD" | sha256sum | cut -c1-10)
 mkdir -p "captures/$ETQ"
 for n in rise node02; do

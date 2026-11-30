@@ -158,6 +158,23 @@ try {
         return 'éditeur ouvert, « Aperçu bientôt disponible » affiché';
     });
 
+    // PARCOURS_SANS_IA=1 : question SANS IA branchée. Le relais refuse (pas_de_branchement) : le chat doit afficher le
+    // message du Hub et la carte « Connecter Claude », jamais une erreur muette (30/11, plainte de Robert).
+    if (process.env.PARCOURS_SANS_IA === '1') {
+        await etape(page, 'builder-question-sans-ia', async () => {
+            const champ = page.locator('textarea').first();
+            await champ.waitFor({ timeout: 20_000 });
+            await champ.fill('Bonjour, es-tu là ?');
+            await champ.press('Enter');
+            const carte = page.locator('[data-veridian-ia="connecter-claude"], [data-veridian-ia="reglage-ia"]');
+            await carte.first().waitFor({ timeout: 90_000 });
+            const muet = await page.getByText(/L'IA n'a pas pu répondre/i).count();
+            if (muet) throw faux('erreur muette affichée');
+            const texte = (await page.locator('body').innerText()).match(/Aucune IA[^\n]*|abonnement Claude[^\n]*/)?.[0] ?? '';
+            return `carte affichée, message : « ${texte.slice(0, 120)} »`;
+        });
+    }
+
     if (IA_CLE) {
         await etape(page, 'hub-branchement-ia', async () => {
             const rep = await page.request.post(`${HUB}/api/ia/branchement`, {
