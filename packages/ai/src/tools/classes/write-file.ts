@@ -27,8 +27,8 @@ export class WriteFileTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof WriteFileTool.parameters>): string {
         if (input?.file_path) {
-            return 'Writing file ' + (input.file_path.split('/').pop() || '');
+            return 'Écriture du fichier ' + (input.file_path.split('/').pop() || '');
         }
-        return 'Writing file';
+        return 'Écriture du fichier';
     }
 }

@@ -83,8 +83,8 @@ export class SearchReplaceMultiEditFileTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof SearchReplaceMultiEditFileTool.parameters>): string {
         if (input?.file_path) {
-            return 'Editing ' + (input.file_path.split('/').pop() || '');
+            return 'Modification de ' + (input.file_path.split('/').pop() || '');
         }
-        return 'Editing files';
+        return 'Modification des fichiers';
     }
 }

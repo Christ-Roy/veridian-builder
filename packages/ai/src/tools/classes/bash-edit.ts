@@ -86,9 +86,9 @@ export class BashEditTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof BashEditTool.parameters>): string {
         if (input?.command) {
-            return 'Running command ' + (input.command.split('/').pop() || '');
+            return 'Commande ' + (input.command.split('/').pop() || '');
         } else {
-            return 'Running command';
+            return 'Commande';
         }
     }
 }

@@ -108,12 +108,12 @@ export type ReasoningTriggerProps = ComponentProps<typeof CollapsibleTrigger>;
 
 const getThinkingMessage = (isStreaming: boolean, duration?: number) => {
     if (isStreaming || duration === 0) {
-        return <p>Reasoning...</p>;
+        return <p>Réflexion…</p>;
     }
     if (duration === undefined) {
-        return <p>Thought for a few seconds</p>;
+        return <p>Réflexion de quelques secondes</p>;
     }
-    return <p>Thought for {duration} seconds</p>;
+    return <p>Réflexion de {duration} s</p>;
 };
 
 export const ReasoningTrigger = memo(({ className, children, ...props }: ReasoningTriggerProps) => {

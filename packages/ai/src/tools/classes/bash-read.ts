@@ -91,8 +91,8 @@ export class BashReadTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof BashReadTool.parameters>): string {
         if (input?.command) {
-            return 'Reading with ' + (input.command.split(' ')[0] || '');
+            return 'Lecture avec ' + (input.command.split(' ')[0] || '');
         }
-        return 'Reading with bash';
+        return 'Lecture par le terminal';
     }
 }

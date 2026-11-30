@@ -24,9 +24,9 @@ export class SandboxTool extends ClientTool {
             if (args.command === 'restart_dev_server') {
                 const success = await sandbox.session.restartDevServer();
                 if (success) {
-                    return 'Dev server restarted';
+                    return 'Serveur de l’aperçu relancé';
                 } else {
-                    return 'Failed to restart dev server';
+                    return 'Relance du serveur de l’aperçu impossible';
                 }
             } else if (args.command === 'read_dev_server_logs') {
                 const logs = await sandbox.session.readDevServerLogs();
@@ -42,8 +42,8 @@ export class SandboxTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof SandboxTool.parameters>): string {
         if (input?.command) {
-            return 'Sandbox: ' + input.command;
+            return 'Atelier : ' + input.command;
         }
-        return 'Sandbox';
+        return 'Atelier';
     }
 }

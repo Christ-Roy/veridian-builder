@@ -15,6 +15,6 @@ export class OnlookInstructionsTool extends ClientTool {
     }
 
     static getLabel(input?: z.infer<typeof OnlookInstructionsTool.parameters>): string {
-        return 'Reading Onlook instructions';
+        return 'Lecture des consignes de l’éditeur';
     }
 }

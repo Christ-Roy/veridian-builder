@@ -23,6 +23,6 @@ export class ReadStyleGuideTool extends ClientTool {
     }
 
     static getLabel(input?: z.infer<typeof ReadStyleGuideTool.parameters>): string {
-        return 'Reading style guide';
+        return 'Lecture du guide de style';
     }
 }

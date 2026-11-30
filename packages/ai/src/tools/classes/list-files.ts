@@ -137,8 +137,8 @@ export class ListFilesTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof ListFilesTool.parameters>): string {
         if (input?.path) {
-            return 'Reading directory ' + (input.path.split('/').pop() || '');
+            return 'Lecture du dossier ' + (input.path.split('/').pop() || '');
         }
-        return 'Reading directory';
+        return 'Lecture du dossier';
     }
 }

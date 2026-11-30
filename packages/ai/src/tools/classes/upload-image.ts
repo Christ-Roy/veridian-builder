@@ -95,9 +95,9 @@ export class UploadImageTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof UploadImageTool.parameters>): string {
         if (input?.filename) {
-            return 'Uploading image ' + input.filename.substring(0, 20);
+            return 'Envoi de l’image ' + input.filename.substring(0, 20);
         }
-        return 'Uploading image';
+        return 'Envoi d’une image';
     }
 
     private async uploadImageToSandbox(

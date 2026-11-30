@@ -23,6 +23,6 @@ export class ListBranchesTool extends ClientTool {
     }
 
     static getLabel(input?: z.infer<typeof ListBranchesTool.parameters>): string {
-        return 'Listing branches';
+        return 'Liste des branches';
     }
 }

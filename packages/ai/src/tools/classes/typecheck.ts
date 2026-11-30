@@ -49,6 +49,6 @@ export class TypecheckTool extends ClientTool {
         }
     }
     static getLabel(input?: z.infer<typeof TypecheckTool.parameters>): string {
-        return 'Checking types';
+        return 'Vérification des types';
     }
 }

@@ -43,6 +43,6 @@ export class CheckErrorsTool extends ClientTool {
     }
 
     static getLabel(input?: z.infer<typeof CheckErrorsTool.parameters>): string {
-        return 'Checking for errors';
+        return 'Recherche d’erreurs';
     }
 }

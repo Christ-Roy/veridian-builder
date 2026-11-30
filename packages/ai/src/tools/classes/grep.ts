@@ -107,7 +107,7 @@ export class GrepTool extends ClientTool {
             const truncatedPattern = input.pattern.length > 30
                 ? input.pattern.substring(0, 30) + '...'
                 : input.pattern;
-            return 'Searching for ' + truncatedPattern;
+            return 'Recherche de ' + truncatedPattern;
         }
         return 'Searching';
     }

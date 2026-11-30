@@ -77,8 +77,8 @@ export class ReadFileTool extends ClientTool {
 
     static getLabel(input?: z.infer<typeof ReadFileTool.parameters>): string {
         if (input?.file_path) {
-            return 'Reading file ' + (input.file_path.split('/').pop() || '');
+            return 'Lecture du fichier ' + (input.file_path.split('/').pop() || '');
         }
-        return 'Reading file';
+        return 'Lecture du fichier';
     }
 }
