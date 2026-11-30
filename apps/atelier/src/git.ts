@@ -21,19 +21,47 @@ export interface ResultatGit {
 interface Sortie {
     code: number | null;
     out: string;
+    err: string;
 }
 
-function git(cwd: string, env: NodeJS.ProcessEnv, args: string[]): Promise<Sortie> {
+/** Verrou d'index tenu par une autre commande git (l'éditeur crée ses propres points de sauvegarde en même temps). */
+const VERROU_INDEX = /index\.lock|Another git process seems to be running/;
+/** Essais quand le verrou est tenu, et attente entre deux (ms) : l'autre commande dure quelques centaines de ms. */
+export const ESSAIS_VERROU = 10;
+const ATTENTE_VERROU_MS = 300;
+
+function git1(cwd: string, env: NodeJS.ProcessEnv, args: string[]): Promise<Sortie> {
     return new Promise((resolve) => {
         const p = spawn('git', [...IDENTITE, ...args], { cwd, env, shell: false, stdio: ['ignore', 'pipe', 'pipe'] });
         let out = '';
+        let err = '';
         p.stdout.on('data', (b: Buffer) => {
             if (out.length < 256 * 1024) out += b.toString('utf8');
         });
-        p.stderr.on('data', () => undefined);
-        p.on('error', () => resolve({ code: null, out: '' }));
-        p.on('close', (code) => resolve({ code, out }));
+        p.stderr.on('data', (b: Buffer) => {
+            if (err.length < 8 * 1024) err += b.toString('utf8');
+        });
+        p.on('error', (e) => resolve({ code: null, out: '', err: e.message }));
+        p.on('close', (code) => resolve({ code, out, err }));
     });
+}
+
+/**
+ * Une commande git, réessayée tant que l'index est verrouillé par une autre (30/11 : le commit de début de tour croisait
+ * le point de sauvegarde de l'éditeur, `git_echec`, et aucun tour du chat ne s'ouvrait). Un échec restant est journalisé.
+ */
+async function git(cwd: string, env: NodeJS.ProcessEnv, args: string[]): Promise<Sortie> {
+    let r = await git1(cwd, env, args);
+    for (let n = 1; n < ESSAIS_VERROU && r.code !== 0 && VERROU_INDEX.test(r.err); n++) {
+        await new Promise((ok) => setTimeout(ok, ATTENTE_VERROU_MS));
+        r = await git1(cwd, env, args);
+    }
+    if (r.code !== 0) {
+        console.log(
+            JSON.stringify({ tag: 'atelier', evenement: 'git_echec', commande: args[0], code: r.code, msg: r.err.split('\n')[0]?.slice(0, 200) }),
+        );
+    }
+    return r;
 }
 
 /** Message de commit : texte court, sans caractère de contrôle. */

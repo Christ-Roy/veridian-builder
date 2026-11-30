@@ -120,3 +120,30 @@ test('messageValide retire les caractères de contrôle', () => {
     assert.equal(messageValide('   '), null);
     assert.equal(messageValide(42), null);
 });
+
+test('commit du tour pendant qu un autre git tient l index (point de sauvegarde de l éditeur) : réessayé, réussi', async () => {
+    const { writeFile, rm, mkdtemp: mk, mkdir: md } = await import('node:fs/promises');
+    const base = await mk(path.join(tmpdir(), 'atelier-git-verrou-'));
+    const racine = path.join(base, 'projet');
+    await md(racine);
+    const d = creerDemon({ projectId: PROJET, cle: CLE, racine, taches: [], sortie: () => {} });
+    await new Promise<void>((r) => d.server.listen(0, '127.0.0.1', () => r()));
+    const u = `http://127.0.0.1:${(d.server.address() as { port: number }).port}`;
+    try {
+        const appel = (message: string) =>
+            fetch(`${u}/v1/git/commit`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${jeton()}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message }),
+            });
+        assert.equal((await appel('premier')).status, 200); // crée le dépôt
+        const verrou = path.join(racine, '.git', 'index.lock');
+        await writeFile(verrou, '');
+        setTimeout(() => void rm(verrou, { force: true }), 600);
+        const r = await appel('pendant le verrou');
+        assert.equal(r.status, 200);
+        assert.ok(shaValide(((await r.json()) as { sha: string }).sha));
+    } finally {
+        await d.fermer();
+    }
+});
