@@ -4,7 +4,15 @@ const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 /** Noms réservés : jamais publiables, même libres. */
 const SLUGS_RESERVES = new Set([
     'www', 'api', 'app', 'admin', 'builder', 'mail', 'ftp', 'static', 'cdn', 'site-publie', 'assets',
+    'smtp', 'imap', 'pop', 'certif', 'autodiscover', 'webmail', 'ns',
 ]);
+
+/** Préfixes des aperçus (`p-<projet>` et `a-<projet>` sous le domaine des sites) : jamais des sites publiés. */
+const PREFIXES_APERCU = ['p-', 'a-'];
+
+function estApercu(etiquette: string): boolean {
+    return PREFIXES_APERCU.some((p) => etiquette.startsWith(p));
+}
 
 export function slugValide(slug: string): boolean {
     return SLUG_RE.test(slug);
@@ -12,7 +20,7 @@ export function slugValide(slug: string): boolean {
 
 /** Vrai si le slug peut être choisi par un utilisateur. */
 export function slugPublicable(slug: string): boolean {
-    return slugValide(slug) && !SLUGS_RESERVES.has(slug);
+    return slugValide(slug) && !SLUGS_RESERVES.has(slug) && !estApercu(slug);
 }
 
 export type Hote =
@@ -33,8 +41,10 @@ export function resoudreHote(hote: string | null | undefined, domaine: string | 
     const suffixe = `.${d}`;
     if (!h.endsWith(suffixe)) return { type: 'hors' };
     const etiquette = h.slice(0, -suffixe.length);
-    if (slugValide(etiquette)) return { type: 'site', slug: etiquette };
-    return { type: 'inconnu' };
+    if (!slugValide(etiquette)) return { type: 'inconnu' };
+    // Aperçus et noms de service : Builder ou le relais de messagerie, jamais un site publié.
+    if (estApercu(etiquette) || SLUGS_RESERVES.has(etiquette)) return { type: 'hors' };
+    return { type: 'site', slug: etiquette };
 }
 
 /** URL publique d'un site. Le domaine vient de SITES_DOMAINE, jamais d'une valeur en dur. */
