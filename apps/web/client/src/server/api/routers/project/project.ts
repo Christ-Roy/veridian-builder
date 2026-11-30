@@ -40,7 +40,7 @@ import { niveauDeUtilisateur } from '@/server/publication/plans';
 import { z } from 'zod';
 import { projectCreateRequestRouter } from './createRequest';
 import { fork } from './fork';
-import { extractCsbPort, verifyProjectAccess } from './helper';
+import { extractCsbPort, verifyProjectAccess, verifyProjectOwner } from './helper';
 
 export const projectRouter = createTRPCRouter({
     hasAccess: protectedProcedure
@@ -256,7 +256,7 @@ export const projectRouter = createTRPCRouter({
         .input(z.object({ id: z.string() }))
         .mutation(async ({ ctx, input }) => {
             await ctx.db.transaction(async (tx) => {
-                await verifyProjectAccess(tx, ctx.user.id, input.id);
+                await verifyProjectOwner(tx, ctx.user.id, input.id);
                 await tx.delete(userProjects).where(eq(userProjects.projectId, input.id));
                 await tx.delete(projects).where(eq(projects.id, input.id));
             });

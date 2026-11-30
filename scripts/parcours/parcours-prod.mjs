@@ -22,6 +22,8 @@ const IA_CLE = process.env.IA_CLE ?? '';
 const IA_FOURNISSEUR = process.env.IA_FOURNISSEUR ?? 'openrouter';
 const IA_MODELE = process.env.IA_MODELE ?? '';
 let iaBranchee = false;
+// Projet créé par CE passage : supprimé en fin de parcours, même en échec (le compte freemium plafonne à 3 projets).
+let projetCree = '';
 mkdirSync(OUT, { recursive: true });
 
 const journal = [];
@@ -136,6 +138,7 @@ try {
             await page.waitForURL((u) => /\/project\//.test(u.pathname), { timeout: 60_000 });
             return `limite freemium affichée, projet existant ouvert ${new URL(page.url()).pathname}`;
         }
+        projetCree = new URL(page.url()).pathname.split('/project/')[1]?.split('/')[0] ?? '';
         return `éditeur ${new URL(page.url()).pathname}`;
     });
 
@@ -189,6 +192,14 @@ try {
             .delete(`${HUB}/api/ia/branchement?fournisseur=${IA_FOURNISSEUR}`, { headers: { Origin: HUB } })
             .catch((e) => ({ ok: () => false, status: () => String(e) }));
         console.log(`débranchement IA : ${rep.ok() ? 'fait' : `ÉCHEC ${rep.status()} : retirer à la main`}`);
+    }
+    if (projetCree) {
+        // Même chemin que l'app (tRPC project.delete, session du navigateur), jamais la base en direct.
+        const rep = await page.request
+            .post(`${BUILDER}/api/trpc/project.delete`, { headers: { Origin: BUILDER }, data: { json: { id: projetCree } } })
+            .catch((e) => ({ ok: () => false, status: () => String(e) }));
+        console.log(`suppression du projet ${projetCree} : ${rep.ok() ? 'faite' : `ÉCHEC ${rep.status()}`}`);
+        journal.push({ etape: 'nettoyage-projet', etat: rep.ok() ? 'VRAI' : 'NON_ABOUTI', detail: projetCree, url: '', capture: '' });
     }
     writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, date: new Date().toISOString() }, null, 2));
     await navigateur.close();
