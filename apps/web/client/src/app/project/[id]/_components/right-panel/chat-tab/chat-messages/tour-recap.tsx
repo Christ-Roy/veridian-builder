@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@onlook/ui/button';
@@ -15,6 +16,9 @@ import { api } from '@/trpc/react';
 export const TourRecap = ({ projectId }: { projectId: string }) => {
     const t = useTranslations();
     const utils = api.useUtils();
+    // Après « Annuler ce tour », le dernier tour fermé reste le même côté serveur : on n'offre pas une seconde annulation
+    // (30/11 : le bouton restait sous l'aperçu déjà revenu à son état d'avant).
+    const [annule, setAnnule] = useState(false);
     // Tant que le tour est ouvert (fin de réponse vue ici avant le commit de fin côté serveur), on redemande.
     // Chaque réponse relit le serveur : la réponse gardée 30 s par défaut (`staleTime` du client) était celle du tour
     // PRÉCÉDENT (30/11 : « 0 fichier » et pas d'annulation sous une édition faite juste après une question).
@@ -29,6 +33,7 @@ export const TourRecap = ({ projectId }: { projectId: string }) => {
     );
     const annuler = api.tour.annuler.useMutation({
         onSuccess: () => {
+            setAnnule(true);
             toast.success(t(transKeys.editor.panels.edit.tabs.chat.tour.annulation));
             void utils.tour.fichiers.invalidate({ projectId });
         },
@@ -47,7 +52,11 @@ export const TourRecap = ({ projectId }: { projectId: string }) => {
             <p className="text-foreground-secondary">
                 {t(transKeys.editor.panels.edit.tabs.chat.tour.titre)}
             </p>
-            {fichiers.length === 0 ? (
+            {annule ? (
+                <p className="text-foreground-tertiary">
+                    {t(transKeys.editor.panels.edit.tabs.chat.tour.annulation)}
+                </p>
+            ) : fichiers.length === 0 ? (
                 <p className="text-foreground-tertiary">
                     {t(transKeys.editor.panels.edit.tabs.chat.tour.aucune)}
                 </p>
@@ -60,7 +69,7 @@ export const TourRecap = ({ projectId }: { projectId: string }) => {
                     ))}
                 </ul>
             )}
-            {fichiers.length > 0 && (
+            {!annule && fichiers.length > 0 && (
                 <Button
                     variant="outline"
                     size="sm"

@@ -405,7 +405,10 @@ try {
                         .catch(() => {
                             throw faux('après « Annuler ce tour », l’aperçu n’est pas revenu à « Votre projet est prêt »');
                         });
-                    detail += ', annulé : l’aperçu réel est revenu à « Votre projet est prêt »';
+                    if ((await page.getByRole('button', { name: 'Annuler ce tour' }).count()) > 0) {
+                        throw faux('« Annuler ce tour » encore proposé après l’annulation');
+                    }
+                    detail += ', annulé : l’aperçu réel est revenu à « Votre projet est prêt », bouton retiré';
                 }
             } else {
                 detail += ', IA non branchée : affichage non vérifié';
