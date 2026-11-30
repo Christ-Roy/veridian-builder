@@ -162,6 +162,11 @@ job "builder-projet" {
         # Runtime isolé gVisor (runsc), exigé par la contrainte de capacité runsc ci-dessus : un nœud sans runsc n'accueille
         # jamais un atelier.
         runtime = "runsc"
+        # Sous manque de mémoire sur tout le nœud, l'atelier part en premier, jamais un voisin (ClickHouse, jobs de calcul) :
+        # gVisor laisse le bac à sable à 0 et l'application à -998 ; à 1000, le noyau tue la sentry, donc l'atelier entier.
+        # Mesure et épreuve de l'infra le 30/11 sur rise (score 1 333, au-dessus de tout le reste). Réservation gardée à
+        # 768 Mo : ≈ 750 Mo réels au repos, pic 1 141 Mo (installation et première compilation), plafond 1 536.
+        oom_score_adj = 1000
         labels = {
           "site.veridian.job"   = "${NOMAD_JOB_NAME}"
           "site.veridian.group" = "${NOMAD_GROUP_NAME}"
