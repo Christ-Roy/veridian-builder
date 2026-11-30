@@ -5,12 +5,14 @@ import { cn } from '@onlook/ui/utils';
 import stripAnsi from 'strip-ansi';
 import { UrlSection } from '../url';
 import { useCustomDomainContext } from './provider';
+import { useTranslations } from 'next-intl';
 
 export const ActionSection = () => {
+    const t = useTranslations('editorChrome');
     const { customDomain, deployment, publish, retry, isDeploying, isLoading } = useCustomDomainContext();
     const failedOrCancelled = deployment?.status === DeploymentStatus.FAILED || deployment?.status === DeploymentStatus.CANCELLED;
     if (!customDomain) {
-        return 'Something went wrong';
+        return t('publish.somethingWrong');
     }
 
     return (
@@ -28,7 +30,7 @@ export const ActionSection = () => {
                     disabled={isDeploying || isLoading}
                 >
                     {isLoading && <Icons.LoadingSpinner className="w-4 h-4 mr-2 animate-spin" />}
-                    {deployment?.updatedAt ? 'Update' : `Publish to ${customDomain.url}`}
+                    {deployment?.updatedAt ? t('publish.update') : t('publish.publishTo', { url: customDomain.url })}
                 </Button>
             )}
             {failedOrCancelled && (
@@ -39,7 +41,7 @@ export const ActionSection = () => {
                         className="w-full rounded-md p-3"
                         onClick={retry}
                     >
-                        Try Updating Again
+                        {t('publish.tryAgain')}
                     </Button>
                 </div>
             )}

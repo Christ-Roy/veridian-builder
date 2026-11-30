@@ -2,6 +2,7 @@ import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
 import type { CustomDomainVerification } from '@onlook/db/src/schema/domain/custom/verification';
 import { VerificationRequestStatus, type DomainInfo } from '@onlook/models';
+import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 
@@ -32,6 +33,7 @@ interface DomainVerificationContextType {
 const DomainVerificationContext = createContext<DomainVerificationContextType | undefined>(undefined);
 
 export const DomainVerificationProvider = ({ children }: { children: ReactNode }) => {
+    const t = useTranslations('ui.customDomain');
     const editorEngine = useEditorEngine();
 
     const [verificationState, setVerificationState] = useState(VerificationState.INPUTTING_DOMAIN);
@@ -71,21 +73,21 @@ export const DomainVerificationProvider = ({ children }: { children: ReactNode }
                 projectId: editorEngine.projectId,
             });
             if (!verificationRequest) {
-                setError('Failed to create domain verification');
+                setError(t('errCreate'));
                 setVerificationState(VerificationState.INPUTTING_DOMAIN);
                 return;
             }
             await refetchVerification();
             setError(null);
         } catch (error) {
-            setError(error instanceof Error ? error.message : 'Failed to create domain verification');
+            setError(error instanceof Error ? error.message : t('errCreate'));
         }
     };
 
     const removeVerificationRequest = async () => {
         try {
             if (!verification) {
-                setError('No verification request to remove');
+                setError(t('errNoRemove'));
                 return;
             }
             await removeDomainVerification({
@@ -95,14 +97,14 @@ export const DomainVerificationProvider = ({ children }: { children: ReactNode }
             setVerificationState(VerificationState.INPUTTING_DOMAIN);
             setError(null);
         } catch (error) {
-            setError(error instanceof Error ? error.message : 'Failed to remove verification request');
+            setError(error instanceof Error ? error.message : t('errRemove'));
         }
     };
 
     const verifyVerificationRequest = async () => {
         try {
             if (!verification) {
-                setError('No verification request to verify');
+                setError(t('errNoVerify'));
                 return;
             }
             const {
@@ -112,7 +114,7 @@ export const DomainVerificationProvider = ({ children }: { children: ReactNode }
                 verificationId: verification.id,
             });
             if (!success || failureReason) {
-                setError(failureReason ?? 'Failed to verify domain');
+                setError(failureReason ?? t('errVerify'));
                 return;
             }
             await Promise.all([
@@ -120,10 +122,10 @@ export const DomainVerificationProvider = ({ children }: { children: ReactNode }
                 refetchCustomDomain(),
             ]);
             setVerificationState(VerificationState.VERIFIED);
-            toast.success('Domain verified');
+            toast.success(t('verifiedToast'));
             setError(null);
         } catch (error) {
-            setError(error instanceof Error ? error.message : 'Failed to verify domain');
+            setError(error instanceof Error ? error.message : t('errVerify'));
         }
     };
 
@@ -138,14 +140,14 @@ export const DomainVerificationProvider = ({ children }: { children: ReactNode }
                 projectId: editorEngine.projectId,
             });
             if (!success || failureReason) {
-                setError(failureReason ?? 'Failed to reuse domain');
+                setError(failureReason ?? t('errReuse'));
                 return;
             }
             await refetchVerification();
             setVerificationState(VerificationState.VERIFIED);
             setError(null);
         } catch (error) {
-            setError(error instanceof Error ? error.message : 'Failed to reuse domain');
+            setError(error instanceof Error ? error.message : t('errReuse'));
         }
     };
 
@@ -156,14 +158,14 @@ export const DomainVerificationProvider = ({ children }: { children: ReactNode }
                 projectId: editorEngine.projectId,
             });
             if (!res) {
-                setError('Failed to remove verified domain');
+                setError(t('errRemoveVerified'));
                 return;
             }
             await refetchVerification();
             setVerificationState(VerificationState.INPUTTING_DOMAIN);
             setError(null);
         } catch (error) {
-            setError(error instanceof Error ? error.message : 'Failed to remove verified domain');
+            setError(error instanceof Error ? error.message : t('errRemoveVerified'));
         }
     };
 

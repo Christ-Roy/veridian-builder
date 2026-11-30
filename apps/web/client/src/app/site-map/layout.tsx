@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-    title: 'Sitemap | Onlook',
+    title: 'Sitemap | Veridian Builder',
     description:
-        'Complete sitemap for Onlook.com — the AI-powered visual editor for frontend development. Browse all pages including features, workflows, resources, and documentation.',
+        'Complete sitemap for Veridian Builder — the AI-powered visual editor for frontend development. Browse all pages including features, workflows, resources, and documentation.',
     openGraph: {
-        title: 'Sitemap | Onlook',
+        title: 'Sitemap | Veridian Builder',
         description:
-            'Complete sitemap for Onlook.com. Browse all pages including features, workflows, and resources.',
+            'Complete sitemap for Veridian Builder. Browse all pages including features, workflows, and resources.',
         type: 'website',
         url: 'https://onlook.com/site-map',
-        siteName: 'Onlook',
+        siteName: 'Veridian Builder',
     },
     alternates: {
         canonical: 'https://onlook.com/site-map',
@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
-    name: 'Onlook Sitemap',
-    description: 'Complete sitemap for Onlook.com — the AI-powered visual editor for frontend development.',
+    name: 'Veridian Builder Sitemap',
+    description: 'Complete sitemap for Veridian Builder — the AI-powered visual editor for frontend development.',
     url: 'https://onlook.com/site-map',
     mainEntity: {
         '@type': 'ItemList',

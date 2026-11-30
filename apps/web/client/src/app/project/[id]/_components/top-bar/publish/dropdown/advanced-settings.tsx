@@ -3,8 +3,10 @@ import { useStateManager } from '@/components/store/state';
 import { SettingsTabValue } from '@onlook/models';
 import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
+import { useTranslations } from 'next-intl';
 
 export const AdvancedSettingsSection = () => {
+    const t = useTranslations('editorChrome');
     const stateManager = useStateManager();
     const editorEngine = useEditorEngine();
 
@@ -21,7 +23,7 @@ export const AdvancedSettingsSection = () => {
             onClick={openAdvancedSettings}
         >
             <Icons.Gear className="h-4 w-4" />
-            Advanced Settings
+            {t('publish.advancedSettings')}
             <Icons.ChevronRight className="ml-auto h-3 w-3" />
         </Button>
     );

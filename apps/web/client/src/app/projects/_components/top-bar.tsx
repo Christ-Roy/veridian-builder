@@ -134,8 +134,8 @@ export const TopBar = ({ searchQuery, onSearchChange }: TopBarProps) => {
 
             const newProject = await createProject({
                 project: {
-                    name: 'New Project',
-                    description: 'Your new blank project',
+                    name: t('pages.projects.newProjectName'),
+                    description: t('pages.projects.newProjectDescription'),
                     tags: ['blank'],
                 },
                 sandboxId,
@@ -151,11 +151,11 @@ export const TopBar = ({ searchQuery, onSearchChange }: TopBarProps) => {
             const errorMessage = error instanceof Error ? error.message : String(error);
 
             if (errorMessage.includes('502') || errorMessage.includes('sandbox')) {
-                toast.error('Sandbox service temporarily unavailable', {
-                    description: 'Please try again in a few moments. Our servers may be experiencing high load.',
+                toast.error(t('pages.templates.sandboxUnavailable'), {
+                    description: t('pages.templates.sandboxUnavailableDescription'),
                 });
             } else {
-                toast.error('Failed to create project', {
+                toast.error(t('pages.projects.createFailed'), {
                     description: errorMessage,
                 });
             }
@@ -188,14 +188,14 @@ export const TopBar = ({ searchQuery, onSearchChange }: TopBarProps) => {
                             value={searchQuery ?? ''}
                             onChange={(e) => onSearchChange?.(e.currentTarget.value)}
                             onFocus={() => setIsSearchFocused(true)}
-                            placeholder="Search projects"
+                            placeholder={t('pages.projects.searchPlaceholder')}
                             className="pl-9 pr-7 focus-visible:border-transparent focus-visible:ring-0 w-full"
                         />
                         {searchQuery && (
                             <button
                                 onClick={() => onSearchChange?.('')}
                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-foreground-tertiary hover:text-foreground"
-                                aria-label="Clear search"
+                                aria-label={t('pages.projects.clearSearch')}
                             >
                                 <Icons.CrossS className="h-4 w-4" />
                             </button>

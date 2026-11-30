@@ -5,14 +5,16 @@ import { toast } from '@onlook/ui/sonner';
 import { getValidUrl } from '@onlook/utility';
 import Link from 'next/link';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export const UrlSection = ({ url, isCopyable }: { url: string, isCopyable: boolean }) => {
+    const t = useTranslations('editorChrome');
     const [isCopied, setIsCopied] = useState(false);
     const validUrl = getValidUrl(url);
 
     const copyUrl = () => {
         navigator.clipboard.writeText(validUrl);
-        toast.success('Copied to clipboard');
+        toast.success(t('publish.copied'));
         setIsCopied(true);
         setTimeout(() => {
             setIsCopied(false);

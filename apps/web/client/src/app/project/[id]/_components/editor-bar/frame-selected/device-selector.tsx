@@ -8,6 +8,7 @@ import { computeWindowMetadata, getDeviceType } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
 import { useEffect, useMemo, useState } from 'react';
 import { HoverOnlyTooltip } from '../hover-tooltip';
+import { useTranslations } from 'next-intl';
 
 const DeviceIcon = ({ deviceType, orientation, className }: { deviceType: string, orientation: Orientation, className?: string }) => {
     const iconClassName = `h-3.5 w-3.5 min-h-3.5 min-w-3.5 ${className || ''}`;
@@ -35,6 +36,7 @@ const CustomIcon = ({ orientation, className }: { orientation: Orientation, clas
 };
 
 export const DeviceSelector = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const frameData = editorEngine.frames.selected[0];
     const [isOpen, setIsOpen] = useState(false);
@@ -86,7 +88,7 @@ export const DeviceSelector = observer(() => {
 
     return (
         <Select value={device} onValueChange={handleDeviceChange} onOpenChange={setIsOpen}>
-            <HoverOnlyTooltip content="Device" side="bottom" sideOffset={10} disabled={isOpen}>
+            <HoverOnlyTooltip content={t('editorBar.frame.device')} side="bottom" sideOffset={10} disabled={isOpen}>
                 <SelectTrigger size="sm" className="group flex items-center gap-2 text-muted-foreground dark:bg-transparent border border-border/0 cursor-pointer rounded-lg hover:bg-background-tertiary/20 hover:text-white hover:border hover:border-border focus-visible:ring-0 focus-visible:ring-offset-0 focus:outline-none focus-visible:outline-none">
                     <DeviceIcon deviceType={deviceType} orientation={metadata.orientation} className="group-hover:text-foreground-primary" />
                     <span className="text-smallPlus">{deviceType}</span>

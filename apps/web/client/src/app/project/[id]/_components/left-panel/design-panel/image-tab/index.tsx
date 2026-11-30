@@ -1,6 +1,7 @@
 'use client';
 
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 
 import type { ImageMessageContext } from '@onlook/models/chat';
 import { MessageContextType } from '@onlook/models/chat';
@@ -17,6 +18,7 @@ import { ImageGrid } from './image-grid';
 import { SearchUploadBar } from './search-upload-bar';
 
 export const ImagesTab = observer(() => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const projectId = editorEngine.projectId;
     const branchId = editorEngine.branches.activeBranch.id;
@@ -56,11 +58,11 @@ export const ImagesTab = observer(() => {
     const handleRenameWithFeedback = async (oldPath: string, newName: string) => {
         try {
             await handleRename(oldPath, newName);
-            toast.success('Image renamed successfully');
+            toast.success(t('images.renamed'));
         } catch (error) {
             console.error('Failed to rename image:', error);
             toast.error(
-                `Failed to rename image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                t('images.renameFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }),
             );
             throw error;
         }
@@ -69,11 +71,11 @@ export const ImagesTab = observer(() => {
     const handleDeleteWithFeedback = async (filePath: string) => {
         try {
             await handleDelete(filePath);
-            toast.success('Image deleted successfully');
+            toast.success(t('images.deleted'));
         } catch (error) {
             console.error('Failed to delete image:', error);
             toast.error(
-                `Failed to delete image: ${error instanceof Error ? error.message : 'Unknown error'}`,
+                t('images.deleteFailed', { error: error instanceof Error ? error.message : t('common.unknownError') }),
             );
             throw error;
         }
@@ -103,10 +105,10 @@ export const ImagesTab = observer(() => {
             };
 
             editorEngine.chat.context.addContexts([imageContext]);
-            toast.success('Image added to chat');
+            toast.success(t('images.addedToChat'));
         } catch (error) {
             console.error('Failed to add image to chat:', error);
-            toast.error('Failed to add image to chat');
+            toast.error(t('images.addToChatFailed'));
         }
     };
 
@@ -114,7 +116,7 @@ export const ImagesTab = observer(() => {
         return (
             <div className="flex h-full w-full items-center justify-center gap-2">
                 <Icons.LoadingSpinner className="h-4 w-4 animate-spin" />
-                Loading images...
+                {t('images.loading')}
             </div>
         );
     }
@@ -122,7 +124,7 @@ export const ImagesTab = observer(() => {
     if (error) {
         return (
             <div className="flex h-full w-full items-center justify-center text-sm text-red-500">
-                Error: {error.message}
+                {t('images.error', { message: error.message })}
             </div>
         );
     }

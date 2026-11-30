@@ -2,9 +2,11 @@
 
 import { api as clientApi } from '@/trpc/client';
 import type { GitHubOrganization, GitHubRepository } from '@onlook/github';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 export const useGitHubData = () => {
+    const t = useTranslations('pages.importFlow');
     const [organizations, setOrganizations] = useState<GitHubOrganization[]>([]);
     const [repositories, setRepositories] = useState<GitHubRepository[]>([]);
     const [isLoadingOrganizations, setIsLoadingOrganizations] = useState(false);
@@ -21,7 +23,7 @@ export const useGitHubData = () => {
             setOrganizations(organizationsData as GitHubOrganization[]);
         } catch (error) {
             const errorMessage =
-                error instanceof Error ? error.message : 'Failed to fetch organizations';
+                error instanceof Error ? error.message : t('fetchOrgsFailed');
             setOrganizationsError(errorMessage);
             console.error('Error fetching organizations:', error);
         } finally {
@@ -38,7 +40,7 @@ export const useGitHubData = () => {
             setRepositories(repositoriesData as GitHubRepository[]);
         } catch (error) {
             const errorMessage =
-                error instanceof Error ? error.message : 'Failed to fetch repositories';
+                error instanceof Error ? error.message : t('fetchReposFailed');
             setRepositoriesError(errorMessage);
             console.error('Error fetching repositories:', error);
         } finally {

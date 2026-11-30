@@ -10,9 +10,11 @@ import { HoverOnlyTooltip } from '../../../editor-bar/hover-tooltip';
 import { BranchDisplay } from './branch';
 import { createMouseMoveHandler } from './helpers';
 import { PageSelector } from './page-selector';
+import { useTranslations } from 'next-intl';
 
 export const TopBar = observer(
     ({ frame, isInDragSelection = false }: { frame: Frame; isInDragSelection?: boolean }) => {
+        const t = useTranslations('editorChrome');
         const editorEngine = useEditorEngine();
         const isSelected = editorEngine.frames.isSelected(frame.id);
         const topBarRef = useRef<HTMLDivElement>(null);
@@ -154,7 +156,7 @@ export const TopBar = observer(
                     }}
                     ref={toolBarRef}
                 >
-                    <HoverOnlyTooltip content="Go back" side="top" className="mb-1" hideArrow>
+                    <HoverOnlyTooltip content={t('canvas.goBack')} side="top" className="mb-1" hideArrow>
                         <Button
                             variant="ghost"
                             size="sm"
@@ -169,7 +171,7 @@ export const TopBar = observer(
                             <Icons.ArrowLeft />
                         </Button>
                     </HoverOnlyTooltip>
-                    <HoverOnlyTooltip content="Go forward" side="top" className="mb-1" hideArrow>
+                    <HoverOnlyTooltip content={t('canvas.goForward')} side="top" className="mb-1" hideArrow>
                         <Button
                             variant="ghost"
                             size="sm"
@@ -184,7 +186,7 @@ export const TopBar = observer(
                             <Icons.ArrowRight />
                         </Button>
                     </HoverOnlyTooltip>
-                    <HoverOnlyTooltip content="Refresh Page" side="top" className="mb-2" hideArrow>
+                    <HoverOnlyTooltip content={t('canvas.refreshPage')} side="top" className="mb-2" hideArrow>
                         <Button
                             variant="ghost"
                             size="sm"
@@ -201,7 +203,7 @@ export const TopBar = observer(
                     <span className={cn("ml-1.25 mb-0.5", isSelected ? "text-teal-700" : "text-foreground-secondary/50")}>·</span>
                     <PageSelector frame={frame} />
                 </div>
-                <HoverOnlyTooltip content="Preview in new tab" side="top" hideArrow className="mb-0">
+                <HoverOnlyTooltip content={t('canvas.previewNewTab')} side="top" hideArrow className="mb-0">
                     <Link
                         className={cn(
                             'absolute right-1 top-1/2 -translate-y-1/2 transition-opacity duration-300',

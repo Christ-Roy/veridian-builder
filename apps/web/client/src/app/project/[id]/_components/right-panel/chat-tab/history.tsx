@@ -15,6 +15,7 @@ import { cn } from '@onlook/ui/utils';
 
 import { observer } from 'mobx-react-lite';
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 interface ChatHistoryProps {
     isOpen: boolean;
@@ -22,6 +23,7 @@ interface ChatHistoryProps {
 }
 
 export const ChatHistory = observer(({ isOpen, onOpenChange }: ChatHistoryProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [conversationToDelete, setConversationToDelete] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export const ChatHistory = observer(({ isOpen, onOpenChange }: ChatHistoryProps)
         }
     };
 
-    const groups = [{ name: 'Today' }];
+    const groups = [{ name: t('chat.history.today') }];
 
     // Sort conversations by creation time, newest first
     const sortedConversations = [...editorEngine.chat.conversation.conversations].sort((a, b) => {
@@ -54,7 +56,7 @@ export const ChatHistory = observer(({ isOpen, onOpenChange }: ChatHistoryProps)
                 <div className="flex flex-col select-none">
                     <div className="border-b">
                         <div className="flex flex-row justify-between items-center p-1 h-fit text-xs text-foreground-tertiary">
-                            <span className="px-2">Chat History</span>
+                            <span className="px-2">{t('chat.history.title')}</span>
                             <Button
                                 variant={'ghost'}
                                 size={'icon'}
@@ -88,7 +90,7 @@ export const ChatHistory = observer(({ isOpen, onOpenChange }: ChatHistoryProps)
                                             >
                                                 <Icons.ChatBubble className="flex-none mx-2" />
                                                 <span className="text-xs truncate w-80 text-left">
-                                                    {conversation.title ?? 'New Conversation'}
+                                                    {conversation.title ?? t('chat.history.newConversation')}
                                                 </span>
                                                 <Tooltip>
                                                     <TooltipTrigger asChild>
@@ -109,7 +111,7 @@ export const ChatHistory = observer(({ isOpen, onOpenChange }: ChatHistoryProps)
                                                     </TooltipTrigger>
                                                     <TooltipContent side="right">
                                                         <p className="font-normal">
-                                                            Delete Conversation
+                                                            {t('chat.history.deleteConversation')}
                                                         </p>
                                                     </TooltipContent>
                                                 </Tooltip>
@@ -126,23 +128,22 @@ export const ChatHistory = observer(({ isOpen, onOpenChange }: ChatHistoryProps)
                 <AlertDialogContent>
                     <AlertDialogHeader>
                         <AlertDialogTitle>
-                            Are you sure you want to delete this conversation?
+                            {t('chat.history.deleteConfirmTitle')}
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            This action cannot be undone. This will permanently delete your
-                            conversation.
+                            {t('chat.history.deleteConfirmDescription')}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                         <Button variant={'ghost'} onClick={() => setShowDeleteDialog(false)}>
-                            Cancel
+                            {t('chat.cancel')}
                         </Button>
                         <Button
                             variant={'destructive'}
                             className="rounded-md text-sm"
                             onClick={handleDeleteConversation}
                         >
-                            Delete
+                            {t('chat.history.delete')}
                         </Button>
                     </AlertDialogFooter>
                 </AlertDialogContent>

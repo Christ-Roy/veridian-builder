@@ -1,6 +1,7 @@
 import { api } from '@/trpc/client';
 import { type ChatConversation } from '@onlook/models';
 import { makeAutoObservable } from 'mobx';
+import { tToast } from '@/utils/intl-toast';
 import { toast } from 'sonner';
 import type { EditorEngine } from '../engine';
 
@@ -66,8 +67,8 @@ export class ConversationManager {
             this.conversations.push(newConversation);
         } catch (error) {
             console.error('Error starting new conversation', error);
-            toast.error('Error starting new conversation.', {
-                description: error instanceof Error ? error.message : 'Unknown error',
+            toast.error(tToast('newConversationError', 'Error starting new conversation.'), {
+                description: error instanceof Error ? error.message : tToast('unknownError', 'Unknown error'),
             });
         } finally {
             this.creatingConversation = false;

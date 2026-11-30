@@ -3,8 +3,10 @@ import { EditorMode } from '@onlook/models';
 import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 
 export const OverlayOpenCode = observer(({ isInputting }: { isInputting: boolean }) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const isDevMode = editorEngine.state.editorMode === EditorMode.CODE;
     const oid = editorEngine.elements.selected[0]?.oid;
@@ -29,7 +31,7 @@ export const OverlayOpenCode = observer(({ isInputting }: { isInputting: boolean
             <button
                 onClick={handleCodeButtonClick}
                 className="rounded-lg hover:text-foreground-primary transition-colors px-1.5 py-1.5 flex flex-row items-center gap-2 w-full"
-                title="Open in Code"
+                title={t('canvas.openInCode')}
             >
                 <Icons.Code className="w-4 h-4" />
             </button>

@@ -8,6 +8,7 @@ import {
 import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import { camelCase } from 'lodash';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 interface FontVariantProps {
@@ -44,6 +45,7 @@ export const FontFamily = ({
     showAddButton = true,
     isDefault = false,
 }: FontFamilyProps) => {
+    const t = useTranslations('leftPanel');
     const [expanded, setExpanded] = useState(false);
 
     const handleToggleDefault = () => {
@@ -73,7 +75,7 @@ export const FontFamily = ({
                     </span>
 
                     {isDefault && (
-                        <span className="ml-2 text-xs text-muted-foreground">(Default)</span>
+                        <span className="ml-2 text-xs text-muted-foreground">{t('brand.font.default')}</span>
                     )}
                 </div>
                 <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity duration-100">
@@ -84,7 +86,7 @@ export const FontFamily = ({
                             className="h-7 pl-2 pr-1.5 rounded-md bg-background-secondary"
                             onClick={() => onAddFont()}
                         >
-                            Add <Icons.Plus className="ml-1 h-3 w-3" />
+                            {t('brand.font.add')} <Icons.Plus className="ml-1 h-3 w-3" />
                         </Button>
                     )}
                     {showDropdown && (
@@ -104,14 +106,14 @@ export const FontFamily = ({
                                     className="flex items-center pr-2 cursor-pointer"
                                 >
                                     <Icons.Check className={cn("h-4 w-4 mr-2", isDefault ? "opacity-100" : "opacity-0")} />
-                                    {isDefault ? <span>Unset default font</span> : <span>Set as default font</span>}
+                                    {isDefault ? <span>{t('brand.font.unsetDefault')}</span> : <span>{t('brand.font.setDefault')}</span>}
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                     className="flex items-center"
                                     onClick={() => onRemoveFont?.()}
                                 >
                                     <Icons.Trash className="h-4 w-4 mr-2" />
-                                    <span>Remove</span>
+                                    <span>{t('brand.font.remove')}</span>
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>

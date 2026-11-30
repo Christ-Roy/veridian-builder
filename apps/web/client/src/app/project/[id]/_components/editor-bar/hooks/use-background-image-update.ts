@@ -1,6 +1,7 @@
 import type { EditorEngine } from '@/components/store/editor/engine';
 import { toast } from '@onlook/ui/sonner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'next-intl';
 
 export enum ImageFit {
     FILL = 'fill',
@@ -63,6 +64,7 @@ const cssToImageFit = (backgroundSize: string, backgroundRepeat: string): ImageF
 };
 
 export const useBackgroundImage = (editorEngine: EditorEngine) => {
+    const t = useTranslations('editorChrome');
     const [fillOption, setFillOption] = useState<ImageFit>(ImageFit.FILL);
 
     const currentBackgroundImage = useMemo(() => {
@@ -99,12 +101,12 @@ export const useBackgroundImage = (editorEngine: EditorEngine) => {
                 editorEngine.style.updateMultiple(cssStyles);
             } catch (error) {
                 console.error('Failed to apply fill option:', error);
-                toast.error('Failed to apply fill option', {
+                toast.error(t('editorBar.image.applyFillFailed'), {
                     description: error instanceof Error ? error.message : String(error),
                 });
             }
         },
-        [],
+        [t],
     );
 
     const handleFillOptionChange = useCallback(
@@ -129,11 +131,11 @@ export const useBackgroundImage = (editorEngine: EditorEngine) => {
             editorEngine.image.setPreviewImage(null);
         } catch (error) {
             console.error('Failed to remove background:', error);
-            toast.error('Failed to remove background', {
+            toast.error(t('editorBar.image.removeBackgroundFailed'), {
                 description: error instanceof Error ? error.message : String(error),
             });
         }
-    }, [editorEngine]);
+    }, [editorEngine, t]);
 
     useEffect(() => {
         if (currentBackgroundSize) {

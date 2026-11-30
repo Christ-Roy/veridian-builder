@@ -5,6 +5,7 @@ import React from 'react';
 import { InputSeparator } from './separator';
 import { ToolbarButton } from './toolbar-button';
 import { HoverOnlyTooltip } from './hover-tooltip';
+import { useTranslations } from 'next-intl';
 
 interface OverflowMenuProps {
     isOpen: boolean;
@@ -18,18 +19,19 @@ interface OverflowMenuProps {
 }
 
 export const OverflowMenu = ({ isOpen, onOpenChange, overflowGroups, visibleCount }: OverflowMenuProps) => {
+    const t = useTranslations('editorChrome');
     if (overflowGroups.length === 0) return null;
 
     return (
         <>
             {visibleCount > 0 && <InputSeparator />}
             <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-                <HoverOnlyTooltip content="More options" side="bottom" className="mt-1" hideArrow disabled={isOpen}>
+                <HoverOnlyTooltip content={t('editorBar.overflow.more')} side="bottom" className="mt-1" hideArrow disabled={isOpen}>
                     <DropdownMenuTrigger asChild>
                         <ToolbarButton
                             isOpen={isOpen}
                             className="w-9 flex items-center justify-center"
-                            aria-label="Show more toolbar controls"
+                            aria-label={t('editorBar.overflow.showMore')}
                         >
                             <Icons.DotsHorizontal className="w-5 h-5" />
                         </ToolbarButton>

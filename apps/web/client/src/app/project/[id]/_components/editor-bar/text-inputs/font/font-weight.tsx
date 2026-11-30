@@ -15,9 +15,11 @@ import { useDropdownControl } from '../../hooks/use-dropdown-manager';
 import { useTextControl } from '../../hooks/use-text-control';
 import { HoverOnlyTooltip } from '../../hover-tooltip';
 import { ToolbarButton } from '../../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export const FontWeightSelector = observer(
     () => {
+        const t = useTranslations('editorChrome');
         const { handleFontWeightChange, textState } = useTextControl();
         const { isOpen, onOpenChange } = useDropdownControl({
             id: 'font-weight-dropdown',
@@ -26,7 +28,7 @@ export const FontWeightSelector = observer(
         return (
             <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
                 <HoverOnlyTooltip
-                    content="Font Weight"
+                    content={t('editorBar.text.fontWeight')}
                     side="bottom"
                     className="mt-1"
                     hideArrow

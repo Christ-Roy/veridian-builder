@@ -1,13 +1,12 @@
 export enum Language {
+    French = 'fr',
     English = 'en',
-    Japanese = 'ja',
-    Chinese = 'zh',
-    Korean = 'ko',
 }
 
 export const LANGUAGE_DISPLAY_NAMES: Record<Language, string> = {
+    [Language.French]: 'Français',
     [Language.English]: 'English',
-    [Language.Japanese]: '日本語',
-    [Language.Chinese]: '中文',
-    [Language.Korean]: '한국어',
 } as const;
+
+// Le français est la langue par défaut de Veridian Builder.
+export const DEFAULT_LANGUAGE = Language.French;

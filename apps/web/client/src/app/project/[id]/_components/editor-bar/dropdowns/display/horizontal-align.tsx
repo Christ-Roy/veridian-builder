@@ -4,6 +4,7 @@ import { observer } from 'mobx-react-lite';
 import { useEffect, useState } from 'react';
 import type { CssValue } from '.';
 import { InputRadio } from '../../inputs/input-radio';
+import { useTranslations } from 'next-intl';
 
 const horizontalAlignOptions: Record<string, CssValue> = {
     'flex-start': {
@@ -29,6 +30,7 @@ const horizontalAlignOptions: Record<string, CssValue> = {
 };
 
 export const HorizontalAlignInput = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [value, setValue] = useState<string>(
         editorEngine.style.selectedStyle?.styles.computed.justifyContent ?? 'flex-start',
@@ -49,7 +51,7 @@ export const HorizontalAlignInput = observer(() => {
 
     return (
         <div className="flex items-center gap-0">
-            <span className="text-sm text-muted-foreground w-20">Horizontal</span>
+            <span className="text-sm text-muted-foreground w-20">{t('editorBar.display.horizontal')}</span>
             <InputRadio
                 options={Object.values(horizontalAlignOptions)}
                 value={value}

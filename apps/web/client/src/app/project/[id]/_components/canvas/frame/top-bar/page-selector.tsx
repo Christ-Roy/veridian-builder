@@ -15,6 +15,7 @@ import { observer } from 'mobx-react-lite';
 import React, { useMemo, useState } from 'react';
 import { HoverOnlyTooltip } from '../../../editor-bar/hover-tooltip';
 import { PageModal } from '../../../left-panel/design-panel/page-tab/page-modal';
+import { useTranslations } from 'next-intl';
 
 interface PageSelectorProps {
     frame: Frame;
@@ -26,6 +27,7 @@ interface PageSelectorProps {
 }
 
 export const PageSelector = observer(({ frame, className, tooltipSide = "top", showIcon = false, buttonSize = "sm", buttonClassName }: PageSelectorProps) => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [isOpen, setIsOpen] = useState(false);
@@ -138,7 +140,7 @@ export const PageSelector = observer(({ frame, className, tooltipSide = "top", s
                 editorEngine.frames.select([frame]);
             }
         }}>
-            <HoverOnlyTooltip content="Page" side={tooltipSide} className="mb-1" hideArrow disabled={isOpen}>
+            <HoverOnlyTooltip content={t('canvas.page')} side={tooltipSide} className="mb-1" hideArrow disabled={isOpen}>
                 <DropdownMenuTrigger asChild>
                     <Button
                         variant="ghost"
@@ -185,7 +187,7 @@ export const PageSelector = observer(({ frame, className, tooltipSide = "top", s
                                 {editorEngine.pages.isScanning && (
                                     <DropdownMenuItem disabled className="text-xs text-muted-foreground">
                                         <Icons.LoadingSpinner className="w-3 h-3 mr-2 animate-spin" />
-                                        <span>Scanning pages...</span>
+                                        <span>{t('canvas.scanningPages')}</span>
                                     </DropdownMenuItem>
                                 )}
                             </>
@@ -193,20 +195,20 @@ export const PageSelector = observer(({ frame, className, tooltipSide = "top", s
                     </>
                 ) : (
                     <DropdownMenuItem disabled>
-                        No pages available
+                        {t('canvas.noPages')}
                     </DropdownMenuItem>
                 )}
                 <Separator />
                 <DropdownMenuItem className="cursor-pointer " onClick={() => setShowCreateModal(true)}>
                     <Icons.FilePlus />
                     <span>
-                        New Page
+                        {t('canvas.newPage')}
                     </span>
                 </DropdownMenuItem>
                 <DropdownMenuItem className="cursor-pointer" onClick={handleManagePages}>
                     <Icons.Gear />
                     <span>
-                        Manage Pages
+                        {t('canvas.managePages')}
                     </span>
                 </DropdownMenuItem>
             </DropdownMenuContent>

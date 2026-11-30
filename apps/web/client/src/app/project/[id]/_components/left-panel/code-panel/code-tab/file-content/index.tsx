@@ -1,5 +1,6 @@
 import { EditorView } from '@codemirror/view';
 import { pathsEqual } from '@onlook/utility';
+import { useTranslations } from 'next-intl';
 import { type RefObject, useEffect, useState } from 'react';
 import type { CodeNavigationTarget } from '@onlook/models';
 import type { EditorFile } from '../shared/types';
@@ -40,6 +41,7 @@ export const CodeEditorArea = ({
     onAddSelectionToChat,
     onFocusChatInput,
 }: CodeEditorAreaProps) => {
+    const t = useTranslations('leftPanel');
     const [activeFileIsDirty, setActiveFileIsDirty] = useState(false);
 
     useEffect(() => {
@@ -71,7 +73,7 @@ export const CodeEditorArea = ({
                 {openedFiles.length === 0 || !activeFile ? (
                     <div className="absolute inset-0 flex items-center justify-center z-10">
                         <div className="text-center text-muted-foreground text-base">
-                            Open a file or select an element on the page.
+                            {t('code.emptyState')}
                         </div>
                     </div>
                 ) : (

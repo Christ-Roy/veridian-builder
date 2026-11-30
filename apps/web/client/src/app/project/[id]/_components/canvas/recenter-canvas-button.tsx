@@ -5,8 +5,10 @@ import { Button } from '@onlook/ui/button';
 import { Scan } from 'lucide-react';
 import { observer } from 'mobx-react-lite';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 
 export const RecenterCanvasButton = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
 
     return (
@@ -19,10 +21,10 @@ export const RecenterCanvasButton = observer(() => {
                     transition={{ duration: 0.2, ease: "easeOut" }}
                     className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-full text-center"
                 >
-                    <p className="text-foreground-secondary mb-2">Your canvas is out of view</p>
+                    <p className="text-foreground-secondary mb-2">{t('canvas.outOfView')}</p>
                     <Button onClick={editorEngine.frameEvent.recenterCanvas}>
                         <Scan className="size-4" />
-                        <span>Re-Center the Canvas</span>
+                        <span>{t('canvas.recenter')}</span>
                     </Button>
                 </motion.div>
             )}

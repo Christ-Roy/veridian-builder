@@ -11,6 +11,7 @@ import {
 import { Icons } from '@onlook/ui/icons';
 import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from '@onlook/ui/tooltip';
 import { Color, generateUniqueName, toNormalCase } from '@onlook/utility';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { ColorNameInput } from './color-name-input';
 import { ColorPopover } from './color-popover';
@@ -50,6 +51,7 @@ export const BrandPalletGroup = ({
     onDuplicate,
     isDefaultPalette = false,
 }: BrandPalletGroupProps) => {
+    const t = useTranslations('leftPanel');
     const [editingColorIndex, setEditingColorIndex] = useState<number | null>(null);
     const [isAddingNewColor, setIsAddingNewColor] = useState(false);
     const [isRenaming, setIsRenaming] = useState(false);
@@ -159,7 +161,7 @@ export const BrandPalletGroup = ({
                                 >
                                     <span className="flex w-full text-smallPlus items-center">
                                         <Icons.Pencil className="mr-2 h-4 w-4 text-foreground-secondary group-hover:text-foreground-active" />
-                                        <span>Rename</span>
+                                        <span>{t('common.rename')}</span>
                                     </span>
                                 </Button>
                             </DropdownMenuItem>
@@ -171,7 +173,7 @@ export const BrandPalletGroup = ({
                                 >
                                     <span className="flex w-full text-smallPlus items-center">
                                         <Icons.Trash className="mr-2 h-4 w-4 text-foreground-secondary group-hover:text-foreground-active" />
-                                        <span>Delete</span>
+                                        <span>{t('common.delete')}</span>
                                     </span>
                                 </Button>
                             </DropdownMenuItem>
@@ -265,7 +267,7 @@ export const BrandPalletGroup = ({
                                                         >
                                                             <span className="flex w-full text-sm items-center">
                                                                 <Icons.Pencil className="mr-2 h-4 w-4" />
-                                                                <span>Edit color</span>
+                                                                <span>{t('brand.color.edit')}</span>
                                                             </span>
                                                         </Button>
                                                     </DropdownMenuItem>
@@ -279,7 +281,7 @@ export const BrandPalletGroup = ({
                                                         >
                                                             <span className="flex w-full text-sm items-center">
                                                                 <Icons.Copy className="mr-2 h-4 w-4" />
-                                                                <span>Duplicate</span>
+                                                                <span>{t('brand.color.duplicate')}</span>
                                                             </span>
                                                         </Button>
                                                     </DropdownMenuItem>
@@ -304,7 +306,7 @@ export const BrandPalletGroup = ({
                                                             >
                                                                 <span className="flex w-full text-sm items-center">
                                                                     <Icons.Trash className="mr-2 h-4 w-4" />
-                                                                    <span>Delete</span>
+                                                                    <span>{t('common.delete')}</span>
                                                                 </span>
                                                             </Button>
                                                         </DropdownMenuItem>
@@ -320,7 +322,7 @@ export const BrandPalletGroup = ({
                                                                 >
                                                                     <span className="flex w-full text-sm items-center">
                                                                         <Icons.Reset className="mr-2 h-4 w-4" />
-                                                                        <span>Reset override</span>
+                                                                        <span>{t('brand.color.resetOverride')}</span>
                                                                     </span>
                                                                 </Button>
                                                             </DropdownMenuItem>

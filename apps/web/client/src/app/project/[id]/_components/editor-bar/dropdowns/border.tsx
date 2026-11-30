@@ -11,6 +11,7 @@ import { HoverOnlyTooltip } from '../hover-tooltip';
 import { InputRange } from '../inputs/input-range';
 import { SpacingInputs } from '../inputs/spacing-inputs';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export enum BorderTab {
     ALL = 'all',
@@ -18,6 +19,7 @@ export enum BorderTab {
 }
 
 export const Border = observer(() => {
+    const t = useTranslations('editorChrome');
     const { boxState, handleBoxChange, handleUnitChange, handleIndividualChange, borderExists } =
         useBoxControl('border');
 
@@ -58,7 +60,7 @@ export const Border = observer(() => {
                 : `${boxState.borderWidth.value}`
         }
 
-        return "Mixed"
+        return t('editorBar.mixed')
     }
 
     const borderValue = getBorderDisplay()
@@ -66,7 +68,7 @@ export const Border = observer(() => {
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
             <HoverOnlyTooltip
-                content="Border"
+                content={t('editorBar.border.title')}
                 side="bottom"
                 className="mt-1"
                 hideArrow
@@ -99,7 +101,7 @@ export const Border = observer(() => {
                             : 'text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover'
                             }`}
                     >
-                        All sides
+                        {t('editorBar.allSides')}
                     </button>
                     <button
                         onClick={() => setActiveTab(BorderTab.INDIVIDUAL)}
@@ -108,7 +110,7 @@ export const Border = observer(() => {
                             : 'text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover'
                             }`}
                     >
-                        Individual
+                        {t('editorBar.individual')}
                     </button>
                 </div>
                 {activeTab === BorderTab.ALL ? (

@@ -5,6 +5,8 @@ import { api } from '@/trpc/react';
 import { type Deployment } from '@onlook/db';
 import { DeploymentStatus, DeploymentType } from '@onlook/models';
 import { toast } from '@onlook/ui/sonner';
+import { setToastTranslator } from '@/utils/intl-toast';
+import { useTranslations } from 'next-intl';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 interface PublishParams {
@@ -38,7 +40,14 @@ interface HostingProviderProps {
 }
 
 export const HostingProvider = ({ children }: HostingProviderProps) => {
+    const t = useTranslations('ui.toasts');
     const editorEngine = useEditorEngine();
+
+    useEffect(() => {
+        setToastTranslator((key, values) => (t as unknown as (k: string, v?: typeof values) => string)(key, values));
+        return () => setToastTranslator(null);
+    }, [t]);
+
     const [subscriptionStates, setSubscriptionStates] = useState<Record<DeploymentType, boolean>>({
         [DeploymentType.PREVIEW]: false,
         [DeploymentType.CUSTOM]: false,
@@ -130,8 +139,8 @@ export const HostingProvider = ({ children }: HostingProviderProps) => {
                 throw new Error('Failed to create deployment');
             }
 
-            toast.success('Deployment created', {
-                description: `Deployment ID: ${deployment.id}`,
+            toast.success(t('deploymentCreated'), {
+                description: t('deploymentId', { id: deployment.id }),
             });
 
             // Refetch the specific deployment
@@ -141,13 +150,13 @@ export const HostingProvider = ({ children }: HostingProviderProps) => {
             });
 
             refetch(params.type);
-            toast.success('Deployment success!');
+            toast.success(t('deploymentSuccess'));
 
             return {
                 success: true,
             };
         } catch (error) {
-            toast.error('Failed to publish deployment');
+            toast.error(t('publishFailed'));
             if (deployment) {
                 await runUpdateDeployment({
                     id: deployment.id,
@@ -178,7 +187,7 @@ export const HostingProvider = ({ children }: HostingProviderProps) => {
             await refetch(type);
             return response;
         } catch (error) {
-            toast.error('Failed to unpublish deployment');
+            toast.error(t('unpublishFailed'));
             return null;
         }
     };
@@ -203,17 +212,17 @@ export const HostingProvider = ({ children }: HostingProviderProps) => {
 
     const cancel = async (type: DeploymentType) => {
         if (!deployments[type]) {
-            toast.error('No deployment found');
+            toast.error(t('noDeployment'));
             return;
         }
         try {
             await runCancel({
                 deploymentId: deployments[type].id,
             });
-            toast.success('Deployment cancelled');
+            toast.success(t('deploymentCancelled'));
             refetch(type);
         } catch (error) {
-            toast.error('Failed to cancel deployment');
+            toast.error(t('cancelFailed'));
             console.error(error);
         }
     };

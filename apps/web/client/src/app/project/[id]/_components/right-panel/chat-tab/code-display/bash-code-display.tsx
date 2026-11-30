@@ -4,6 +4,7 @@ import { Icons } from '@onlook/ui/icons';
 import { observer } from 'mobx-react-lite';
 import { useState } from 'react';
 import stripAnsi from 'strip-ansi';
+import { useTranslations } from 'next-intl';
 
 const formatCommandOutput = (output: string | null) => {
     if (output === null) {
@@ -59,6 +60,7 @@ const formatCommandOutput = (output: string | null) => {
 
 export const BashCodeDisplay = observer(
     ({ content, defaultStdOut, defaultStdErr, isStream }: { content: string; defaultStdOut: string | null; defaultStdErr: string | null; isStream: boolean }) => {
+        const t = useTranslations('editorChrome');
         const editorEngine = useEditorEngine();
         const [running, setRunning] = useState(false);
         const [stdOut, setStdOut] = useState<string | null>(defaultStdOut);
@@ -73,17 +75,17 @@ export const BashCodeDisplay = observer(
                 const result = await editorEngine.activeSandbox.session.runCommand(content, setStdOut);
 
                 if (!result) {
-                    setStdErr('Failed to execute command: No session available');
+                    setStdErr(t('chat.bash.noSession'));
                     return;
                 }
 
                 if (!result.success) {
-                    setStdErr(result.error || 'Failed to execute command');
+                    setStdErr(result.error || t('chat.bash.failed'));
                 } else {
                     setStdOut(result.output || '');
                 }
             } catch (error) {
-                setStdErr(error instanceof Error ? error.message : 'An unexpected error occurred');
+                setStdErr(error instanceof Error ? error.message : t('chat.bash.unexpected'));
             } finally {
                 setRunning(false);
             }
@@ -126,7 +128,7 @@ export const BashCodeDisplay = observer(
                             ) : (
                                 <Icons.Reload className="text-foreground group-hover:text-foreground-secondary transition-none" />
                             )}
-                            Run again
+                            {t('chat.bash.runAgain')}
                         </Button>
                     ) : (
                         <Button
@@ -141,7 +143,7 @@ export const BashCodeDisplay = observer(
                             ) : (
                                 <Icons.Play className="text-teal-300 group-hover:text-teal-100 transition-none" />
                             )}
-                            Run command
+                            {t('chat.bash.run')}
                         </Button>
                     )}
                 </div>

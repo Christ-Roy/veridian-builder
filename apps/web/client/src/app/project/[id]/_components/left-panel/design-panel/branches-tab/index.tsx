@@ -5,11 +5,13 @@ import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import { timeAgo } from '@onlook/utility';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { BranchManagement } from './branch-management';
 
 
 export const BranchesTab = observer(() => {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const { branches } = editorEngine;
     const [hoveredBranchId, setHoveredBranchId] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export const BranchesTab = observer(() => {
         <div className="flex flex-col h-full">
             <div className="flex items-center justify-between p-4 border-b">
                 <div className="flex items-center gap-2">
-                    <h2 className="text-sm">Branches</h2>
+                    <h2 className="text-sm">{t('branches.title')}</h2>
                     <span className="text-xs text-muted-foreground">({branches.allBranches.length})</span>
                 </div>
             </div>
@@ -97,7 +99,7 @@ export const BranchesTab = observer(() => {
                                             e.stopPropagation();
                                             handleManageBranch(branch.id);
                                         }}
-                                        title="Manage branch"
+                                        title={t('branches.manage')}
                                     >
                                         <Icons.Gear className="w-3 h-3" />
                                     </Button>

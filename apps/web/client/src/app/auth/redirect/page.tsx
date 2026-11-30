@@ -3,11 +3,13 @@
 import { LocalForageKeys, Routes } from '@/utils/constants';
 import { sanitizeReturnUrl } from '@/utils/url';
 import localforage from 'localforage';
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { api } from '@/trpc/react';
 
 export default function AuthRedirect() {
+    const t = useTranslations('pages.authRedirect');
     const router = useRouter();
     const { data: subscription, isLoading: subscriptionLoading } = api.subscription.get.useQuery();
     const { data: legacySubscription, isLoading: legacyLoading } = api.subscription.getLegacySubscriptions.useQuery();
@@ -38,8 +40,8 @@ export default function AuthRedirect() {
     return (
         <div className="flex h-screen w-screen items-center justify-center">
             <div className="text-center">
-                <h1 className="text-2xl font-semibold mb-4">Redirecting...</h1>
-                <p className="text-foreground-secondary">Please wait while we redirect you back.</p>
+                <h1 className="text-2xl font-semibold mb-4">{t('title')}</h1>
+                <p className="text-foreground-secondary">{t('description')}</p>
             </div>
         </div>
     );

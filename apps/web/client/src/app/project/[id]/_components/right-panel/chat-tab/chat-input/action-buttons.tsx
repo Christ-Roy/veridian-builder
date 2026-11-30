@@ -3,6 +3,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Icons } from '@onlook/ui/icons';
 import { Tooltip, TooltipContent, TooltipPortal, TooltipTrigger } from '@onlook/ui/tooltip';
 import { cn } from '@onlook/ui/utils';
+import { useTranslations } from 'next-intl';
 
 export const ActionButtons = ({
     disabled = false,
@@ -13,6 +14,7 @@ export const ActionButtons = ({
     handleImageEvent: (file: File, fileName: string) => Promise<void>;
     handleScreenshot: () => Promise<void>;
 }) => {
+    const t = useTranslations('editorChrome');
 
     const handleOpenFileDialog = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -59,18 +61,18 @@ export const ActionButtons = ({
                 </TooltipTrigger>
                 <TooltipPortal>
                     <TooltipContent side="top" sideOffset={6} hideArrow>
-                        {disabled ? 'Select an element to start' : 'Add Image or Screenshot'}
+                        {disabled ? t('chat.input.selectElement') : t('chat.input.addImageOrScreenshot')}
                     </TooltipContent>
                 </TooltipPortal>
             </Tooltip>
             <DropdownMenuContent align="end" className="w-48">
                 <DropdownMenuItem onClick={handleOpenFileDialog} disabled={disabled}>
                     <Icons.Upload className="mr-2 h-4 w-4" />
-                    Upload Image
+                    {t('chat.input.uploadImage')}
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleScreenshot} disabled={disabled}>
                     <Icons.Laptop className="mr-2 h-4 w-4" />
-                    Add Screenshot
+                    {t('chat.input.addScreenshot')}
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>

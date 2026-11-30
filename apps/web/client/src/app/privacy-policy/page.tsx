@@ -17,13 +17,13 @@ export default function PrivacyPage() {
 
                         <h2 className="text-2xl font-light text-foreground-primary mt-12 mb-6">Introduction</h2>
                         <p className="text-foreground-secondary mb-6">
-                            At Onlook, we take your privacy seriously. Please read this Privacy Policy to learn how we treat your personal data. <strong>By using or accessing our Services in any manner, you acknowledge that you accept the practices and policies outlined below, and you hereby consent that we will collect, use and disclose your information as described in this Privacy Policy.</strong>
+                            At Veridian Builder, we take your privacy seriously. Please read this Privacy Policy to learn how we treat your personal data. <strong>By using or accessing our Services in any manner, you acknowledge that you accept the practices and policies outlined below, and you hereby consent that we will collect, use and disclose your information as described in this Privacy Policy.</strong>
                         </p>
                         <p className="text-foreground-secondary mb-6">
-                            Remember that your use of Onlook's Services is at all times subject to our Terms of Use, which incorporates this Privacy Policy. Any terms we use in this Policy without defining them have the definitions given to them in the Terms of Use.
+                            Remember that your use of Veridian Builder's Services is at all times subject to our Terms of Use, which incorporates this Privacy Policy. Any terms we use in this Policy without defining them have the definitions given to them in the Terms of Use.
                         </p>
                         <p className="text-foreground-secondary mb-6">
-                            As we continually work to improve our Services, we may need to change this Privacy Policy from time to time. We will alert you of material changes by placing a notice on the Onlook website, by sending you an email and/or by some other means. Please note that if you've opted not to receive legal notice emails from us (or you haven't provided us with your email address), those legal notices will still govern your use of the Services, and you are still responsible for reading and understanding them. If you use the Services after any changes to the Privacy Policy have been posted, that means you agree to all of the changes.
+                            As we continually work to improve our Services, we may need to change this Privacy Policy from time to time. We will alert you of material changes by placing a notice on the Veridian Builder website, by sending you an email and/or by some other means. Please note that if you've opted not to receive legal notice emails from us (or you haven't provided us with your email address), those legal notices will still govern your use of the Services, and you are still responsible for reading and understanding them. If you use the Services after any changes to the Privacy Policy have been posted, that means you agree to all of the changes.
                         </p>
 
                         <h2 className="text-2xl font-light text-foreground-primary mt-12 mb-6">Privacy Policy Table of Contents</h2>
@@ -143,7 +143,7 @@ export default function PrivacyPage() {
                             <li>
                                 <strong>Corresponding with You</strong>
                                 <ul className="list-disc pl-6 mt-2">
-                                    <li>Responding to correspondence that we receive from you, contacting you when necessary or requested, and sending you information about Onlook or the Services.</li>
+                                    <li>Responding to correspondence that we receive from you, contacting you when necessary or requested, and sending you information about Veridian Builder or the Services.</li>
                                     <li>Sending emails and other communications according to your preferences.</li>
                                 </ul>
                             </li>

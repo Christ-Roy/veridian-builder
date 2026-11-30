@@ -12,8 +12,10 @@ import { useColorUpdate } from '../hooks/use-color-update';
 import { useDropdownControl } from '../hooks/use-dropdown-manager';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ColorPickerContent } from '../inputs/color-picker';
+import { useTranslations } from 'next-intl';
 
 export const BorderColor = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const { borderExists } = useBoxControl('border');
     const initialColor = editorEngine.style.selectedStyle?.styles.computed.borderColor;
@@ -36,7 +38,7 @@ export const BorderColor = observer(() => {
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
             <HoverOnlyTooltip
-                content="Border Color"
+                content={t('editorBar.borderColor')}
                 side="bottom"
                 className="mt-1"
                 hideArrow

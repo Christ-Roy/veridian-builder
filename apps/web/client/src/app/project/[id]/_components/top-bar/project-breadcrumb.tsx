@@ -85,7 +85,7 @@ export const ProjectBreadcrumb = observer(() => {
         } catch (error) {
             console.error('Download failed:', error);
             toast.error(t(transKeys.projects.actions.downloadError), {
-                description: error instanceof Error ? error.message : 'Unknown error',
+                description: error instanceof Error ? error.message : t('editorChrome.topBar.unknownError'),
             });
 
             posthog.capture('download_project_code_failed', {
@@ -112,7 +112,7 @@ export const ProjectBreadcrumb = observer(() => {
                             )}
                         />
                         <span className="mx-0 max-w-[60px] md:max-w-[100px] lg:max-w-[200px] px-0 text-foreground-onlook text-small truncate cursor-pointer group-hover:text-foreground-active">
-                            {isClosingProject ? 'Stopping project...' : project?.name}
+                            {isClosingProject ? t('editorChrome.topBar.stoppingProject') : project?.name}
                         </span>
                     </Button>
                 </DropdownMenuTrigger>

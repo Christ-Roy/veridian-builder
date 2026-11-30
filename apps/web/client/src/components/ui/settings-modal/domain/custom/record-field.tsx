@@ -3,10 +3,12 @@ import { Button } from '@onlook/ui/button';
 import { Icons } from '@onlook/ui/icons';
 import { cn } from '@onlook/ui/utils';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 import { useDomainVerification } from './use-domain-verification';
 
 export const DnsRecords = observer(() => {
+    const t = useTranslations('ui.customDomain');
     const { verification } = useDomainVerification();
 
     const txtRecord = verification?.txtRecord;
@@ -19,9 +21,9 @@ export const DnsRecords = observer(() => {
 
     return (
         <div className="grid grid-cols-7 gap-4 rounded-lg border p-4">
-            <div className="text-sm font-medium col-span-1">Type</div>
-            <div className="text-sm font-medium col-span-3">Host</div>
-            <div className="text-sm font-medium col-span-3">Value</div>
+            <div className="text-sm font-medium col-span-1">{t('type')}</div>
+            <div className="text-sm font-medium col-span-3">{t('host')}</div>
+            <div className="text-sm font-medium col-span-3">{t('value')}</div>
 
             {records.map((record, index) => (
                 <Fragment key={`${record.type}-${record.name}-${index}`}>

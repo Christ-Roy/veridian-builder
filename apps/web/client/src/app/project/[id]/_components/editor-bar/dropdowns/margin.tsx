@@ -15,6 +15,7 @@ import { HoverOnlyTooltip } from "../hover-tooltip";
 import { InputRange } from "../inputs/input-range";
 import { SpacingInputs } from "../inputs/spacing-inputs";
 import { ToolbarButton } from "../toolbar-button";
+import { useTranslations } from 'next-intl';
 
 
 export enum MarginTab {
@@ -51,6 +52,7 @@ const MARGIN_ICON_MAP: Record<string, typeof Icons.MarginEmpty> = {
 };
 
 export const Margin = observer(() => {
+    const t = useTranslations('editorChrome');
     const { boxState, handleBoxChange, handleUnitChange, handleIndividualChange } = useBoxControl('margin');
     const editorEngine = useEditorEngine();
 
@@ -139,7 +141,7 @@ export const Margin = observer(() => {
         }
 
         // If values are different
-        return 'Mixed';
+        return t('editorBar.mixed');
     };
 
     const MarginIcon = getMarginIcon();
@@ -147,7 +149,7 @@ export const Margin = observer(() => {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-            <HoverOnlyTooltip content="Margin" side="bottom" className="mt-1" hideArrow disabled={isOpen}>
+            <HoverOnlyTooltip content={t('editorBar.margin.title')} side="bottom" className="mt-1" hideArrow disabled={isOpen}>
                 <DropdownMenuTrigger asChild>
                     <ToolbarButton
                         isOpen={isOpen}
@@ -172,7 +174,7 @@ export const Margin = observer(() => {
                             : "text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover"
                             }`}
                     >
-                        {areAllMarginsEqual ? "All sides" : "Mixed"}
+                        {areAllMarginsEqual ? t('editorBar.allSides') : t('editorBar.mixed')}
                     </button>
                     <button
                         onClick={() => setActiveTab(MarginTab.INDIVIDUAL)}
@@ -181,7 +183,7 @@ export const Margin = observer(() => {
                             : "text-muted-foreground hover:bg-background-tertiary/20 hover:text-foreground-hover"
                             }`}
                     >
-                        Individual
+                        {t('editorBar.individual')}
                     </button>
                 </div>
                 {activeTab === MarginTab.ALL ? (

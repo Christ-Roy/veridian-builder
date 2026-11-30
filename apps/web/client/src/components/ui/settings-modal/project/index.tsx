@@ -9,9 +9,11 @@ import { Input } from '@onlook/ui/input';
 import { Separator } from '@onlook/ui/separator';
 import { toast } from '@onlook/ui/sonner';
 import { observer } from 'mobx-react-lite';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 export const ProjectTab = observer(() => {
+    const t = useTranslations('ui.project');
     const editorEngine = useEditorEngine();
     const utils = api.useUtils();
     const { data: project } = api.project.get.useQuery({ projectId: editorEngine.projectId });
@@ -83,10 +85,10 @@ export const ProjectTab = observer(() => {
                 });
             }
 
-            toast.success('Project settings updated successfully.');
+            toast.success(t('updated'));
         } catch (error) {
             console.error('Failed to update project settings:', error);
-            toast.error('Failed to update project settings. Please try again.');
+            toast.error(t('updateFailed'));
         } finally {
             setIsSaving(false);
         }
@@ -109,10 +111,10 @@ export const ProjectTab = observer(() => {
         <div className="text-sm flex flex-col h-full">
             <div className="flex flex-col gap-4 p-6 pb-24 overflow-y-auto flex-1">
                 <div className="flex flex-col gap-4">
-                    <h2 className="text-lg">Metadata</h2>
+                    <h2 className="text-lg">{t('metadata')}</h2>
                     <div className="space-y-4">
                         <div className="flex justify-between items-center">
-                            <p className="text-muted-foreground">Name</p>
+                            <p className="text-muted-foreground">{t('name')}</p>
                             <Input
                                 id="name"
                                 value={formData.name}
@@ -127,14 +129,14 @@ export const ProjectTab = observer(() => {
 
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-col gap-2">
-                        <h2 className="text-lg">Commands</h2>
+                        <h2 className="text-lg">{t('commands')}</h2>
                         <p className="text-small text-foreground-secondary">
-                            {"Only update these if you know what you're doing!"}
+                            {t('commandsWarning')}
                         </p>
                     </div>
                     <div className="space-y-4">
                         <div className="flex justify-between items-center">
-                            <p className="text-muted-foreground">Install</p>
+                            <p className="text-muted-foreground">{t('install')}</p>
                             <Input
                                 id="install"
                                 value={formData.install}
@@ -144,7 +146,7 @@ export const ProjectTab = observer(() => {
                             />
                         </div>
                         <div className="flex justify-between items-center">
-                            <p className="text-muted-foreground">Run</p>
+                            <p className="text-muted-foreground">{t('run')}</p>
                             <Input
                                 id="run"
                                 value={formData.run}
@@ -154,7 +156,7 @@ export const ProjectTab = observer(() => {
                             />
                         </div>
                         <div className="flex justify-between items-center">
-                            <p className="text-muted-foreground">Build</p>
+                            <p className="text-muted-foreground">{t('build')}</p>
                             <Input
                                 id="build"
                                 value={formData.build}
@@ -177,7 +179,7 @@ export const ProjectTab = observer(() => {
                         onClick={handleDiscard}
                         disabled={!isDirty || isSaving}
                     >
-                        <span>Discard changes</span>
+                        <span>{t('discard')}</span>
                     </Button>
                     <Button
                         variant="secondary"
@@ -187,7 +189,7 @@ export const ProjectTab = observer(() => {
                         disabled={!isDirty || isSaving}
                     >
                         {isSaving && <Icons.LoadingSpinner className="h-4 w-4 animate-spin" />}
-                        <span>{isSaving ? 'Saving...' : 'Save changes'}</span>
+                        <span>{isSaving ? t('saving') : t('save')}</span>
                     </Button>
                 </div>
             </div>

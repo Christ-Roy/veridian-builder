@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Carousel } from '../carousel';
 import localforage from 'localforage';
 import { AnimatePresence, motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import type { Project } from '@onlook/models';
@@ -24,6 +25,7 @@ import { SquareProjectCard } from './square-project-card';
 const STARRED_TEMPLATES_KEY = 'onlook_starred_templates';
 
 export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: string } = {}) => {
+    const t = useTranslations('pages.projects');
     // Hooks
     const utils = api.useUtils();
     const { data: user } = api.user.get.useQuery();
@@ -114,7 +116,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                 tag: Tags.TEMPLATE,
             });
 
-            toast.success('Removed from templates');
+            toast.success(t('templateRemoved'));
 
             setIsTemplateModalOpen(false);
             setSelectedTemplate(null);
@@ -123,7 +125,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
 
             refetch();
         } catch (error) {
-            toast.error('Failed to update template tag');
+            toast.error(t('templateUpdateFailed'));
         }
     };
 
@@ -178,14 +180,14 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
     }, [filteredAndSortedProjects, filesSortBy, filesOrderBy]);
 
     const sortOptions = [
-        { value: 'Alphabetical', label: 'Alphabetical' },
-        { value: 'Date created', label: 'Date created' },
-        { value: 'Last viewed', label: 'Last viewed' },
+        { value: 'Alphabetical', label: t('sortAlphabetical') },
+        { value: 'Date created', label: t('sortDateCreated') },
+        { value: 'Last viewed', label: t('sortLastViewed') },
     ] as const;
 
     const orderOptions = [
-        { value: 'Oldest first', label: 'Oldest first' },
-        { value: 'Newest first', label: 'Newest first' },
+        { value: 'Oldest first', label: t('orderOldest') },
+        { value: 'Newest first', label: t('orderNewest') },
     ] as const;
 
     useEffect(() => {
@@ -209,7 +211,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
             <div className="flex h-screen w-screen flex-col items-center justify-center">
                 <div className="flex flex-row items-center gap-2">
                     <Icons.LoadingSpinner className="text-foreground-primary h-6 w-6 animate-spin" />
-                    <div className="text-foreground-secondary text-lg">Loading projects...</div>
+                    <div className="text-foreground-secondary text-lg">{t('loading')}</div>
                 </div>
             </div>
         );
@@ -218,9 +220,9 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
     if (projects.length === 0) {
         return (
             <div className="flex h-full w-full flex-col items-center justify-center gap-4">
-                <div className="text-foreground-secondary text-xl">No projects found</div>
+                <div className="text-foreground-secondary text-xl">{t('noProjects')}</div>
                 <div className="text-md text-foreground-tertiary">
-                    Create a new project to get started
+                    {t('createToStart')}
                 </div>
                 <div className="flex justify-center">
                     <Button
@@ -233,7 +235,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                         ) : (
                             <Icons.Plus className="h-4 w-4" />
                         )}
-                        Create blank project
+                        {t('createBlank')}
                     </Button>
                 </div>
             </div>
@@ -253,7 +255,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
             <div className="mx-auto w-full max-w-6xl overflow-x-visible">
                 <div className="mb-12 overflow-x-visible">
                     <h2 className="text-foreground mb-[12px] text-2xl font-normal">
-                        Recent projects
+                        {t('recent')}
                     </h2>
 
                     <Carousel gap="gap-4" className="h-[202px] pb-4">
@@ -268,10 +270,10 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                                 >
                                     <div className="text-center">
                                         <div className="text-foreground-secondary text-base">
-                                            No projects found
+                                            {t('noProjects')}
                                         </div>
                                         <div className="text-foreground-tertiary text-sm">
-                                            Try adjusting your search terms
+                                            {t('adjustSearch')}
                                         </div>
                                     </div>
                                 </motion.div>
@@ -309,7 +311,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                                                 ) : (
                                                     <Icons.Plus className="mb-1 h-7 w-7" />
                                                 )}
-                                                <span className="text-sm">Create</span>
+                                                <span className="text-sm">{t('create')}</span>
                                             </div>
                                         </button>
                                     </motion.div>,
@@ -362,14 +364,14 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
 
                 <div>
                     <div className="mb-[12px] flex items-center justify-between">
-                        <h2 className="text-foreground text-2xl font-normal">Projects</h2>
+                        <h2 className="text-foreground text-2xl font-normal">{t('title')}</h2>
                         <div className="flex items-center gap-2">
                             <button
                                 onClick={() =>
                                     setLayoutMode((m) => (m === 'masonry' ? 'grid' : 'masonry'))
                                 }
                                 className="hover:bg-secondary text-foreground-tertiary hover:text-foreground rounded p-2 transition-colors"
-                                aria-label="Toggle layout"
+                                aria-label={t('toggleLayout')}
                             >
                                 {layoutMode === 'masonry' ? (
                                     <Icons.LayoutWindow className="h-5 w-5" />
@@ -404,7 +406,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                                         >
                                             <div className="p-2">
                                                 <div className="text-foreground-tertiary mb-2 px-2 text-xs font-medium">
-                                                    Sort by
+                                                    {t('sortBy')}
                                                 </div>
                                                 {sortOptions.map((option) => (
                                                     <button
@@ -426,7 +428,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                                                 <div className="border-border my-2 border-t"></div>
 
                                                 <div className="text-foreground-tertiary mb-2 px-2 text-xs font-medium">
-                                                    Order
+                                                    {t('order')}
                                                 </div>
                                                 {orderOptions.map((option) => (
                                                     <button
@@ -493,7 +495,7 @@ export const SelectProject = ({ externalSearchQuery }: { externalSearchQuery?: s
                     onClose={handleCloseTemplateModal}
                     title={selectedTemplate.name}
                     description={
-                        selectedTemplate.metadata?.description || 'No description available'
+                        selectedTemplate.metadata?.description || t('noDescription')
                     }
                     image={
                         selectedTemplate.metadata?.previewImg?.url ||

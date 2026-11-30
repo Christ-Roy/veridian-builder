@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useState } from 'react';
@@ -88,6 +89,7 @@ interface ProjectCreationProviderProps {
 }
 
 export const ProjectCreationProvider = ({ children, totalSteps }: ProjectCreationProviderProps) => {
+    const t = useTranslations('pages.importFlow');
     const router = useRouter();
     const [currentStep, setCurrentStep] = useState(0);
     const [projectData, setProjectDataState] = useState<Partial<Project>>({
@@ -170,7 +172,7 @@ export const ProjectCreationProvider = ({ children, totalSteps }: ProjectCreatio
             router.push(`${Routes.PROJECT}/${project.id}`);
         } catch (error) {
             console.error('Error creating project:', error);
-            setError('Failed to create project');
+            setError(t('createFailed'));
             return;
         } finally {
             setIsFinalizing(false);

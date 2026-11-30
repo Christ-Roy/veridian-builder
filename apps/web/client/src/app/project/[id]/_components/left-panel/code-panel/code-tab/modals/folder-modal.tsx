@@ -11,6 +11,7 @@ import { Input } from '@onlook/ui/input';
 import { Label } from '@onlook/ui/label';
 import { cn } from '@onlook/ui/utils';
 import path from 'path';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 interface FolderModalProps {
@@ -28,6 +29,7 @@ export const FolderModal = ({
     onSuccess,
     onCreateFolder,
 }: FolderModalProps) => {
+    const t = useTranslations('leftPanel');
 
     const [name, setName] = useState('');
     const [currentPath, setCurrentPath] = useState(basePath);
@@ -60,7 +62,7 @@ export const FolderModal = ({
             onSuccess?.();
         } catch (error) {
             console.error('Failed to create folder:', error);
-            const errorMessage = error instanceof Error ? error.message : 'Failed to create folder';
+            const errorMessage = error instanceof Error ? error.message : t('code.folderModal.failed');
             setWarning(errorMessage);
         } finally {
             setIsLoading(false);
@@ -73,16 +75,16 @@ export const FolderModal = ({
         <Dialog open={show} onOpenChange={(isOpen) => setShow(isOpen)}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Create New Folder</DialogTitle>
+                    <DialogTitle>{t('code.folderModal.title')}</DialogTitle>
                     <DialogDescription>
-                        Create a new folder
+                        {t('code.folderModal.description')}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="grid gap-4 py-4">
                     <div className="space-y-2">
                         <Label htmlFor="path">
-                            Directory Path
+                            {t('code.folderModal.directoryPath')}
                         </Label>
                         <Input
                             id="path"
@@ -93,12 +95,12 @@ export const FolderModal = ({
                             className="text-sm"
                         />
                         <p className="text-xs text-muted-foreground">
-                            Path where the folder will be created
+                            {t('code.folderModal.pathHint')}
                         </p>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="name">
-                            Folder Name
+                            {t('code.folderModal.folderName')}
                         </Label>
                         <Input
                             id="name"
@@ -124,7 +126,7 @@ export const FolderModal = ({
                         )}
                         {fullPath && !warning && (
                             <p className="text-sm text-muted-foreground">
-                                Full path: <code className="bg-background-secondary px-1 py-0.5 rounded text-xs">{fullPath}</code>
+                                {t('code.folderModal.fullPath')} <code className="bg-background-secondary px-1 py-0.5 rounded text-xs">{fullPath}</code>
                             </p>
                         )}
                     </div>
@@ -136,14 +138,14 @@ export const FolderModal = ({
                         onClick={() => setShow(false)}
                         disabled={isLoading}
                     >
-                        Cancel
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         variant="outline"
                         onClick={handleSubmit}
                         disabled={isLoading || !!warning || !name}
                     >
-                        {isLoading ? 'Creating folder...' : 'Create Folder'}
+                        {isLoading ? t('code.folderModal.creating') : t('code.folderModal.create')}
                     </Button>
                 </DialogFooter>
             </DialogContent>

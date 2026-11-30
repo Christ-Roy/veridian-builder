@@ -3,6 +3,7 @@ import { Icons } from '@onlook/ui/icons';
 import { useEffect, useState } from 'react';
 import type { CssValue } from '.';
 import { InputRadio } from '../../inputs/input-radio';
+import { useTranslations } from 'next-intl';
 
 const directionOptions: Record<string, CssValue> = {
     column: { value: 'column', label: 'Vertical', icon: <Icons.ArrowDown className="h-4 w-4" /> },
@@ -10,6 +11,7 @@ const directionOptions: Record<string, CssValue> = {
 };
 
 export const DirectionInput = () => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const [value, setValue] = useState<string>(
         editorEngine.style.selectedStyle?.styles.computed.flexDirection ?? 'column',
@@ -30,7 +32,7 @@ export const DirectionInput = () => {
 
     return (
         <div className="flex items-center gap-0">
-            <span className="text-sm text-muted-foreground w-20">Direction</span>
+            <span className="text-sm text-muted-foreground w-20">{t('editorBar.display.direction')}</span>
             <InputRadio
                 options={Object.values(directionOptions)}
                 value={value}

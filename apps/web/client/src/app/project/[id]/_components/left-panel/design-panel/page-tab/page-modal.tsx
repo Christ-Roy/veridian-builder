@@ -16,6 +16,7 @@ import {
 import { Input } from '@onlook/ui/input';
 import { toast } from '@onlook/ui/sonner';
 import { cn } from '@onlook/ui/utils';
+import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 
 interface PageModalProps {
@@ -33,6 +34,7 @@ export function PageModal({
     baseRoute = '/',
     initialName = '',
 }: PageModalProps) {
+    const t = useTranslations('leftPanel');
     const editorEngine = useEditorEngine();
     const [pageName, setPageName] = useState('');
     const [warning, setWarning] = useState('');
@@ -46,9 +48,9 @@ export function PageModal({
     }, [baseRoute, pageName, mode]);
     const [isComposing, setIsComposing] = useState(false);
 
-    const title = mode === 'create' ? 'Create a New Page' : 'Rename Page';
-    const buttonText = mode === 'create' ? 'Create Page' : 'Rename Page';
-    const loadingText = mode === 'create' ? 'Creating...' : 'Renaming...';
+    const title = mode === 'create' ? t('pages.modal.createTitle') : t('pages.modal.renameTitle');
+    const buttonText = mode === 'create' ? t('pages.modal.createButton') : t('pages.modal.renameButton');
+    const loadingText = mode === 'create' ? t('pages.modal.creating') : t('pages.modal.renaming');
 
     // Reset page name when modal opens
     useEffect(() => {
@@ -65,12 +67,12 @@ export function PageModal({
 
         const { valid, error } = validateNextJsRoute(pageName);
         if (!valid) {
-            setWarning(error ?? 'Invalid page name');
+            setWarning(error ?? t('pages.modal.invalidName'));
             return;
         }
 
         if (doesRouteExist(editorEngine.pages.tree, fullPath)) {
-            setWarning('This page already exists');
+            setWarning(t('pages.modal.alreadyExists'));
             return;
         }
 
@@ -83,17 +85,17 @@ export function PageModal({
 
             if (mode === 'create') {
                 await editorEngine.pages.createPage(baseRoute, pageName);
-                toast('Page created!');
+                toast(t('pages.modal.created'));
             } else {
                 await editorEngine.pages.renamePage(baseRoute, pageName);
-                toast('Page renamed!');
+                toast(t('pages.modal.renamed'));
             }
 
             setPageName('');
             onOpenChange(false);
         } catch (error) {
             console.error(`Failed to ${mode} page:`, error);
-            setWarning(`Failed to ${mode} page. Please try again.`);
+            setWarning(mode === 'create' ? t('pages.modal.createFailed') : t('pages.modal.renameFailed'));
         } finally {
             setIsLoading(false);
         }
@@ -105,7 +107,7 @@ export function PageModal({
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>
-                        This page will be /{fullPath} on your site
+                        {t('pages.modal.description', { path: fullPath })}
                     </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -119,7 +121,7 @@ export function PageModal({
                             className={cn(
                                 warning && 'border-yellow-300 focus-visible:ring-yellow-300',
                             )}
-                            placeholder="about-us or [blog] for a dynamic page"
+                            placeholder={t('pages.modal.placeholder')}
                             disabled={isLoading}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter' && !isComposing) {
@@ -143,7 +145,7 @@ export function PageModal({
                         onClick={() => onOpenChange(false)}
                         disabled={isLoading}
                     >
-                        Cancel
+                        {t('common.cancel')}
                     </Button>
                     <Button
                         variant="outline"

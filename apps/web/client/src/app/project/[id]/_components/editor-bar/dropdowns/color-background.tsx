@@ -11,8 +11,10 @@ import { HoverOnlyTooltip } from '../hover-tooltip';
 import { ColorPickerContent } from '../inputs/color-picker';
 import { ToolbarButton } from '../toolbar-button';
 import { hasGradient } from '../utils/gradient';
+import { useTranslations } from 'next-intl';
 
 export const ColorBackground = observer(() => {
+    const t = useTranslations('editorChrome');
     const editorEngine = useEditorEngine();
     const initialColor = editorEngine.style.selectedStyle?.styles.computed.backgroundColor;
     const backgroundImage = editorEngine.style.selectedStyle?.styles.computed.backgroundImage;
@@ -39,7 +41,7 @@ export const ColorBackground = observer(() => {
         <div className="flex flex-col gap-2">
             <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
                 <HoverOnlyTooltip
-                    content="Background Color"
+                    content={t('editorBar.backgroundColor')}
                     side="bottom"
                     className="mt-1"
                     hideArrow

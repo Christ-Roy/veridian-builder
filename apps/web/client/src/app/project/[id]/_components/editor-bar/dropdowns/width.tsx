@@ -10,8 +10,10 @@ import { useDropdownControl } from '../hooks/use-dropdown-manager';
 import { HoverOnlyTooltip } from '../hover-tooltip';
 import { InputDropdown } from '../inputs/input-dropdown';
 import { ToolbarButton } from '../toolbar-button';
+import { useTranslations } from 'next-intl';
 
 export const Width = observer(() => {
+    const t = useTranslations('editorChrome');
     const { dimensionState, handleDimensionChange, handleUnitChange, handleLayoutChange } =
         useDimensionControl('width');
 
@@ -21,7 +23,7 @@ export const Width = observer(() => {
 
     return (
         <DropdownMenu open={isOpen} onOpenChange={onOpenChange} modal={false}>
-            <HoverOnlyTooltip content="Width" side="bottom" className="mt-1" hideArrow disabled={isOpen}>
+            <HoverOnlyTooltip content={t('editorBar.width')} side="bottom" className="mt-1" hideArrow disabled={isOpen}>
                 <DropdownMenuTrigger asChild>
                     <ToolbarButton
                         isOpen={isOpen}
@@ -37,7 +39,7 @@ export const Width = observer(() => {
             <DropdownMenuContent align="start" className="w-[260px] mt-1 p-3 rounded-lg space-y-3">
                 <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-white">Width</span>
+                        <span className="text-sm text-muted-white">{t('editorBar.width')}</span>
                         <InputDropdown
                             value={dimensionState.width.num ?? 0}
                             unit={dimensionState.width.unit}
@@ -49,7 +51,7 @@ export const Width = observer(() => {
                         />
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">Min</span>
+                        <span className="text-sm text-muted-foreground">{t('editorBar.min')}</span>
                         <InputDropdown
                             value={dimensionState.minWidth.num ?? 0}
                             unit={dimensionState.minWidth.unit}
@@ -61,7 +63,7 @@ export const Width = observer(() => {
                         />
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-sm text-muted-foreground">Max</span>
+                        <span className="text-sm text-muted-foreground">{t('editorBar.max')}</span>
                         <InputDropdown
                             value={dimensionState.maxWidth.num ?? 0}
                             unit={dimensionState.maxWidth.unit}
