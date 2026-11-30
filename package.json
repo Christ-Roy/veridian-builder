@@ -21,7 +21,7 @@
         "build": "bun --filter @onlook/web build:client",
         "start": "bun --filter @onlook/web start:client",
         "dev": "bun --filter @onlook/web dev",
-        "test": "(cd apps/web/client && bun test) && (cd packages/parser && bun test) && (cd packages/utility && bun test) && (cd apps/atelier && bun run test) && node --experimental-strip-types --test apps/relais/test/*.test.mts",
+        "test": "(cd apps/web/client && bun test) && (cd packages/parser && bun test) && (cd packages/utility && bun test) && (cd apps/atelier && bun run test) && node --experimental-strip-types --test --test-timeout=60000 apps/relais/test/*.test.mts",
         "docs": "bun --filter @onlook/docs dev",
         "dev:admin": "bun --filter @onlook/admin dev",
         "db:gen": "bun --filter @onlook/db db:gen",

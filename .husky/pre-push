@@ -12,8 +12,11 @@ if [ -x "$G" ]; then
 else
     echo "gardes : NON ABOUTI, introuvable sur cette machine ($G) ; vérification du dépôt seule." >&2
 fi
-if command -v lourd-si-bastion >/dev/null 2>&1; then
-    lourd-si-bastion sh scripts/verifier.sh
+# Le PATH de git ne contient pas toujours ~/bin : le 30/11, la vérification a tourné SUR le bastion (et s'y est figée
+# 4 h) faute de trouver lourd-si-bastion. Chemin absolu en repli.
+L="$(command -v lourd-si-bastion 2>/dev/null || echo "$HOME/bin/lourd-si-bastion")"
+if [ -x "$L" ]; then
+    "$L" sh scripts/verifier.sh
 else
     sh scripts/verifier.sh
 fi
