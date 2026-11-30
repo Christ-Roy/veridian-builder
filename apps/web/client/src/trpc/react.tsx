@@ -4,7 +4,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createTRPCReact } from '@trpc/react-query';
 import { type inferRouterInputs, type inferRouterOutputs } from '@trpc/server';
 import { useState } from 'react';
-import { type AppRouter } from '~/server/api/root';
+import type { AppRouter } from '~/server/api/root';
 import { links } from './helpers';
 import { createQueryClient } from './query-client';
 
