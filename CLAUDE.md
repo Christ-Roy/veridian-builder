@@ -14,7 +14,7 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
   Aucun mot de passe, Google ou code local. Plans lus au Hub : `provisionne_max` (tout illimité) ou freemium tout ouvert.
 - IA : jamais d'appel direct à un fournisseur. Relais du Hub `/api/ia/v1` (compatible OpenAI, JWT d'identité
   `iss veridian-builder`, `initiative: utilisateur`) ; seul point d'entrée : « Connecter Claude » (contrat Hub §5.24.2).
-  Tout refus du relais s'affiche en clair (message du Hub, lien vers l'espace IA).
+  Tout refus du relais s'affiche en clair (message du Hub, lien vers l'espace IA)
 - Cible de Robert (30/11), LOT DE TÊTE dès que l'atelier tourne : « Connecter Claude » = le binaire Claude Code, non
   modifié, lancé à l'initiative de l'utilisateur DANS l'atelier `builder-projet` du projet, qui y édite les fichiers
   comme Onlook desktop en local. Reprendre son pont (`apps/studio/src/main/claude`, `agent-host/claude-connection.ts`,
