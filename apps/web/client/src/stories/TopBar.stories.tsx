@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { TopBarPresentation } from '@/app/projects/_components/top-bar-presentation';
 import type { User } from '@onlook/models';
-import { fn } from '@storybook/test';
+import { fn } from 'storybook/test';
 
 /**
  * TopBar displays the main navigation bar with logo, search, create dropdown, and user avatar.
