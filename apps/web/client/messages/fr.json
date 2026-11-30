@@ -1336,5 +1336,16 @@
             "deploymentCancelled": "Déploiement annulé",
             "cancelFailed": "Échec de l'annulation du déploiement"
         }
+    },
+    "publication": {
+        "published": "Site publié",
+        "publishedDescription": "En ligne à {url}",
+        "publishFailed": "Échec de la publication",
+        "unpublished": "Site dépublié",
+        "unpublishFailed": "Échec de la dépublication",
+        "domainUnavailable": "Le domaine personnalisé n’est pas encore disponible",
+        "cancelUnavailable": "Annulation impossible : la publication est un seul envoi",
+        "statusLive": "Site en ligne",
+        "statusUnpublished": "Site dépublié"
     }
 }

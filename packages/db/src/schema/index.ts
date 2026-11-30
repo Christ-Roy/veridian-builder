@@ -5,5 +5,6 @@ export * from './feedback';
 export * from './hub';
 export * from './project';
 export * from './storage';
+export * from './publication';
 export * from './subscription';
 export * from './user';

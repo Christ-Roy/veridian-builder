@@ -34,7 +34,9 @@ import { IA_MODELES, LLMProvider, ProjectCreateRequestStatus, ProjectRole } from
 import { contexteIaDe } from '@/server/ia/contexte';
 import { getScreenshotPath } from '@onlook/utility';
 import { generateText } from 'ai';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, count, eq, ne } from 'drizzle-orm';
+import { depasse, PLANS } from '@/lib/plans';
+import { niveauDeUtilisateur } from '@/server/publication/plans';
 import { z } from 'zod';
 import { projectCreateRequestRouter } from './createRequest';
 import { fork } from './fork';
@@ -143,6 +145,19 @@ export const projectRouter = createTRPCRouter({
                 .optional(),
         }))
         .mutation(async ({ ctx, input }) => {
+            // Limite de projets du plan (lib/plans.ts) : seuls les projets dont l'utilisateur est propriétaire comptent.
+            const niveau = await niveauDeUtilisateur(ctx.db, ctx.user.orgs.map((o) => o.id));
+            const [ligne] = await ctx.db
+                .select({ total: count() })
+                .from(userProjects)
+                .where(and(eq(userProjects.userId, ctx.user.id), eq(userProjects.role, ProjectRole.OWNER)));
+            if (depasse(niveau, 'projets', Number(ligne?.total ?? 0))) {
+                throw new TRPCError({
+                    code: 'FORBIDDEN',
+                    message: `Limite de ${PLANS[niveau].projets} projets atteinte pour le plan ${niveau}`,
+                });
+            }
+
             return await ctx.db.transaction(async (tx) => {
                 // 1. Insert the new project
                 const [newProject] = await tx.insert(projects).values(input.project).returning();

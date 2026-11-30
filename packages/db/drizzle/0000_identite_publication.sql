@@ -5,10 +5,6 @@ CREATE TYPE "public"."verification_request_status" AS ENUM('pending', 'verified'
 CREATE TYPE "public"."deployment_status" AS ENUM('pending', 'in_progress', 'completed', 'failed', 'cancelled');--> statement-breakpoint
 CREATE TYPE "public"."deployment_type" AS ENUM('preview', 'custom', 'unpublish_preview', 'unpublish_custom');--> statement-breakpoint
 CREATE TYPE "public"."project_create_status" AS ENUM('pending', 'completed', 'failed');--> statement-breakpoint
-CREATE TYPE "public"."price_keys" AS ENUM('PRO_MONTHLY_TIER_1', 'PRO_MONTHLY_TIER_2', 'PRO_MONTHLY_TIER_3', 'PRO_MONTHLY_TIER_4', 'PRO_MONTHLY_TIER_5', 'PRO_MONTHLY_TIER_6', 'PRO_MONTHLY_TIER_7', 'PRO_MONTHLY_TIER_8', 'PRO_MONTHLY_TIER_9', 'PRO_MONTHLY_TIER_10', 'PRO_MONTHLY_TIER_11');--> statement-breakpoint
-CREATE TYPE "public"."product_type" AS ENUM('free', 'pro');--> statement-breakpoint
-CREATE TYPE "public"."scheduled_subscription_action" AS ENUM('price_change', 'cancellation');--> statement-breakpoint
-CREATE TYPE "public"."subscription_status" AS ENUM('active', 'canceled');--> statement-breakpoint
 CREATE TYPE "public"."usage_types" AS ENUM('message', 'deployment');--> statement-breakpoint
 CREATE TYPE "public"."project_role" AS ENUM('owner', 'admin');--> statement-breakpoint
 CREATE TABLE "canvas" (
@@ -220,68 +216,32 @@ CREATE TABLE "fichiers" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "legacy_subscriptions" (
-	"email" text PRIMARY KEY NOT NULL,
-	"stripe_coupon_id" text NOT NULL,
-	"stripe_promotion_code_id" text NOT NULL,
-	"stripe_promotion_code" text NOT NULL,
-	"redeem_at" timestamp with time zone,
-	"redeem_by" timestamp with time zone
-);
---> statement-breakpoint
-CREATE TABLE "prices" (
+CREATE TABLE "publication_fichiers" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"product_id" uuid NOT NULL,
-	"price_key" "price_keys" NOT NULL,
-	"monthly_message_limit" integer NOT NULL,
-	"stripe_price_id" text NOT NULL,
-	CONSTRAINT "prices_stripe_price_id_unique" UNIQUE("stripe_price_id")
+	"publication_id" uuid NOT NULL,
+	"version" integer NOT NULL,
+	"chemin" text NOT NULL,
+	"type_mime" text NOT NULL,
+	"contenu" "bytea" NOT NULL,
+	"taille" integer NOT NULL,
+	"empreinte" text NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "products" (
+ALTER TABLE "publication_fichiers" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
+CREATE TABLE "publications" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"name" text NOT NULL,
-	"type" "product_type" NOT NULL,
-	"stripe_product_id" text NOT NULL,
-	CONSTRAINT "products_stripe_product_id_unique" UNIQUE("stripe_product_id")
+	"projet_id" uuid NOT NULL,
+	"slug" text NOT NULL,
+	"version" integer NOT NULL,
+	"version_precedente" integer,
+	"etat" text NOT NULL,
+	"auteur_id" uuid,
+	"publie_le" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "rate_limits" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"user_id" uuid NOT NULL,
-	"subscription_id" uuid NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"started_at" timestamp with time zone NOT NULL,
-	"ended_at" timestamp with time zone NOT NULL,
-	"max" integer NOT NULL,
-	"left" integer DEFAULT 0 NOT NULL,
-	"carry_over_key" uuid NOT NULL,
-	"carry_over_total" integer DEFAULT 0 NOT NULL,
-	"stripe_subscription_item_id" text NOT NULL
-);
---> statement-breakpoint
-CREATE TABLE "subscriptions" (
-	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
-	"user_id" uuid NOT NULL,
-	"product_id" uuid NOT NULL,
-	"price_id" uuid NOT NULL,
-	"started_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"ended_at" timestamp with time zone,
-	"status" "subscription_status" DEFAULT 'active' NOT NULL,
-	"stripe_customer_id" text NOT NULL,
-	"stripe_subscription_id" text NOT NULL,
-	"stripe_subscription_item_id" text NOT NULL,
-	"stripe_subscription_schedule_id" text,
-	"stripe_current_period_start" timestamp with time zone NOT NULL,
-	"stripe_current_period_end" timestamp with time zone NOT NULL,
-	"scheduled_action" "scheduled_subscription_action",
-	"scheduled_price_id" uuid,
-	"scheduled_change_at" timestamp with time zone,
-	CONSTRAINT "subscriptions_stripe_subscription_id_unique" UNIQUE("stripe_subscription_id"),
-	CONSTRAINT "subscriptions_stripe_subscription_item_id_unique" UNIQUE("stripe_subscription_item_id")
-);
---> statement-breakpoint
+ALTER TABLE "publications" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 CREATE TABLE "usage_records" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -313,7 +273,6 @@ CREATE TABLE "users" (
 	"dernier_acces" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"stripe_customer_id" text,
 	"github_installation_id" text
 );
 --> statement-breakpoint
@@ -355,13 +314,9 @@ ALTER TABLE "project_invitations" ADD CONSTRAINT "project_invitations_inviter_id
 ALTER TABLE "project_settings" ADD CONSTRAINT "project_settings_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "fichiers" ADD CONSTRAINT "fichiers_project_id_projects_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "fichiers" ADD CONSTRAINT "fichiers_proprietaire_id_users_hub_user_id_fk" FOREIGN KEY ("proprietaire_id") REFERENCES "public"."users"("hub_user_id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "prices" ADD CONSTRAINT "prices_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "rate_limits" ADD CONSTRAINT "rate_limits_user_id_users_hub_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("hub_user_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "rate_limits" ADD CONSTRAINT "rate_limits_subscription_id_subscriptions_id_fk" FOREIGN KEY ("subscription_id") REFERENCES "public"."subscriptions"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_user_id_users_hub_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("hub_user_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_price_id_prices_id_fk" FOREIGN KEY ("price_id") REFERENCES "public"."prices"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_scheduled_price_id_prices_id_fk" FOREIGN KEY ("scheduled_price_id") REFERENCES "public"."prices"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "publication_fichiers" ADD CONSTRAINT "publication_fichiers_publication_id_publications_id_fk" FOREIGN KEY ("publication_id") REFERENCES "public"."publications"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE "publications" ADD CONSTRAINT "publications_projet_id_projects_id_fk" FOREIGN KEY ("projet_id") REFERENCES "public"."projects"("id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE "publications" ADD CONSTRAINT "publications_auteur_id_users_hub_user_id_fk" FOREIGN KEY ("auteur_id") REFERENCES "public"."users"("hub_user_id") ON DELETE set null ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "usage_records" ADD CONSTRAINT "usage_records_user_id_users_hub_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("hub_user_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "user_settings" ADD CONSTRAINT "user_settings_user_id_users_hub_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("hub_user_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "user_canvases" ADD CONSTRAINT "user_canvases_user_id_users_hub_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("hub_user_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
@@ -376,5 +331,8 @@ CREATE UNIQUE INDEX "branches_default_per_project_ux" ON "branches" USING btree 
 CREATE INDEX "project_invitations_invitee_email_project_id_idx" ON "project_invitations" USING btree ("invitee_email","project_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "fichiers_bucket_chemin_idx" ON "fichiers" USING btree ("bucket","chemin");--> statement-breakpoint
 CREATE INDEX "fichiers_projet_idx" ON "fichiers" USING btree ("project_id");--> statement-breakpoint
-CREATE INDEX "rate_limits_user_time_idx" ON "rate_limits" USING btree ("user_id","started_at","ended_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "publication_fichiers_version_chemin_unique" ON "publication_fichiers" USING btree ("publication_id","version","chemin");--> statement-breakpoint
+CREATE INDEX "publication_fichiers_publication_version_idx" ON "publication_fichiers" USING btree ("publication_id","version");--> statement-breakpoint
+CREATE UNIQUE INDEX "publications_projet_unique" ON "publications" USING btree ("projet_id");--> statement-breakpoint
+CREATE UNIQUE INDEX "publications_slug_unique" ON "publications" USING btree ("slug");--> statement-breakpoint
 CREATE INDEX "usage_records_user_time_idx" ON "usage_records" USING btree ("user_id","timestamp");
