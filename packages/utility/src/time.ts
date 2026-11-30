@@ -101,7 +101,11 @@ const UNITES_DEPUIS: [Intl.RelativeTimeFormatUnit, number][] = [
  * Date relative lisible, dans la langue de l'interface (« il y a 36 minutes »). `timeAgo` rendait « 36m » pour les
  * minutes ET les mois, suivi d'un « ago » en dur.
  */
-export const depuis = (date: string | Date, locale = 'fr', maintenant: Date = new Date()): string => {
+export const depuis = (
+    date: string | Date,
+    locale = 'fr',
+    maintenant: Date = new Date(),
+): string => {
     const secondes = Math.round((maintenant.getTime() - new Date(date).getTime()) / 1000);
     const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
     for (const [unite, duree] of UNITES_DEPUIS) {
