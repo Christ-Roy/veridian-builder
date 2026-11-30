@@ -35,7 +35,7 @@ export type ResultatJeton =
           clientName?: string;
           /** « utilisateur » quand l'appel naît d'un geste de la personne (approbation au Hub) */
           initiative?: string;
-          /** identifiant de l'approbation donnée par l'utilisateur à CETTE écriture (à usage unique) */
+          /** identifiant de la question de l'utilisateur dans l'atelier du Hub (claim `tour`, alias `approbation`) */
           approbation?: string;
       }
     | {
@@ -53,6 +53,9 @@ export type ResultatJeton =
               | 'jti_absent'
               | 'cle_inconnue';
       };
+
+const identifiantGeste = (v: unknown): string | undefined =>
+    typeof v === 'string' && v.length > 0 && v.length <= 128 ? v : undefined;
 
 export async function verifierJetonHub(token: string, config: ConfigJeton): Promise<ResultatJeton> {
     if (typeof token !== 'string' || token.split('.').length !== 3)
@@ -96,12 +99,7 @@ export async function verifierJetonHub(token: string, config: ConfigJeton): Prom
         jti: charge.jti,
         clientName: typeof charge.client_name === 'string' ? charge.client_name : undefined,
         initiative: typeof charge.initiative === 'string' ? charge.initiative : undefined,
-        approbation:
-            typeof charge.approbation === 'string' &&
-            charge.approbation.length > 0 &&
-            charge.approbation.length <= 128
-                ? charge.approbation
-                : undefined,
+        approbation: identifiantGeste(charge.tour) ?? identifiantGeste(charge.approbation),
     };
 }
 
@@ -112,7 +110,11 @@ export async function verifierJetonHub(token: string, config: ConfigJeton): Prom
 export const MAX_JTI = 20_000;
 export class RegistreJti {
     private readonly vus = new Map<string, number>();
-    constructor(private readonly maintenant: () => number = Date.now) {}
+    constructor(
+        private readonly maintenant: () => number = Date.now,
+        /** fenêtre de mémoire ; par défaut la durée de vie du jeton plus la tolérance d'horloge */
+        private readonly fenetreMs: number = (DUREE_JETON_MAX_S + TOLERANCE_HORLOGE_S) * 1000,
+    ) {}
 
     /** true si le jti est neuf (et le retient), false si déjà vu dans la fenêtre. */
     premier(jti: string): boolean {
@@ -123,7 +125,7 @@ export class RegistreJti {
             const plusAncien = this.vus.keys().next().value;
             if (plusAncien !== undefined) this.vus.delete(plusAncien);
         }
-        this.vus.set(jti, t + (DUREE_JETON_MAX_S + TOLERANCE_HORLOGE_S) * 1000);
+        this.vus.set(jti, t + this.fenetreMs);
         return true;
     }
 

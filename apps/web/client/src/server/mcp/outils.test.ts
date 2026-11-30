@@ -82,7 +82,7 @@ function monde(): Monde {
             return { agentUrl: 'http://demon.test', apercuUrl: 'https://p.test', jeton: 'j' };
         },
         atelierOuvertPour: async () => porteOuverte,
-        approbations: new RegistreJti(() => horloge.t.getTime()),
+        approbations: new RegistreJti(() => horloge.t.getTime(), 24 * 3600_000),
     });
     return { etat, appels, horloge, outils, ctx: { sub: ALICE, tenantId: ESPACE_A } };
 }
@@ -212,18 +212,20 @@ describe('outils MCP : écriture approuvée hors de Builder (fenêtre du Hub)', 
     const ecrire = (ctx: Contexte) =>
         appeler(m, 'builder.fichier_ecrire', { projet: P1, chemin: 'a.txt', contenu: 'x' }, ctx);
 
-    it('approbation de l utilisateur signée par le Hub : l écriture passe, dans un tour fermé aussitôt', async () => {
-        const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'appro-1' };
+    it('question de l utilisateur dans l atelier du Hub : ses écritures passent, dans UN tour Builder', async () => {
+        const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'question-1' };
         expect(await code(ecrire(ctx))).toBe('ok');
-        expect(m.appels.some((a) => a.chemin === '/v1/fs/write')).toBe(true);
+        expect(await code(ecrire(ctx))).toBe('ok');
+        expect(m.appels.filter((a) => a.chemin === '/v1/fs/write').length).toBe(2);
         expect(m.etat.tours.length).toBe(1);
-        expect(m.etat.tours[0]!.fermeLe).not.toBeNull();
     });
 
-    it('approbation rejouée : refusée', async () => {
-        const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'appro-2' };
+    it('question déjà vue dont le tour est fermé (expiré) : refusée, rien n est rouvert', async () => {
+        const ctx = { ...m.ctx, initiative: 'utilisateur', approbation: 'question-2' };
         expect(await code(ecrire(ctx))).toBe('ok');
+        m.horloge.t = new Date(m.horloge.t.getTime() + DUREE_TOUR_MS + 60_000);
         expect(await code(ecrire(ctx))).toBe('tour_requis');
+        expect(m.etat.tours.length).toBe(1);
     });
 
     it('approbation sans initiative utilisateur : refusée', async () => {

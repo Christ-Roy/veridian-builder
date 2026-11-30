@@ -25,8 +25,9 @@ export const dynamic = 'force-dynamic';
 
 const APPELS_PAR_MINUTE = 120;
 const registreJti = new RegistreJti();
-// Approbations du Hub déjà consommées : même fenêtre que le jti (durée de vie du jeton).
-const approbations = new RegistreJti();
+// Questions de l'utilisateur (claim `tour` du Hub) qui ont déjà ouvert un tour Builder : retenues 24 h, pour qu'une
+// question dont le tour a expiré n'en rouvre jamais un.
+const approbations = new RegistreJti(Date.now, 24 * 3600_000);
 const limite = new LimiteDebit({ capacite: APPELS_PAR_MINUTE, fenetreMs: 60_000 });
 let cles: JWTVerifyGetKey | null = null;
 

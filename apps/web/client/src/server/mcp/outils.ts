@@ -14,7 +14,7 @@ import { normaliserChemin, normaliserDossier } from './chemin';
 import { appelDemon } from './demon';
 import { CONTENU_MAX_OCTETS } from './limites';
 import { McpErreur } from './protocole';
-import { enregistrerEcriture, exigerTour, fermerTour, ouvrirTour } from './tours';
+import { enregistrerEcriture, exigerTour, ouvrirTour } from './tours';
 
 /** Contenu renvoyé par builder.fichier_lire : au-delà, tronqué avec un avis (sorties bornées). */
 export const LECTURE_MAX_CARACTERES = 12_000;
@@ -30,7 +30,7 @@ export interface DepsOutils {
     ) => Promise<{ agentUrl: string; apercuUrl: string; jeton: string }>;
     /** porte d'accès à l'atelier pour ce compte (porte.ts : provisionne_max ou liste ATELIER_COMPTES_AUTORISES) */
     atelierOuvertPour: (sub: string) => Promise<boolean>;
-    /** approbations du Hub déjà consommées (une approbation = une écriture ; rejeu refusé) */
+    /** questions de l'utilisateur (claim `tour` du Hub) qui ont déjà ouvert un tour Builder : jamais une seconde fois */
     approbations: { premier(id: string): boolean };
 }
 
@@ -179,10 +179,11 @@ export function creerOutils(deps: DepsOutils): Outil[] {
                 });
                 await enregistrerEcriture(tours, tour, chemin, octets);
             };
-            // Deux sources d'autorisation (Hub, 30/11) : un tour ouvert par Builder (message dans son chat), OU une
-            // approbation que l'utilisateur a donnée à CETTE écriture dans une autre fenêtre (claims signés par le
-            // Hub, à usage unique). L'approbation ouvre un tour d'une seule écriture, fermé aussitôt : commit
-            // (annulable) et journal comme un tour du chat. Sinon : refus, avant tout appel à l'atelier.
+            // Deux sources d'autorisation (Hub et Robert, 30/11, « simple, Lovable-like ») : un tour ouvert par
+            // Builder (message dans son chat), OU une question de l'utilisateur dans l'atelier du Hub (claims signés
+            // `initiative: utilisateur` + `tour`). Le premier appel d'une question ouvre un tour Builder (commit
+            // annulable, journal, 10 min glissantes) ; ses écritures suivantes y passent. Une question déjà vue dont
+            // le tour est fermé ne rouvre rien. Sinon : refus, avant tout appel à l'atelier.
             const approuvee =
                 ctx.initiative === 'utilisateur' && typeof ctx.approbation === 'string';
             const ouvert = await deps.entrepot.tourOuvert(
@@ -194,12 +195,7 @@ export function creerOutils(deps: DepsOutils): Outil[] {
             if (ouvert) {
                 await ecrireDans(await exigerTour(tours, porteur(ctx), a.projet));
             } else if (approuvee && deps.approbations.premier(ctx.approbation!)) {
-                const tour = await ouvrirTour(tours, porteur(ctx), a.projet);
-                try {
-                    await ecrireDans(tour);
-                } finally {
-                    await fermerTour(tours, porteur(ctx), a.projet);
-                }
+                await ecrireDans(await ouvrirTour(tours, porteur(ctx), a.projet));
             } else {
                 await exigerTour(tours, porteur(ctx), a.projet); // lève tour_requis
             }
