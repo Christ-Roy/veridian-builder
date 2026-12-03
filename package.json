@@ -46,5 +46,8 @@
         "@onlook/eslint": "*",
         "husky": "^9.1.7"
     },
+    "overrides": {
+        "cross-spawn": "^7.1.2"
+    },
     "packageManager": "bun@1.3.1"
 }
