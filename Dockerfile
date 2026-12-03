@@ -38,6 +38,9 @@ ENV NODE_ENV=production \
 
 RUN groupadd --system --gid 1001 nextjs && useradd --system --uid 1001 --gid nextjs --no-create-home nextjs
 
+# VER-266 : npm/npx ne servent pas en exécution ; leur copie embarquée de cross-spawn 7.0.6 portait CVE-2026-137199.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
 COPY --from=build --chown=nextjs:nextjs /app/apps/web/client/.next/standalone ./
 COPY --from=build --chown=nextjs:nextjs /opt/migrer /opt/migrer
 # Relais des ateliers (apps/relais, TypeScript sans transpilation) : lancé par la tâche builder-relais du job, jamais par défaut.
