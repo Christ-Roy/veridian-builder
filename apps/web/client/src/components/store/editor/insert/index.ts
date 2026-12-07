@@ -262,7 +262,7 @@ export class InsertManager {
         this.insertImageElement(frame, location, imageData);
     }
 
-    private async updateImageSource(
+    async updateImageSource(
         frame: FrameData,
         targetElement: DomElement,
         imageData: ImageContentData,

@@ -20,6 +20,13 @@ test('le gabarit déclare ce que next dev exige pour un projet TypeScript', () =
     }
 });
 
+test('le gabarit a une image servie par le projet : l édition sur place la remplace au double-clic (07/12)', () => {
+    const page = readFileSync(join(racine, 'template', 'app', 'page.tsx'), 'utf8');
+    const src = page.match(/<img[^>]*src="\/([^"]+)"/)?.[1];
+    assert.ok(src, 'aucune <img src="/…"> dans le gabarit');
+    assert.ok(readFileSync(join(racine, 'template', 'public', src)).length > 0, `public/${src} absent du gabarit`);
+});
+
 test("le gabarit charge le préchargement de l'éditeur, servi par le projet lui-même", () => {
     const layout = readFileSync(join(racine, 'template', 'app', 'layout.tsx'), 'utf8');
     assert.match(layout, /<Script[^>]*src="\/onlook-preload-script\.js"[^>]*id="onlook-preload-script"/);

@@ -7,7 +7,7 @@ import { toast } from '@onlook/ui/sonner';
 import { cn } from '@onlook/ui/utils';
 import throttle from 'lodash/throttle';
 import { observer } from 'mobx-react-lite';
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { RightClickMenu } from '../../right-click-menu';
 import { useTranslations } from 'next-intl';
 
@@ -18,6 +18,24 @@ export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, is
     const getFrameData: () => FrameData | null = useCallback(() => {
         return editorEngine.frames.get(frame.id);
     }, [editorEngine.frames, frame.id]);
+
+    // Remplacement d'image au double-clic : un champ fichier caché, ouvert par le geste de l'utilisateur.
+    const choixImage = useRef<HTMLInputElement>(null);
+    const imageCible = useRef<{ frameData: FrameData; element: DomElement } | null>(null);
+    const remplacerImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const fichier = e.target.files?.[0];
+        const cible = imageCible.current;
+        e.target.value = '';
+        imageCible.current = null;
+        if (!fichier || !cible) return;
+        try {
+            await editorEngine.image.remplacerParFichier(cible.frameData, cible.element, fichier);
+            toast.success(t('canvas.imageRemplacee'));
+        } catch (error) {
+            console.error('Remplacement d image impossible :', error);
+            toast.error(t('canvas.imageEchec'));
+        }
+    };
 
     const getRelativeMousePosition = useCallback(
         (e: React.MouseEvent<HTMLDivElement>): ElementPosition => {
@@ -80,11 +98,17 @@ export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, is
                         }
                         break;
                     case MouseAction.DOUBLE_CLICK:
-                        if (el.oid) {
-                            editorEngine.ide.openCodeBlock(el.oid);
-                        } else {
-                            toast.error(t('canvas.elementNotInCode'));
-                            return;
+                        // Édition sur place, LA fonction du produit (Robert, 29/11). L'amont d'Onlook (#2883, 09/2025)
+                        // ouvrait le code au double-clic : Robert cliquait un titre et tombait dans le code (07/12).
+                        // Image : choix d'un fichier qui la remplace. Texte : édition dans l'aperçu. Le code reste au
+                        // clic droit (« Voir le code »).
+                        if (el.tagName.toLowerCase() === 'img') {
+                            imageCible.current = { frameData, element: el };
+                            choixImage.current?.click();
+                            break;
+                        }
+                        if (!(await editorEngine.text.start(el, frameData.view))) {
+                            toast.info(t('canvas.texteNonEditable'));
                         }
                         break;
                 }
@@ -220,6 +244,15 @@ export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, is
     };
 
     return (
+        <>
+        <input
+            ref={choixImage}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            data-veridian-choix-image
+            onChange={(e) => void remplacerImage(e)}
+        />
         <RightClickMenu>
             <div
                 className={gestureScreenClassName}
@@ -234,5 +267,6 @@ export const GestureScreen = observer(({ frame, isResizing }: { frame: Frame, is
                 onDrop={handleDrop}
             ></div>
         </RightClickMenu>
+        </>
     );
 });

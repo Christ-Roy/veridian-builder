@@ -808,6 +808,9 @@
             "managePages": "Gérer les pages",
             "elementNotInCode": "Élément introuvable dans le panneau de code",
             "dropFailed": "Impossible de déposer l'élément",
+            "texteNonEditable": "Ce texte ne se modifie pas sur place : demandez à l'IA, ou ouvrez le code (clic droit).",
+            "imageRemplacee": "Image remplacée",
+            "imageEchec": "Impossible de remplacer l'image",
             "unknownError": "Erreur inconnue"
         },
         "chat": {

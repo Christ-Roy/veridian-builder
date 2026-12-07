@@ -291,6 +291,94 @@ try {
             if (demon !== 'open') throw new Error(`WebSocket du démon : ${demon} (HMR : ${hmr})`);
             return `WebSocket démon : open ; HMR : ${hmr}`;
         });
+
+        // PARCOURS_INLINE=1 : l'édition sur place, LA fonction du produit (Robert, 29/11 ; bug du 07/12 : le double-clic
+        // ouvrait le code). Double-clic sur le titre de l'aperçu, frappe, le texte change dans l'aperçu ET dans le fichier
+        // de l'atelier ; double-clic sur le logo, un fichier choisi le remplace dans l'aperçu et dans le code.
+        if (process.env.PARCOURS_INLINE === '1') {
+            const selCadre = 'iframe[src^="https://p-"]';
+            const cadre = page.frameLocator(selCadre);
+            const capture = (nom) => page.screenshot({ path: path.join(OUT, nom) }).catch(() => undefined);
+            const fichierAtelier = async (chemin) => {
+                const r = await lancer('cat', ['cat', chemin]);
+                return String(JSON.parse(r.corps || '{}').stdout ?? '');
+            };
+            const attendre = async (test, ms) => {
+                const fin = Date.now() + ms;
+                while (Date.now() < fin) {
+                    if (await test().catch(() => false)) return true;
+                    await page.waitForTimeout(2000);
+                }
+                return false;
+            };
+            const doubleClic = async (loc) => {
+                const b = await loc.boundingBox();
+                if (!b) throw new Error('élément sans boîte dans l’aperçu');
+                const x = b.x + b.width / 2;
+                const y = b.y + b.height / 2;
+                await page.mouse.move(x, y);
+                await page.waitForTimeout(400);
+                await page.mouse.dblclick(x, y);
+            };
+            await etape(page, 'inline-texte', async () => {
+                const titre = cadre.locator('h1').first();
+                await titre.waitFor({ timeout: 60_000 });
+                const oid = await titre.getAttribute('data-oid');
+                await capture('inline-texte-avant.png');
+                await doubleClic(titre);
+                await page.waitForTimeout(2500);
+                await capture('inline-texte-double-clic.png');
+                const editeur = page.locator('[contenteditable="true"]').first();
+                const enEdition = await editeur.isVisible().catch(() => false);
+                const codeOuvert = await page.locator('.cm-editor').first().isVisible().catch(() => false);
+                if (!enEdition) {
+                    throw faux(`double-clic sur le titre : pas d'édition sur place (${codeOuvert ? 'le code s’est ouvert' : 'rien'} ; data-oid ${oid ?? 'absent'})`);
+                }
+                const nouveau = 'Titre modifié sur place';
+                await page.keyboard.press('Control+A');
+                await page.keyboard.type(nouveau);
+                await page.waitForTimeout(800);
+                // Fin de l'édition : un clic sur le paragraphe de l'aperçu (le moteur termine l'édition en cours).
+                const para = await cadre.locator('p').first().boundingBox();
+                if (para) await page.mouse.click(para.x + para.width / 2, para.y + para.height / 2);
+                const dansApercu = await attendre(async () => (await titre.innerText()).includes(nouveau), 30_000);
+                if (!dansApercu) throw faux('le titre de l’aperçu n’a pas pris le nouveau texte');
+                const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes(nouveau), 90_000);
+                await capture('inline-texte-apres.png');
+                if (!dansFichier) throw faux('aperçu changé mais app/page.tsx de l’atelier n’a pas le nouveau texte');
+                return `double-clic sur le titre (data-oid ${oid ?? 'absent'}), « ${nouveau} » tapé : aperçu et app/page.tsx de l’atelier à jour`;
+            });
+            await etape(page, 'inline-image', async () => {
+                const image = cadre.locator('img').first();
+                if (!(await image.count())) throw faux('aucune image dans l’aperçu (gabarit sans logo ?)');
+                const avant = await image.getAttribute('src');
+                await capture('inline-image-avant.png');
+                // PNG 64x64 généré ici (aucun fichier externe) : un carré orangé.
+                const zlib = createRequire(import.meta.url)('node:zlib');
+                const crc = (b) => { let c, t = []; for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } let r = 0xffffffff; for (const x of b) r = t[(r ^ x) & 0xff] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
+                const bloc = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+                const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(64, 0); ihdr.writeUInt32BE(64, 4); ihdr[8] = 8; ihdr[9] = 2;
+                const ligne = Buffer.concat([Buffer.from([0]), Buffer.alloc(64 * 3, Buffer.from([234, 88, 12]))]);
+                const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(Buffer.concat(Array(64).fill(ligne)))), bloc('IEND', Buffer.alloc(0))]);
+                const [choix] = await Promise.all([
+                    page.waitForEvent('filechooser', { timeout: 15_000 }).catch(() => null),
+                    doubleClic(image),
+                ]);
+                if (!choix) {
+                    const codeOuvert = await page.locator('.cm-editor').first().isVisible().catch(() => false);
+                    throw faux(`double-clic sur l’image : aucun choix de fichier (${codeOuvert ? 'le code s’est ouvert' : 'rien'})`);
+                }
+                await choix.setFiles({ name: 'parcours-image.png', mimeType: 'image/png', buffer: png });
+                const dansApercu = await attendre(async () => ((await image.getAttribute('src')) ?? '').includes('parcours-image'), 60_000);
+                await page.waitForTimeout(1500);
+                await capture('inline-image-apres.png');
+                if (!dansApercu) throw faux(`src de l’image inchangé dans l’aperçu (${avant})`);
+                const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes('parcours-image.png'), 90_000);
+                if (!dansFichier) throw faux('aperçu changé mais app/page.tsx de l’atelier n’a pas le nouveau src');
+                const envoye = await fichierAtelier('public/parcours-image.png');
+                return `double-clic sur le logo, fichier choisi : src ${avant} → /parcours-image.png dans l’aperçu et app/page.tsx (public/parcours-image.png : ${envoye.length > 0 ? 'présent' : 'ABSENT'})`;
+            });
+        }
     }
 
     // PARCOURS_SANS_IA=1 : question SANS IA branchée. Le relais refuse (pas_de_branchement) : le chat doit afficher le

@@ -1,8 +1,10 @@
-import type { ActionTarget, ImageContentData } from '@onlook/models';
+import { DefaultSettings } from '@onlook/constants';
+import type { ActionTarget, DomElement, ImageContentData } from '@onlook/models';
 import { convertToBase64DataUrl, getBaseName, getMimeType, isImageFile, sanitizeFilename, stripImageFolderPrefix } from '@onlook/utility';
 import { makeAutoObservable } from 'mobx';
 import path from 'path';
 import type { EditorEngine } from '../engine';
+import type { FrameData } from '../frames';
 
 export class ImageManager {
     private _imagePaths: string[] = [];
@@ -114,6 +116,19 @@ export class ImageManager {
             console.error('Error uploading image:', error);
             throw error;
         }
+    }
+
+    /**
+     * Remplace une image de l'aperçu par un fichier choisi par l'utilisateur (double-clic sur l'image) : le fichier est
+     * envoyé dans le dossier public du projet, puis le `src` de l'élément est réécrit dans le code (même action que le
+     * dépôt d'une image du panneau Images sur un <img>).
+     */
+    async remplacerParFichier(frame: FrameData, element: DomElement, file: File): Promise<void> {
+        await this.upload(file, DefaultSettings.IMAGE_FOLDER);
+        const chemin = path.join(DefaultSettings.IMAGE_FOLDER, sanitizeFilename(file.name));
+        const contenu = await this.readImageContent(chemin);
+        if (!contenu) throw new Error(`image envoyée illisible : ${chemin}`);
+        await this.editorEngine.insert.updateImageSource(frame, element, contenu);
     }
 
     search(name: string) {

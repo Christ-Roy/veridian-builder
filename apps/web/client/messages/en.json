@@ -808,6 +808,9 @@
             "managePages": "Manage Pages",
             "elementNotInCode": "Cannot find element in code panel",
             "dropFailed": "Failed to drop element",
+            "texteNonEditable": "This text can't be edited in place: ask the AI, or open the code (right click).",
+            "imageRemplacee": "Image replaced",
+            "imageEchec": "Failed to replace the image",
             "unknownError": "Unknown error"
         },
         "chat": {

@@ -21,7 +21,8 @@ export class TextEditingManager {
         return this.targetDomEl;
     }
 
-    async start(el: DomElement, frameView: IFrameView): Promise<void> {
+    /** Démarre l'édition sur place ; rend faux si le texte ne s'édite pas sur place (pas du texte simple). */
+    async start(el: DomElement, frameView: IFrameView): Promise<boolean> {
         try {
             const isEditable = (await frameView.isChildTextEditable(el.oid ?? '')) as
                 | boolean
@@ -69,8 +70,10 @@ export class TextEditingManager {
                 },
                 isComponent,
             );
+            return true;
         } catch (error) {
             console.error('Error starting text edit:', error);
+            return false;
         }
     }
 
