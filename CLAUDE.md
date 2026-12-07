@@ -25,11 +25,11 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
-## État au 30/11/2026 : en ligne, parcours de base
+## État au 07/12/2026 : en ligne, parcours de base
 
 `builder.app.veridian.site` tourne (job Nomad `builder`, `deploy/builder.nomad.hcl`, migrations en prestart) et se
 déploie seul à chaque push sur `main` (CI : vérification, build, image GHCR, verbe `veridian-ci-deploy builder`).
-Preuve navigateur : `PARCOURS_IA=1 scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai du coffre, captures
+Preuve navigateur : `PARCOURS_IA=1` (ou `PARCOURS_INLINE=1`) `scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai du coffre, captures
 dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet créé supprimé en fin de passage).
 
 | Lot | État | Reste |
@@ -39,7 +39,8 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 | IA | relais du Hub allumé ; clé d'API prouvée ; abonnement Claude servi par le Hub (outils de l'app exécutés dans le navigateur) ; édition par le chat prouvée sur l'aperçu réel | essai d'édition de Robert sur son abonnement |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
-| Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, éditeur utilisable sur l'aperçu réel (atelier-11 : CORS du démon, attente du démon prêt), arrêt sur inactivité, purge du dossier à la suppression (arrêt par le démon puis `builder-purge`), git et `.gitignore` du projet, commandes composées par `sh -c` ; `oom_score_adj = 1000`, réservation 768 Mo (mesure infra : ≈ 750 Mo au repos, pic 1 141) | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
+| Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, aperçu réel, arrêt sur inactivité, purge à la suppression (démon puis `builder-purge`), git du projet ; `oom_score_adj = 1000`, réservation 768 Mo (mesure infra : ≈ 750 Mo au repos, pic 1 141) | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
+| Édition sur place | double-clic : texte édité dans l'aperçu (ProseMirror, police du site, un envoi à la fois), image remplacée par choix de fichier (taille et alt gardés) ; jamais le code (garde `test/frame/double-clic.test.ts`) ; prouvé le 07/12 (inline-apres5) | la sélection saute sur la page après le remplacement d'image |
 | MCP d'app (`/api/mcp`) et tours | inscrit au Hub (ES256, jeton ≤ 300 s, `tenant_id` exigé) ; lecture et écriture prouvées par le Hub sur l'abonnement de Robert, dans l'atelier de la branche par défaut (`rattachement.ts`), atelier éteint réveillé (85 s) ; un tour par message, fermé quand la réponse n'attend plus d'outil, commit de fin avant fermeture, récapitulatif et « Annuler ce tour » prouvés en prod (edition-15 : aperçu réel revenu) | — |
 
 ## Décisions et dépendances en attente
