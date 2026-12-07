@@ -465,7 +465,8 @@
         "editor": {
             "startError": "Erreur au démarrage du projet : {error}",
             "goHome": "Aller à l'accueil",
-            "loading": "Chargement du projet..."
+            "loading": "Chargement du projet...",
+            "reconnexion": "Session expirée : reconnexion…"
         },
         "import": {
             "cancel": "Annuler",

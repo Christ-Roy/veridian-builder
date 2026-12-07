@@ -465,7 +465,8 @@
         "editor": {
             "startError": "Error starting project: {error}",
             "goHome": "Go to home",
-            "loading": "Loading project..."
+            "loading": "Loading project...",
+            "reconnexion": "Session expired: signing you back in…"
         },
         "import": {
             "cancel": "Cancel",

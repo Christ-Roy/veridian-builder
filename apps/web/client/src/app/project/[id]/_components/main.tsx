@@ -55,6 +55,15 @@ export const Main = observer(() => {
         };
     }, []);
 
+    // Session révoquée : la reconnexion par le Hub est en cours (trpc/session-perdue.ts), pas d'écran d'erreur.
+    if (error === 'UNAUTHORIZED') {
+        return (
+            <div className="h-screen w-screen flex items-center justify-center" data-veridian-reconnexion>
+                <div className="text-xl text-foreground-secondary">{t('reconnexion')}</div>
+            </div>
+        );
+    }
+
     if (error) {
         return (
             <div className="h-screen w-screen flex items-center justify-center gap-2 flex-col">
