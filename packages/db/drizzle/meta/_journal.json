@@ -22,6 +22,13 @@
       "when": 1796037107367,
       "tag": "0002_hub_tenant_tours",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796672864206,
+      "tag": "0003_boutiques",
+      "breakpoints": true
     }
   ]
 }

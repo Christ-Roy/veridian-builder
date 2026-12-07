@@ -15,6 +15,7 @@ import {
     userRouter,
 } from './routers';
 import { branchRouter } from './routers/project/branch';
+import { boutiqueRouter } from './routers/boutique';
 import { tourRouter } from './routers/tour';
 
 /**
@@ -24,6 +25,7 @@ import { tourRouter } from './routers/tour';
  */
 export const appRouter = createTRPCRouter({
     sandbox: sandboxRouter,
+    boutique: boutiqueRouter,
     user: userRouter,
     invitation: invitationRouter,
     project: projectRouter,

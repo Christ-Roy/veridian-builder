@@ -310,7 +310,8 @@
                     },
                     "brand": "Brand",
                     "branches": "Branches",
-                    "apps": "Apps"
+                    "apps": "Apps",
+                    "donnees": "Data"
                 }
             }
         },
@@ -1359,5 +1360,52 @@
         "cancelUnavailable": "Cancelling is not possible: publication is a single request",
         "statusLive": "Site live",
         "statusUnpublished": "Site unpublished"
+    },
+    "donnees": {
+        "titre": "Shop",
+        "chargement": "Loading the shop…",
+        "nonConfiguree": "Shops are not configured on this server yet.",
+        "relierTitre": "Connect a shop",
+        "relierAide": "Builder becomes the shop's back office: it talks to its API with the site's private key, stored encrypted and never sent to the browser.",
+        "relier": "Connect",
+        "relieeOk": "Shop {site} connected",
+        "envoi": "Sending…",
+        "echec": "The shop refused",
+        "vues": {
+            "produits": "Products",
+            "commandes": "Orders",
+            "clients": "Customers",
+            "utilisateurs": "Users"
+        },
+        "statuts": {
+            "publie": "Published",
+            "brouillon": "Draft"
+        },
+        "nombreProduits": "{n, plural, =0 {No products} one {# product} other {# products}}",
+        "ajouter": "Add",
+        "ajouterTitre": "New product",
+        "modifierTitre": "Edit product",
+        "enregistrer": "Save",
+        "annuler": "Cancel",
+        "cree": "Product added",
+        "modifie": "Product updated",
+        "prixInvalide": "Invalid price: an amount like 12.50",
+        "imageEchec": "Image not uploaded",
+        "aucuneCommande": "No orders yet.",
+        "aucunClient": "No customers yet.",
+        "aucunUtilisateur": "No users.",
+        "champs": {
+            "api": "API address",
+            "site": "Site identifier",
+            "clePublique": "Public key",
+            "clePrivee": "Private key",
+            "nom": "Name",
+            "slug": "Address (slug)",
+            "prix": "Price (€)",
+            "description": "Description",
+            "vendable": "Sellable online",
+            "statut": "Status",
+            "image": "Image"
+        }
     }
 }

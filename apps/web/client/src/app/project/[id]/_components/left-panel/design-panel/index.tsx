@@ -7,6 +7,7 @@ import { observer } from 'mobx-react-lite';
 import { useTranslations } from 'next-intl';
 import { BranchesTab } from './branches-tab';
 import { BrandTab } from './brand-tab';
+import { DonneesTab } from './donnees-tab';
 import { HelpButton } from './help-button';
 import { ImagesTab } from './image-tab';
 import { LayersTab } from './layers-tab';
@@ -44,6 +45,11 @@ const tabs: {
             value: LeftPanelTabValue.BRANCHES,
             icon: <Icons.Branch className="w-5 h-5" />,
             label: transKeys.editor.panels.layers.tabs.branches,
+        },
+        {
+            value: LeftPanelTabValue.DONNEES,
+            icon: <Icons.Cube className="w-5 h-5" />,
+            label: transKeys.editor.panels.layers.tabs.donnees,
         },
     ];
 
@@ -139,6 +145,7 @@ export const DesignPanel = observer(() => {
                             {selectedTab === LeftPanelTabValue.PAGES && <PagesTab />}
                             {selectedTab === LeftPanelTabValue.IMAGES && <ImagesTab />}
                             {selectedTab === LeftPanelTabValue.BRANCHES && <BranchesTab />}
+                            {selectedTab === LeftPanelTabValue.DONNEES && <DonneesTab />}
                         </div>
                     </div>
 

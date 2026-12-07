@@ -32,6 +32,10 @@ export const env = createEnv({
         ATELIER_DEMON_URL_MODELE: z.string().optional(),
         // Domaine de l'aperçu des ateliers (p-<projet>.<domaine>), facultatif : sans lui, pas d'atelier.
         APERCU_DOMAINE: z.string().optional(),
+        // Boutiques (docs/CONTRAT-BOUTIQUE.md) : clé maîtresse du chiffrement des clés privées (32 octets base64,
+        // Variable Nomad) et origines d'API autorisées (borne anti-SSRF). Sans clé, le panneau Données est éteint.
+        BOUTIQUES_CLE: z.string().optional(),
+        BOUTIQUES_API_AUTORISEES: z.string().optional(),
 
         // Stripe
         STRIPE_WEBHOOK_SECRET: z.string().optional(),
@@ -93,6 +97,8 @@ export const env = createEnv({
         RESEND_API_KEY: process.env.RESEND_API_KEY,
         NEXT_PUBLIC_FEATURE_COLLABORATION: process.env.NEXT_PUBLIC_FEATURE_COLLABORATION,
         APERCU_DOMAINE: process.env.APERCU_DOMAINE,
+        BOUTIQUES_CLE: process.env.BOUTIQUES_CLE,
+        BOUTIQUES_API_AUTORISEES: process.env.BOUTIQUES_API_AUTORISEES,
 
         // Identité (Hub OIDC), base et Hub
         OIDC_ISSUER: process.env.OIDC_ISSUER,

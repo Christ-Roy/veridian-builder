@@ -310,7 +310,8 @@
                     },
                     "brand": "Marque",
                     "branches": "Branches",
-                    "apps": "Applications"
+                    "apps": "Applications",
+                    "donnees": "Données"
                 }
             }
         },
@@ -1359,5 +1360,52 @@
         "cancelUnavailable": "Annulation impossible : la publication est un seul envoi",
         "statusLive": "Site en ligne",
         "statusUnpublished": "Site dépublié"
+    },
+    "donnees": {
+        "titre": "Boutique",
+        "chargement": "Chargement de la boutique…",
+        "nonConfiguree": "Les boutiques ne sont pas encore configurées sur ce serveur.",
+        "relierTitre": "Relier une boutique",
+        "relierAide": "Builder devient le back-office de la boutique : il parle à son API avec la clé privée du site, gardée chiffrée et jamais envoyée au navigateur.",
+        "relier": "Relier",
+        "relieeOk": "Boutique {site} reliée",
+        "envoi": "Envoi…",
+        "echec": "La boutique a refusé",
+        "vues": {
+            "produits": "Produits",
+            "commandes": "Commandes",
+            "clients": "Clients",
+            "utilisateurs": "Utilisateurs"
+        },
+        "statuts": {
+            "publie": "Publié",
+            "brouillon": "Brouillon"
+        },
+        "nombreProduits": "{n, plural, =0 {Aucun produit} one {# produit} other {# produits}}",
+        "ajouter": "Ajouter",
+        "ajouterTitre": "Nouveau produit",
+        "modifierTitre": "Modifier le produit",
+        "enregistrer": "Enregistrer",
+        "annuler": "Annuler",
+        "cree": "Produit ajouté",
+        "modifie": "Produit modifié",
+        "prixInvalide": "Prix invalide : un montant comme 12,50",
+        "imageEchec": "Image non envoyée",
+        "aucuneCommande": "Aucune commande pour l'instant.",
+        "aucunClient": "Aucun client pour l'instant.",
+        "aucunUtilisateur": "Aucun utilisateur.",
+        "champs": {
+            "api": "Adresse de l'API",
+            "site": "Identifiant du site",
+            "clePublique": "Clé publique",
+            "clePrivee": "Clé privée",
+            "nom": "Nom",
+            "slug": "Adresse (slug)",
+            "prix": "Prix (€)",
+            "description": "Description",
+            "vendable": "Vendable en ligne",
+            "statut": "Statut",
+            "image": "Image"
+        }
     }
 }
