@@ -27,6 +27,8 @@ const APERCU_DELAI_MS = Number(process.env.APERCU_DELAI_MS ?? 600_000);
 let iaBranchee = false;
 // Projet créé par CE passage : supprimé en fin de parcours, même en échec (le compte freemium plafonne à 3 projets).
 let projetCree = '';
+/** nom du produit d'essai créé sur la boutique démo (PARCOURS_DONNEES) : repassé en brouillon dans le finally */
+let produitEssai = '';
 let apercuSandbox = '';
 mkdirSync(OUT, { recursive: true });
 
@@ -448,6 +450,7 @@ try {
             const toastDe = (texte) => page.getByText(texte).first();
             const horodatage = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
             const nom = `Table d'essai ${horodatage}`;
+            produitEssai = nom;
             const slug = `table-d-essai-${horodatage}`;
             const zlib = createRequire(import.meta.url)('node:zlib');
             const crc = (b) => { let c, t = []; for (let k = 0; k < 256; k++) { c = k; for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[k] = c >>> 0; } let r = 0xffffffff; for (const x of b) r = t[(r ^ x) & 0xff] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
@@ -735,6 +738,27 @@ try {
             .delete(`${HUB}/api/ia/branchement?fournisseur=${IA_FOURNISSEUR}`, { headers: { Origin: HUB } })
             .catch((e) => ({ ok: () => false, status: () => String(e) }));
         console.log(`débranchement IA : ${rep.ok() ? 'fait' : `ÉCHEC ${rep.status()} : retirer à la main`}`);
+    }
+    // Le produit d'essai ne reste jamais publié sur la boutique démo, même si une étape a échoué : PATCH de gestion
+    // direct (pas de DELETE au contrat), avec la clé du site passée en mémoire.
+    if (produitEssai && process.env.BOUTIQUE_CLE_PRIVEE) {
+        const P = 'https://passerelle.veridian.site';
+        const h = { 'x-site-cle': process.env.BOUTIQUE_CLE_PRIVEE };
+        try {
+            const liste = await (await fetch(`${P}/v1/gestion/produits?limite=100`, { headers: h })).json();
+            for (const pr of liste.produits ?? []) {
+                if (pr.nom !== produitEssai || pr.statut !== 'publie') continue;
+                const r = await fetch(`${P}/v1/gestion/produits/${pr.id}`, {
+                    method: 'PATCH',
+                    headers: { ...h, 'x-acteur': 'parcours-builder nettoyage@veridian.site', 'content-type': 'application/json' },
+                    body: JSON.stringify({ statut: 'brouillon', si_maj_le: pr.maj_le }),
+                });
+                console.log(`produit d'essai ${pr.id} en brouillon : ${r.status}`);
+                journal.push({ etape: 'nettoyage-produit', etat: r.ok ? 'VRAI' : 'NON_ABOUTI', detail: `${pr.id} ${r.status}`, url: '', capture: '' });
+            }
+        } catch (e) {
+            journal.push({ etape: 'nettoyage-produit', etat: 'NON_ABOUTI', detail: String(e), url: '', capture: '' });
+        }
     }
     // PARCOURS_GARDER=1 : le projet reste (diagnostic des tours en base et dans l atelier). PARCOURS_SUPPRIMER=<id,id>
     // supprime au passage suivant les projets gardés avant, par le même chemin : aucune suppression à la main.

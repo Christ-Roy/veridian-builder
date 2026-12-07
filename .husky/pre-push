@@ -27,9 +27,16 @@ fi
 python3 scripts/gardes/variables-nomad.py deploy/*.nomad.hcl || { echo "variables Nomad : REFUS (voir ci-dessus)" >&2; exit 1; }
 # Le PATH de git ne contient pas toujours ~/bin : le 30/11, la vérification a tourné SUR le bastion (et s'y est figée
 # 4 h) faute de trouver lourd-si-bastion. Chemin absolu en repli.
-L="$(command -v lourd-si-bastion 2>/dev/null || echo "$HOME/bin/lourd-si-bastion")"
+# 07/12 : lourd-si-bastion laissait tourner eslint SUR le bastion quand sa charge passait sous le nombre de coeurs
+# (mesure de la parente : eslint a 103 % de CPU, bastion a 9,7 de charge). Regle de Robert du 27/11 : le bastion ne
+# calcule pas, meme court. Sur toute machine de la flotte (lourd present), la verification part sur un noeud ; ailleurs
+# (poste sans lourd), elle tourne sur place. lourd qui ne lance rien (255) = NON ABOUTI, jamais un passage silencieux.
+L="$(command -v lourd 2>/dev/null || echo "$HOME/bin/lourd")"
 if [ -x "$L" ]; then
     "$L" sh scripts/verifier.sh
+    rc=$?
+    [ "$rc" -eq 255 ] && { echo "pre-push : NON ABOUTI, lourd n'a rien fait tourner (255) ; relancer le push" >&2; exit 2; }
+    exit "$rc"
 else
     sh scripts/verifier.sh
 fi
