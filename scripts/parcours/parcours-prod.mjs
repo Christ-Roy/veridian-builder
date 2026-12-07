@@ -341,6 +341,11 @@ try {
                 if (!pret) throw new Error('éditeur pas prêt en 3 min (voile ou data-oid absent) : NON ABOUTI');
                 await page.waitForTimeout(1500);
                 const oid = await titre.getAttribute('data-oid');
+                // Style rendu du titre (taille, graisse, visibilité) : il doit être le même après la saisie (relecture de la
+                // parente du 07/12 : titre vu plus petit et maigre après l'édition).
+                const styleTitre = () => titre.evaluate((e) => { const s = getComputedStyle(e); return `${s.fontSize} ${s.fontWeight} ${s.color}`; });
+                const styleAvant = await styleTitre();
+                const classesAvant = await titre.getAttribute('class');
                 await capture('inline-texte-avant.png');
                 // Éditeur sur place : ProseMirror superposé à l'aperçu (CodeMirror, l'éditeur de code, est aussi contenteditable).
                 const editeur = page.locator('.ProseMirror[contenteditable="true"]').first();
@@ -373,9 +378,21 @@ try {
                 const dansApercu = await attendre(async () => (await titre.innerText()).includes(nouveau), 30_000);
                 if (!dansApercu) throw faux(`le titre de l’aperçu n’a pas pris le nouveau texte (lu : « ${(await titre.innerText().catch(() => '?')).trim()} »)`);
                 const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes(nouveau), 90_000);
+                await page.waitForTimeout(3000);
                 await capture('inline-texte-apres.png');
                 if (!dansFichier) throw faux('aperçu changé mais app/page.tsx de l’atelier n’a pas le nouveau texte');
-                return `double-clic sur le titre (${essais} essai(s), data-oid ${oid ?? 'absent'}), « ${nouveau} » tapé : aperçu et app/page.tsx de l’atelier à jour`;
+                // Après l'écriture et le rechargement à chaud : le texte reste visible et complet, le style est intact.
+                const texteFinal = (await titre.innerText().catch(() => '')).trim();
+                if (texteFinal !== nouveau) throw faux(`après l’écriture, le titre affiche « ${texteFinal} » au lieu de « ${nouveau} »`);
+                const styleApres = await styleTitre();
+                if (styleApres !== styleAvant) throw faux(`style du titre changé : ${styleAvant} → ${styleApres}`);
+                const code = await fichierAtelier('app/page.tsx');
+                const baliseH1 = (code.match(/<h1[^>]*>[^<]*<\/h1>/s) ?? [''])[0];
+                const classesCode = (baliseH1.match(/className="([^"]*)"/) ?? [, ''])[1];
+                if (!classesAvant || !classesAvant.split(/\s+/).filter((c) => !c.startsWith('data-')).every((c) => classesCode.split(/\s+/).includes(c))) {
+                    throw faux(`classes du h1 perdues dans app/page.tsx : « ${classesAvant} » → « ${classesCode} »`);
+                }
+                return `double-clic sur le titre (${essais} essai(s), data-oid ${oid ?? 'absent'}), « ${nouveau} » tapé : aperçu et app/page.tsx à jour, texte complet, style inchangé (${styleApres}), classes « ${classesCode} » gardées`;
             });
             await etape(page, 'inline-image', async () => {
                 const image = cadre.locator('img').first();
