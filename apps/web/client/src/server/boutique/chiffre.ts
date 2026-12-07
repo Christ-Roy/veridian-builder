@@ -6,53 +6,79 @@
  * clés déjà gardées : il faut alors relier les boutiques.
  * Format : `v1.<iv>.<tag>.<chiffré>` en base64url ; la version permet une rotation sans ambiguïté.
  */
-import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from 'node:crypto';
+import {
+  createCipheriv,
+  createDecipheriv,
+  hkdfSync,
+  randomBytes,
+} from "node:crypto";
 
-const VERSION = 'v1';
+const VERSION = "v1";
 
 export class CleMaitreAbsente extends Error {
-    readonly nom = 'CleMaitreAbsente';
+  readonly nom = "CleMaitreAbsente";
 }
 
 export function cleMaitre(brute: string | undefined): Buffer {
-    if (!brute) throw new CleMaitreAbsente('BOUTIQUES_CLE absente : boutiques désactivées');
-    const cle = Buffer.from(brute, 'base64');
-    if (cle.length !== 32) throw new CleMaitreAbsente('BOUTIQUES_CLE doit faire 32 octets en base64');
-    return cle;
+  if (!brute)
+    throw new CleMaitreAbsente("BOUTIQUES_CLE absente : boutiques désactivées");
+  const cle = Buffer.from(brute, "base64");
+  if (cle.length !== 32)
+    throw new CleMaitreAbsente("BOUTIQUES_CLE doit faire 32 octets en base64");
+  return cle;
 }
 
-const DOMAINE_HKDF = 'veridian-builder/boutiques/v1';
+const DOMAINE_HKDF = "veridian-builder/boutiques/v1";
 
 /** Clé maîtresse depuis l'environnement : BOUTIQUES_CLE, sinon dérivée d'ATELIER_SECRET ; lève si aucune. */
-export function cleMaitreDepuisEnv(env: Record<string, string | undefined>): Buffer {
-    if (env.BOUTIQUES_CLE) return cleMaitre(env.BOUTIQUES_CLE);
-    const secret = env.ATELIER_SECRET;
-    if (!secret || secret.length < 32) throw new CleMaitreAbsente('ni BOUTIQUES_CLE ni ATELIER_SECRET : boutiques désactivées');
-    return Buffer.from(hkdfSync('sha256', secret, Buffer.alloc(0), DOMAINE_HKDF, 32));
+interface EnvBoutiques {
+  BOUTIQUES_CLE?: string;
+  ATELIER_SECRET?: string;
 }
 
-export function boutiquesConfigurees(env: Record<string, string | undefined>): boolean {
-    try {
-        cleMaitreDepuisEnv(env);
-        return true;
-    } catch {
-        return false;
-    }
+export function cleMaitreDepuisEnv(env: EnvBoutiques): Buffer {
+  if (env.BOUTIQUES_CLE) return cleMaitre(env.BOUTIQUES_CLE);
+  const secret = env.ATELIER_SECRET;
+  if (!secret || secret.length < 32)
+    throw new CleMaitreAbsente(
+      "ni BOUTIQUES_CLE ni ATELIER_SECRET : boutiques désactivées",
+    );
+  return Buffer.from(
+    hkdfSync("sha256", secret, Buffer.alloc(0), DOMAINE_HKDF, 32),
+  );
+}
+
+export function boutiquesConfigurees(env: EnvBoutiques): boolean {
+  try {
+    cleMaitreDepuisEnv(env);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function chiffrer(cle: Buffer, clair: string): string {
-    const iv = randomBytes(12);
-    const c = createCipheriv('aes-256-gcm', cle, iv);
-    const chiffre = Buffer.concat([c.update(clair, 'utf8'), c.final()]);
-    const tag = c.getAuthTag();
-    return [VERSION, iv.toString('base64url'), tag.toString('base64url'), chiffre.toString('base64url')].join('.');
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", cle, iv);
+  const chiffre = Buffer.concat([c.update(clair, "utf8"), c.final()]);
+  const tag = c.getAuthTag();
+  return [
+    VERSION,
+    iv.toString("base64url"),
+    tag.toString("base64url"),
+    chiffre.toString("base64url"),
+  ].join(".");
 }
 
 /** Lève si le texte a été altéré, vient d'une autre clé ou n'est pas au format. */
 export function dechiffrer(cle: Buffer, scelle: string): string {
-    const [version, iv, tag, chiffre] = scelle.split('.');
-    if (version !== VERSION || !iv || !tag || chiffre === undefined) throw new Error('format de clé chiffrée inconnu');
-    const d = createDecipheriv('aes-256-gcm', cle, Buffer.from(iv, 'base64url'));
-    d.setAuthTag(Buffer.from(tag, 'base64url'));
-    return Buffer.concat([d.update(Buffer.from(chiffre, 'base64url')), d.final()]).toString('utf8');
+  const [version, iv, tag, chiffre] = scelle.split(".");
+  if (version !== VERSION || !iv || !tag || chiffre === undefined)
+    throw new Error("format de clé chiffrée inconnu");
+  const d = createDecipheriv("aes-256-gcm", cle, Buffer.from(iv, "base64url"));
+  d.setAuthTag(Buffer.from(tag, "base64url"));
+  return Buffer.concat([
+    d.update(Buffer.from(chiffre, "base64url")),
+    d.final(),
+  ]).toString("utf8");
 }

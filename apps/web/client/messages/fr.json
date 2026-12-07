@@ -1406,6 +1406,7 @@
             "vendable": "Vendable en ligne",
             "statut": "Statut",
             "image": "Image"
-        }
+        },
+        "compteClient": "{commandes, plural, =0 {aucune commande} one {# commande} other {# commandes}}, {demandes, plural, =0 {aucune demande} one {# demande} other {# demandes}}"
     }
 }

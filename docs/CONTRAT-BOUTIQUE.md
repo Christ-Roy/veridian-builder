@@ -37,8 +37,8 @@ Une boutique qui ne suit pas ce contrat n'est pas éditable dans Builder. C'est 
 
 | Champ | Type | Règle |
 |---|---|---|
-| `id` | texte | stable, jamais régénéré (un panier le référence) ; fixé à la création |
-| `slug` | texte | `^[a-z0-9]+(-[a-z0-9]+)*$`, 1 à 80, unique dans la boutique ; modifiable (l'`id` reste) |
+| `id` | texte | stable, jamais régénéré (un panier le référence) ; posé par la boutique à la création (`prd_…`), refusé dans le corps |
+| `slug` | texte ou null | `^[a-z0-9]+(-[a-z0-9]+)*$`, 1 à 80, unique dans la boutique, obligatoire à la création ; modifiable (l'`id` reste). `null` seulement pour un produit ancien venu d'un CMS sans adresse : listé en gestion, jamais publié |
 | `nom` | texte | 1 à 200 |
 | `description` | texte | 0 à 5 000, texte brut (pas de HTML) |
 | `prix_cents` | entier | ≥ 0, en centimes, **jamais** un flottant ni un texte libre |
@@ -77,6 +77,14 @@ clé privée vit sous `/v1/gestion/*`, pour qu'aucune route n'ait deux modes d'a
 | `GET /v1/gestion/clients?apres=&limite=` | clients déduits des commandes et des demandes : adresse, nom, nombre de commandes, dernière date (lecture) |
 | `GET /v1/gestion/utilisateurs` | personnes qui administrent la boutique (lecture) |
 | `GET /v1/gestion/journal?apres=&limite=` | le journal des écritures (lecture) |
+
+Formes des listes : `{ produits, suivant }`, `{ commandes, suivant }`, `{ clients, suivant }` (client :
+`adresse`, `nom`, `nombre_commandes`, `nombre_demandes`, `derniere_date`), `{ entrees, suivant }` pour le journal,
+`{ utilisateurs }` (`email`, `autorise`, `derniere_session`). `suivant` vaut `null` sur la dernière page.
+
+La gestion n'a pas de CORS : un appel portant un en-tête `Origin` est refusé (403). Elle ne s'appelle que de
+serveur à serveur. Débit : 120 requêtes par minute par clé en gestion, 300 par minute par IP et par site en lecture
+publique.
 
 Pas de `DELETE` : on retire un produit en le repassant en `brouillon`. Une suppression ne se rattrape pas, un
 brouillon si.

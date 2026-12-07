@@ -1406,6 +1406,7 @@
             "vendable": "Sellable online",
             "statut": "Status",
             "image": "Image"
-        }
+        },
+        "compteClient": "{commandes, plural, =0 {no orders} one {# order} other {# orders}}, {demandes, plural, =0 {no requests} one {# request} other {# requests}}"
     }
 }
