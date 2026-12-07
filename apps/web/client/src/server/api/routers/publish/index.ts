@@ -6,13 +6,17 @@ import { verdictPublication } from '@/server/publication/plans';
 import { ConstructeurAtelier, resolveurDemonDepuisEnv } from '@/server/publication/constructeur';
 import { ErreurPublication, ServicePublication, type CodeErreurPublication } from '@/server/publication/service';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
+import { atelierDuProjet } from '@/server/atelier/rattachement';
 import { verifyProjectAccess } from '../project/helper';
 
 /** Publication à nous : construction dans l'atelier, service par Builder (aucun hébergeur tiers). */
 function servicePour(db: DrizzleDb): ServicePublication {
     return new ServicePublication({
         depot: new DepotDrizzle(db),
-        constructeur: new ConstructeurAtelier(resolveurDemonDepuisEnv()),
+        // l'atelier de la branche par défaut, jamais rattaché ici (la publication suppose un projet déjà ouvert)
+        constructeur: new ConstructeurAtelier(
+            resolveurDemonDepuisEnv((projet) => atelierDuProjet(db, projet, false, { urlApercu: () => null })),
+        ),
         domaine: process.env.SITES_DOMAINE,
     });
 }

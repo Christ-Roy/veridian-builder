@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { lireArchive, ErreurArchive } from './archive';
 import { normaliserChemin } from './chemins';
-import { ConstructeurAtelier, ConstructeurDeTest, ErreurConstruction } from './constructeur';
+import { ConstructeurAtelier, ConstructeurDeTest, ErreurConstruction, resolveurDemonDepuisEnv } from './constructeur';
 import { cleDuProjet, signerJeton } from './jeton';
 import { DepotMemoire, type DepotPublication } from './depot';
 import { resoudreHote, slugPublicable } from './hote';
@@ -389,7 +389,8 @@ describe('service des sites', () => {
 /* ---------- constructeur atelier ---------- */
 
 describe('ConstructeurAtelier', () => {
-    test('appelle construire puis export avec un jeton signé pour le projet', async () => {
+    test('appelle construire puis export avec un jeton signé pour l atelier de la branche, pas pour le projet', async () => {
+        const ATELIER = 'b0b0b0b0-0000-4000-8000-000000000001';
         const appels: { url: string; auth: string | null }[] = [];
         const archive = tgz(SITE_OK);
         const recuperer = async (url: string, init: RequestInit) => {
@@ -398,23 +399,39 @@ describe('ConstructeurAtelier', () => {
             if (url.endsWith('/v1/construire')) return new Response(JSON.stringify({ journaux: 'ok' }), { status: 200 });
             return new Response(new Uint8Array(archive), { status: 200, headers: { 'content-length': String(archive.length) } });
         };
-        const c = new ConstructeurAtelier(async () => ({ url: 'http://demon.test/', cle: cleDuProjet('secret', PROJET) }), recuperer);
+        const c = new ConstructeurAtelier(
+            async () => ({ url: 'http://demon.test/', cle: cleDuProjet('secret', ATELIER), atelier: ATELIER }),
+            recuperer,
+        );
         const r = await c.construire(PROJET);
         expect(r.journaux).toBe('ok');
         expect(r.archive.equals(archive)).toBe(true);
         expect(appels.map((a) => a.url)).toEqual(['http://demon.test/v1/construire', 'http://demon.test/v1/export']);
         const jeton = appels[0]!.auth!.replace('Bearer ', '');
         const [corps, mac] = jeton.split('.');
-        const cle = cleDuProjet('secret', PROJET);
+        const cle = cleDuProjet('secret', ATELIER);
         expect(mac).toBe(createHmac('sha256', cle).update(corps!).digest('base64url'));
         const charge = JSON.parse(Buffer.from(corps!, 'base64url').toString()) as { p: string; exp: number };
-        expect(charge.p).toBe(PROJET);
+        expect(charge.p).toBe(ATELIER);
         expect(charge.exp).toBeGreaterThan(Date.now() / 1000);
+    });
+
+    test('résolveur : adresse et clé de l atelier de la branche par défaut (07/12 : a-<projet> rendait 503)', async () => {
+        const r = resolveurDemonDepuisEnv(async (p) => (p === PROJET ? 'atelier-1' : null), {
+            ATELIER_SECRET: 'secret',
+            ATELIER_DEMON_URL_MODELE: 'https://a-{projet}.exemple.test',
+        } as unknown as NodeJS.ProcessEnv);
+        expect(await r(PROJET)).toEqual({
+            url: 'https://a-atelier-1.exemple.test',
+            cle: cleDuProjet('secret', 'atelier-1'),
+            atelier: 'atelier-1',
+        });
+        await expect(r('autre')).rejects.toMatchObject({ code: 'atelier_absent' });
     });
 
     test('build refusé : erreur de construction sans adresse interne', async () => {
         const c = new ConstructeurAtelier(
-            async () => ({ url: 'http://demon.test', cle: 'k' }),
+            async () => ({ url: 'http://demon.test', cle: 'k', atelier: PROJET }),
             async () => new Response('{}', { status: 500 }),
         );
         await expect(c.construire(PROJET)).rejects.toBeInstanceOf(ErreurConstruction);
@@ -422,7 +439,7 @@ describe('ConstructeurAtelier', () => {
 
     test('export trop gros annoncé par Content-Length : refusé', async () => {
         const c = new ConstructeurAtelier(
-            async () => ({ url: 'http://demon.test', cle: 'k' }),
+            async () => ({ url: 'http://demon.test', cle: 'k', atelier: PROJET }),
             async (url) => url.endsWith('/construire')
                 ? new Response('{"journaux":""}', { status: 200 })
                 : new Response('x', { status: 200, headers: { 'content-length': String(60 * 1024 * 1024) } }),

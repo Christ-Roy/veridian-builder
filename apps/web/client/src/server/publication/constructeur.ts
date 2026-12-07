@@ -33,10 +33,15 @@ export class ConstructeurDeTest implements Constructeur {
 }
 
 export interface DemonAtelier {
-    /** base du démon du projet, sans slash final */
+    /** base du démon de l'atelier, sans slash final */
     url: string;
-    /** clé du projet (jamais le secret maître) */
+    /** clé de l'atelier (jamais le secret maître) */
     cle: string;
+    /**
+     * Identifiant de l'atelier, celui que le démon attend dans le jeton. C'est l'atelier de la branche par défaut,
+     * PAS l'identifiant du projet Builder : le 07/12, la publication appelait a-<projet> (aucun démon, 503).
+     */
+    atelier: string;
 }
 
 export type ResolveurDemon = (projetId: string) => Promise<DemonAtelier>;
@@ -57,9 +62,9 @@ export class ConstructeurAtelier implements Constructeur {
     ) {}
 
     async construire(projetId: string): Promise<ResultatConstruction> {
-        const { url, cle } = await this.resoudre(projetId);
+        const { url, cle, atelier } = await this.resoudre(projetId);
         const base = url.replace(/\/+$/, '');
-        const auth = { Authorization: `Bearer ${signerJeton(cle, projetId, 300)}` };
+        const auth = { Authorization: `Bearer ${signerJeton(cle, atelier, 300)}` };
 
         const build = await this.recuperer(`${base}/v1/construire`, {
             method: 'POST',
@@ -95,15 +100,21 @@ export class ConstructeurAtelier implements Constructeur {
 
 /**
  * Résolveur par variables d'environnement : ATELIER_SECRET (secret maître) et ATELIER_DEMON_URL_MODELE, où
- * `{projet}` est remplacé par l'identifiant du projet. Le secret ne sort pas de ce module.
+ * `{projet}` est remplacé par l'identifiant de l'ATELIER du projet, rendu par `atelierDe` (branche par défaut, voir
+ * server/atelier/rattachement.ts). Le secret ne sort pas de ce module.
  */
-export function resolveurDemonDepuisEnv(env: NodeJS.ProcessEnv = process.env): ResolveurDemon {
+export function resolveurDemonDepuisEnv(
+    atelierDe: (projetId: string) => Promise<string | null>,
+    env: NodeJS.ProcessEnv = process.env,
+): ResolveurDemon {
     return async (projetId: string) => {
         const secret = env.ATELIER_SECRET;
         const modele = env.ATELIER_DEMON_URL_MODELE;
         if (!secret || !modele) {
             throw new ErreurConstruction('atelier_non_configure', 'ATELIER_SECRET ou ATELIER_DEMON_URL_MODELE absent');
         }
-        return { url: modele.replaceAll('{projet}', encodeURIComponent(projetId)), cle: cleDuProjet(secret, projetId) };
+        const atelier = await atelierDe(projetId);
+        if (!atelier) throw new ErreurConstruction('atelier_absent', "ce projet n'a pas encore d'atelier : ouvrez-le dans l'éditeur");
+        return { url: modele.replaceAll('{projet}', encodeURIComponent(atelier)), cle: cleDuProjet(secret, atelier), atelier };
     };
 }

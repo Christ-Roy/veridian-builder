@@ -15,6 +15,7 @@ import path from 'node:path';
 
 import { WebSocketServer, type WebSocket } from 'ws';
 
+import { Constructeur, ErreurConstruction } from './construire.ts';
 import * as git from './git.ts';
 import { Fichiers, MAX_ECRITURE_OCTETS } from './fsops.ts';
 import { PathError } from './paths.ts';
@@ -155,6 +156,7 @@ export function creerDemon(cfg: ConfigDemon): Demon {
     const fichiers = new Fichiers(cfg.racine);
     const terminaux = new GestionnaireTerminaux(cfg.racine);
     const taches = new GestionnaireTaches(cfg.racine, env, cfg.taches);
+    const constructeur = new Constructeur(cfg.racine, executer, env);
     for (const nom of cfg.autostart ?? []) taches.get(nom)?.demarrer();
     const sortie = cfg.sortie ?? ((code: number) => process.exit(code));
     const demon: { fermer: () => Promise<void> } = { fermer: async () => {} };
@@ -268,6 +270,24 @@ export function creerDemon(cfg: ConfigDemon): Demon {
             } finally {
                 execEnCours--;
             }
+        }
+        // publication : construction statique dans une copie, puis archive de out/ (voir construire.ts)
+        if (req.method === 'POST' && url.pathname === '/v1/construire') {
+            try {
+                return envoyer(res, 200, await constructeur.construire());
+            } catch (e) {
+                if (e instanceof ErreurConstruction) return envoyer(res, e.statut, { error: e.code, journaux: e.message });
+                throw e;
+            }
+        }
+        if (req.method === 'GET' && url.pathname === '/v1/export') {
+            const sortie = constructeur.sortie;
+            if (!sortie) throw new ErreurHttp(404, 'aucune_construction');
+            const tar = spawn('tar', ['-czf', '-', '-C', sortie, '.'], { stdio: ['ignore', 'pipe', 'ignore'] });
+            res.writeHead(200, { 'Content-Type': 'application/gzip' });
+            tar.stdout.pipe(res);
+            tar.on('error', () => res.destroy());
+            return;
         }
         if (req.method === 'POST' && url.pathname === '/v1/git/status') {
             if (!existsSync(path.join(cfg.racine, '.git'))) return envoyer(res, 200, { changedFiles: [] });
