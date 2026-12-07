@@ -537,38 +537,59 @@ try {
                 await capture('donnees-clients.png');
                 const erreur = /refus|indisponible|hors contrat|non configur/i;
                 if (erreur.test(commandes) || erreur.test(clients)) throw faux(`lecture en échec : ${commandes.slice(0, 120)} / ${clients.slice(0, 120)}`);
-                const n = (t) => t.split('\n').filter((l) => /@|CD-|€/.test(l)).length;
-                return `commandes (${n(commandes)} ligne(s)) et clients (${n(clients)} ligne(s)) lus depuis la boutique`;
+                const nClients = await panneau.locator('li').count();
+                await panneau.getByRole('button', { name: 'Commandes' }).click();
+                await page.waitForTimeout(2000);
+                const nCommandes = await panneau.locator('li').count();
+                return `commandes (${nCommandes} ligne(s)) et clients (${nClients} ligne(s)) lus depuis la boutique`;
             });
 
+            // Appel tRPC depuis la page elle-même (cookies et origine de l'app, même chemin que l'interface) : le
+            // passage du 07/12 (donnees-1) a perdu sa session après un renommage par page.request puis un rechargement.
+            const trpc = (proc, input, mutation = true) =>
+                page.evaluate(async ([proc, input, mutation]) => {
+                    const r = mutation
+                        ? await fetch(`/api/trpc/${proc}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ json: input }) })
+                        : await fetch(`/api/trpc/${proc}${input === undefined ? '' : `?input=${encodeURIComponent(JSON.stringify({ json: input }))}`}`);
+                    return { statut: r.status, corps: (await r.text()).slice(0, 400) };
+                }, [proc, input, mutation]);
+            const sonderSession = async (quand) => {
+                const r = await trpc('user.get', undefined, false).catch((e) => ({ statut: String(e) }));
+                console.log(`[session] ${quand} : user.get ${r.statut}`);
+                return r.statut === 200;
+            };
+
             await etape(page, 'donnees-vitrine-publiee', async () => {
-                // Slug de publication propre au passage (le nom du projet le donne) : jamais « nouveau-projet », déjà pris.
+                if (!(await sonderSession('avant la publication'))) throw new Error('session perdue avant la publication : NON ABOUTI');
+                // Slug propre au passage : jamais « nouveau-projet », déjà pris par d'autres projets.
                 const siteSlug = `boutique-parcours-${horodatage}`;
-                const rep = await page.request.post(`${BUILDER}/api/trpc/project.update`, { headers: { Origin: BUILDER }, data: { json: { id: projetCree, name: siteSlug } } });
-                if (!rep.ok()) throw new Error(`renommage du projet : ${rep.status()} : NON ABOUTI`);
-                await page.reload({ waitUntil: 'domcontentloaded' });
-                await page.waitForTimeout(8000);
-                await page.getByRole('button', { name: /^Publier$/ }).first().click();
-                await page.getByRole('button', { name: /Publier mon site|Mettre à jour/ }).first().click();
+                const pub = await trpc('publish.publier', { projectId: projetCree, slug: siteSlug });
+                console.log(`[publication] ${pub.statut} ${pub.corps.slice(0, 200)}`);
+                await sonderSession('après la publication');
+                if (pub.statut !== 200) throw faux(`publication refusée : ${pub.statut} ${pub.corps.slice(0, 200)}`);
                 const url = `https://${siteSlug}.agence-veridian.fr/produit/${slug}/`;
                 let corps = '';
                 const servie = await attendre(async () => {
                     const r = await page.request.get(url, { failOnStatusCode: false });
                     corps = r.ok() ? await r.text() : `HTTP ${r.status()}`;
                     return r.ok() && (corps.includes(nom) || corps.includes(nom.replace("'", '&#x27;')));
-                }, 600_000);
+                }, 300_000);
                 const vitrine = await ctx.newPage();
                 await vitrine.goto(url, { waitUntil: 'load' }).catch(() => undefined);
+                await vitrine.waitForTimeout(1500);
                 await vitrine.screenshot({ path: path.join(OUT, 'donnees-vitrine-publiee.png'), fullPage: true }).catch(() => undefined);
                 const texte = await vitrine.locator('main').innerText().catch(() => '');
+                await vitrine.goto(`https://${siteSlug}.agence-veridian.fr/boutique/`, { waitUntil: 'load' }).catch(() => undefined);
+                await vitrine.screenshot({ path: path.join(OUT, 'donnees-vitrine-liste.png'), fullPage: true }).catch(() => undefined);
                 await vitrine.close();
-                if (!servie) throw faux(`vitrine sans la fiche après 10 min : ${url} (${corps.slice(0, 120)})`);
+                if (!servie) throw faux(`vitrine sans la fiche : ${url} (${corps.slice(0, 120)})`);
                 if (!/99,90\s*€/.test(texte)) throw faux(`vitrine servie sans le prix modifié : ${texte.slice(0, 160)}`);
-                return `vitrine publiée ${url} : « ${nom} », 99,90 €`;
+                return `vitrine publiée ${url} : « ${nom} », 99,90 €, image (liste /boutique/ capturée)`;
             });
 
             // Nettoyage côté boutique : pas de DELETE au contrat, le produit d'essai repasse en brouillon (hors vitrine).
             await etape(page, 'donnees-nettoyage', async () => {
+                if (!(await sonderSession('avant le nettoyage'))) throw new Error('session perdue avant le nettoyage : NON ABOUTI');
                 await panneau.getByRole('button', { name: 'Produits' }).click().catch(() => undefined);
                 await panneau.getByText(nom).first().click();
                 const form = page.locator('[data-veridian-form-produit]');
