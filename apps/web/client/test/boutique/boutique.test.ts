@@ -11,6 +11,7 @@ import {
   cleMaitre,
   CleMaitreAbsente,
   cleMaitreDepuisEnv,
+  sourceCleMaitre,
   dechiffrer,
 } from "../../src/server/boutique/chiffre";
 import {
@@ -100,6 +101,12 @@ describe("clé maîtresse depuis l environnement", () => {
         ATELIER_SECRET: atelier,
       }).equals(dediee),
     ).toBe(true);
+  });
+  test("source journalisée au démarrage, jamais la valeur", () => {
+    expect(sourceCleMaitre({ BOUTIQUES_CLE: randomBytes(32).toString("base64") })).toBe("BOUTIQUES_CLE");
+    expect(sourceCleMaitre({ ATELIER_SECRET: atelier })).toBe("repli ATELIER_SECRET");
+    expect(sourceCleMaitre({ BOUTIQUES_CLE: "trop-court" })).toBe("absente");
+    expect(sourceCleMaitre({})).toBe("absente");
   });
   test("ni l une ni l autre : boutiques éteintes", () => {
     expect(() => cleMaitreDepuisEnv({})).toThrow(CleMaitreAbsente);

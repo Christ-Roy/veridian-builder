@@ -9,12 +9,12 @@
  * Les gabarits ne sont écrits que s'ils manquent : une fois dans le projet, ils appartiennent à l'utilisateur, qui
  * les édite dans le canevas comme n'importe quelle page.
  */
-import type { ProduitAffiche } from "./contrat";
+import type { ProduitAffiche } from './contrat';
 
-export const CHEMIN_DONNEES = "data/produits.json";
+export const CHEMIN_DONNEES = 'data/produits.json';
 
 export function instantane(produits: ProduitAffiche[]): string {
-  return `${JSON.stringify({ produits }, null, 2)}\n`;
+    return `${JSON.stringify({ produits }, null, 2)}\n`;
 }
 
 const LIB = `import donnees from '../data/produits.json';
@@ -96,11 +96,11 @@ export default function Boutique() {
 
 /** Gabarits ajoutés au projet s'ils manquent (chemin → contenu). L'instantané, lui, est toujours réécrit. */
 export const GABARITS: Record<string, string> = {
-  "lib/produits.ts": LIB,
-  "app/produit/[slug]/page.tsx": FICHE,
-  "app/boutique/page.tsx": LISTE,
+    'lib/produits.ts': LIB,
+    'app/produit/[slug]/page.tsx': FICHE,
+    'app/boutique/page.tsx': LISTE,
 };
 
 export function cheminFiche(slug: string): string {
-  return `/produit/${slug}`;
+    return `/produit/${slug}`;
 }
