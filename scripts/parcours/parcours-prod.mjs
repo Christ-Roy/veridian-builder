@@ -428,6 +428,156 @@ try {
                 return `double-clic sur le logo, fichier choisi : src ${avant} → /parcours-image.png dans l’aperçu et app/page.tsx, taille et alt gardés (public/parcours-image.png : ${envoye.length > 0 ? 'présent' : 'ABSENT'})`;
             });
         }
+
+        // PARCOURS_DONNEES=1 : Builder back-office de la boutique (docs/CONTRAT-BOUTIQUE.md, go de Robert du 07/12). Relier
+        // la boutique démo edge (site commerce-demo, PAS ASD), ajouter un produit avec image, le voir dans la fiche du
+        // canevas, le modifier, lire commandes et clients, publier et lire la fiche sur la vitrine servie.
+        if (process.env.PARCOURS_DONNEES === '1') {
+            const selCadre = 'iframe[src^="https://p-"]';
+            const cadre = page.frameLocator(selCadre);
+            const capture = (nom) => page.screenshot({ path: path.join(OUT, nom) }).catch(() => undefined);
+            const attendre = async (test, ms) => {
+                const fin = Date.now() + ms;
+                while (Date.now() < fin) {
+                    if (await test().catch(() => false)) return true;
+                    await page.waitForTimeout(2000);
+                }
+                return false;
+            };
+            const panneau = page.locator('[data-veridian-donnees]');
+            const toastDe = (texte) => page.getByText(texte).first();
+            const horodatage = new Date().toISOString().replace(/\D/g, '').slice(0, 12);
+            const nom = `Table d'essai ${horodatage}`;
+            const slug = `table-d-essai-${horodatage}`;
+            const zlib = createRequire(import.meta.url)('node:zlib');
+            const crc = (b) => { let c, t = []; for (let k = 0; k < 256; k++) { c = k; for (let j = 0; j < 8; j++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[k] = c >>> 0; } let r = 0xffffffff; for (const x of b) r = t[(r ^ x) & 0xff] ^ (r >>> 8); return (r ^ 0xffffffff) >>> 0; };
+            const bloc = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+            const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(96, 0); ihdr.writeUInt32BE(96, 4); ihdr[8] = 8; ihdr[9] = 2;
+            const ligne = Buffer.concat([Buffer.from([0]), Buffer.alloc(96 * 3, Buffer.from([47, 107, 79]))]);
+            const png = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', zlib.deflateSync(Buffer.concat(Array(96).fill(ligne)))), bloc('IEND', Buffer.alloc(0))]);
+
+            await etape(page, 'donnees-relier', async () => {
+                if (!process.env.BOUTIQUE_CLE_PUBLIQUE || !process.env.BOUTIQUE_CLE_PRIVEE) throw new Error('clés de la boutique démo absentes : NON ABOUTI');
+                await page.getByRole('button', { name: /Données/ }).first().click();
+                await page.waitForTimeout(1500);
+                if (await page.getByText('Relier une boutique').first().isVisible().catch(() => false)) {
+                    const champs = page.locator('form input');
+                    await champs.nth(1).fill('commerce-demo');
+                    await champs.nth(2).fill(process.env.BOUTIQUE_CLE_PUBLIQUE);
+                    await champs.nth(3).fill(process.env.BOUTIQUE_CLE_PRIVEE);
+                    await capture('donnees-relier-avant.png');
+                    await page.getByRole('button', { name: 'Relier' }).click();
+                    if (!(await attendre(async () => panneau.isVisible(), 30_000))) {
+                        const refus = await page.locator('[data-sonner-toast]').allInnerTexts().catch(() => []);
+                        throw faux(`liaison refusée : ${refus.join(' | ') || 'rien affiché'}`);
+                    }
+                }
+                await capture('donnees-relier.png');
+                return `boutique commerce-demo reliée au projet, panneau Données ouvert`;
+            });
+
+            await etape(page, 'donnees-produit-ajoute', async () => {
+                await panneau.locator('[data-veridian-ajouter-produit]').click();
+                const form = page.locator('[data-veridian-form-produit]');
+                await form.locator('input[name="nom"]').fill(nom);
+                const slugPropose = await form.locator('input[name="slug"]').inputValue();
+                if (slugPropose !== slug) throw faux(`slug proposé « ${slugPropose} », attendu « ${slug} »`);
+                await form.locator('input[name="prix"]').fill('123,45');
+                await form.locator('textarea[name="description"]').fill('Chêne massif, essai du parcours Builder.');
+                await form.locator('input[type="checkbox"]').check();
+                await form.locator('input[name="image"]').setInputFiles({ name: 'parcours-produit.png', mimeType: 'image/png', buffer: png });
+                if (!(await attendre(async () => (await form.innerText()).includes('/produits/parcours-produit.png'), 60_000))) throw faux('image du produit non envoyée');
+                await capture('donnees-produit-formulaire.png');
+                await form.getByRole('button', { name: 'Enregistrer' }).click();
+                if (!(await attendre(async () => toastDe('Produit ajouté').isVisible(), 60_000))) {
+                    const refus = await page.locator('[data-sonner-toast]').allInnerTexts().catch(() => []);
+                    throw faux(`produit non ajouté : ${refus.join(' | ') || 'rien affiché'}`);
+                }
+                if (!(await attendre(async () => (await panneau.innerText()).includes(nom), 30_000))) throw faux('produit absent de la liste du panneau');
+                await capture('donnees-produit-liste.png');
+                return `« ${nom} » ajouté (123,45 €, image, publié) : listé dans le panneau`;
+            });
+
+            await etape(page, 'donnees-fiche-canevas', async () => {
+                const vu = await attendre(async () => (await cadre.locator('h1').first().innerText()).includes(nom), 120_000);
+                await page.waitForTimeout(2000);
+                await capture('donnees-fiche-canevas.png');
+                if (!vu) throw faux(`le cadre n'affiche pas la fiche : h1 « ${await cadre.locator('h1').first().innerText().catch(() => '?')} »`);
+                const texte = await cadre.locator('main').first().innerText();
+                if (!/123,45\s*€/.test(texte)) throw faux(`prix absent de la fiche : ${texte.slice(0, 200)}`);
+                const src = await cadre.locator('main img').first().getAttribute('src').catch(() => null);
+                if (src !== '/produits/parcours-produit.png') throw faux(`image de la fiche : ${src}`);
+                return `fiche /produit/${slug} dans le canevas : nom, 123,45 €, image`;
+            });
+
+            await etape(page, 'donnees-produit-modifie', async () => {
+                await panneau.getByText(nom).first().click();
+                const form = page.locator('[data-veridian-form-produit]');
+                await form.locator('input[name="prix"]').fill('99,90');
+                await form.getByRole('button', { name: 'Enregistrer' }).click();
+                if (!(await attendre(async () => toastDe('Produit modifié').isVisible(), 60_000))) {
+                    const refus = await page.locator('[data-sonner-toast]').allInnerTexts().catch(() => []);
+                    throw faux(`modification refusée : ${refus.join(' | ') || 'rien affiché'}`);
+                }
+                const vu = await attendre(async () => /99,90\s*€/.test(await cadre.locator('main').first().innerText()), 120_000);
+                await page.waitForTimeout(1500);
+                await capture('donnees-fiche-modifiee.png');
+                if (!vu) throw faux('la fiche du canevas garde l’ancien prix');
+                return `prix modifié 123,45 € → 99,90 € : fiche du canevas à jour`;
+            });
+
+            await etape(page, 'donnees-commandes-clients', async () => {
+                await panneau.getByRole('button', { name: 'Commandes' }).click();
+                await page.waitForTimeout(3000);
+                const commandes = await panneau.innerText();
+                await capture('donnees-commandes.png');
+                await panneau.getByRole('button', { name: 'Clients' }).click();
+                await page.waitForTimeout(3000);
+                const clients = await panneau.innerText();
+                await capture('donnees-clients.png');
+                const erreur = /refus|indisponible|hors contrat|non configur/i;
+                if (erreur.test(commandes) || erreur.test(clients)) throw faux(`lecture en échec : ${commandes.slice(0, 120)} / ${clients.slice(0, 120)}`);
+                const n = (t) => t.split('\n').filter((l) => /@|CD-|€/.test(l)).length;
+                return `commandes (${n(commandes)} ligne(s)) et clients (${n(clients)} ligne(s)) lus depuis la boutique`;
+            });
+
+            await etape(page, 'donnees-vitrine-publiee', async () => {
+                // Slug de publication propre au passage (le nom du projet le donne) : jamais « nouveau-projet », déjà pris.
+                const siteSlug = `boutique-parcours-${horodatage}`;
+                const rep = await page.request.post(`${BUILDER}/api/trpc/project.update`, { headers: { Origin: BUILDER }, data: { json: { id: projetCree, name: siteSlug } } });
+                if (!rep.ok()) throw new Error(`renommage du projet : ${rep.status()} : NON ABOUTI`);
+                await page.reload({ waitUntil: 'domcontentloaded' });
+                await page.waitForTimeout(8000);
+                await page.getByRole('button', { name: /^Publier$/ }).first().click();
+                await page.getByRole('button', { name: /Publier mon site|Mettre à jour/ }).first().click();
+                const url = `https://${siteSlug}.agence-veridian.fr/produit/${slug}/`;
+                let corps = '';
+                const servie = await attendre(async () => {
+                    const r = await page.request.get(url, { failOnStatusCode: false });
+                    corps = r.ok() ? await r.text() : `HTTP ${r.status()}`;
+                    return r.ok() && (corps.includes(nom) || corps.includes(nom.replace("'", '&#x27;')));
+                }, 600_000);
+                const vitrine = await ctx.newPage();
+                await vitrine.goto(url, { waitUntil: 'load' }).catch(() => undefined);
+                await vitrine.screenshot({ path: path.join(OUT, 'donnees-vitrine-publiee.png'), fullPage: true }).catch(() => undefined);
+                const texte = await vitrine.locator('main').innerText().catch(() => '');
+                await vitrine.close();
+                if (!servie) throw faux(`vitrine sans la fiche après 10 min : ${url} (${corps.slice(0, 120)})`);
+                if (!/99,90\s*€/.test(texte)) throw faux(`vitrine servie sans le prix modifié : ${texte.slice(0, 160)}`);
+                return `vitrine publiée ${url} : « ${nom} », 99,90 €`;
+            });
+
+            // Nettoyage côté boutique : pas de DELETE au contrat, le produit d'essai repasse en brouillon (hors vitrine).
+            await etape(page, 'donnees-nettoyage', async () => {
+                await panneau.getByRole('button', { name: 'Produits' }).click().catch(() => undefined);
+                await panneau.getByText(nom).first().click();
+                const form = page.locator('[data-veridian-form-produit]');
+                await form.locator('select[name="statut"]').selectOption('brouillon');
+                await form.getByRole('button', { name: 'Enregistrer' }).click();
+                if (!(await attendre(async () => toastDe('Produit modifié').isVisible(), 60_000))) throw new Error('produit d’essai non repassé en brouillon : NON ABOUTI');
+                return `produit d'essai repassé en brouillon`;
+            });
+        }
     }
 
     // PARCOURS_SANS_IA=1 : question SANS IA branchée. Le relais refuse (pas_de_branchement) : le chat doit afficher le
