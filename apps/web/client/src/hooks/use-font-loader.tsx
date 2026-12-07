@@ -11,7 +11,10 @@ export function ensureFontLoaded(raw?: string): string | null {
     .replace(/_/g, " ")
     .trim();
 
-  if (!fontFamily || injectedFonts.has(fontFamily)) return fontFamily || null;
+  // Toute la pile, pas le seul premier nom : `ui-sans-serif` seul n'existe pas sous Linux et l'éditeur sur place
+  // retombait sur une police à empattements (07/12). Une famille générique ne se demande jamais à Google Fonts.
+  const pile = premierNomDevant(fontFamily, raw);
+  if (!fontFamily || FAMILLES_GENERIQUES.test(fontFamily) || injectedFonts.has(fontFamily)) return pile;
 
   const apiName = encodeURIComponent(fontFamily).replace(/%20/g, "+");
   const link = document.createElement("link");
@@ -21,5 +24,14 @@ export function ensureFontLoaded(raw?: string): string | null {
   document.head.append(link);
   injectedFonts.add(fontFamily);
 
-  return fontFamily;
+  return pile;
+}
+
+const FAMILLES_GENERIQUES =
+  /^(ui-[a-z-]+|system-ui|-apple-system|blinkmacsystemfont|sans-serif|serif|monospace|cursive|fantasy|emoji|math|fangsong)$/i;
+
+/** Pile de polices pour l'éditeur : le nom nettoyé (police next/font) devant la pile calculée, qui garde ses replis. */
+export function premierNomDevant(nom: string | undefined, pile: string): string {
+  if (!nom || FAMILLES_GENERIQUES.test(nom)) return pile;
+  return `"${nom}", ${pile}`;
 }

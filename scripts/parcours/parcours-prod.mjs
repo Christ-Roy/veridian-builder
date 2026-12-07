@@ -332,14 +332,31 @@ try {
             await etape(page, 'inline-texte', async () => {
                 const titre = cadre.locator('h1').first();
                 await titre.waitFor({ timeout: 60_000 });
+                // L'éditeur doit être prêt : voile de chargement levé, et les data-oid posés par l'éditeur (synchro du
+                // code, puis rechargement de l'aperçu). Le 07/12, le double-clic partait sous le voile « Astuce… ».
+                const pret = await attendre(async () => {
+                    const voile = await page.getByText(/^Astuce/).first().isVisible().catch(() => false);
+                    return !voile && (await cadre.locator('h1[data-oid]').count()) > 0;
+                }, 180_000);
+                if (!pret) throw new Error('éditeur pas prêt en 3 min (voile ou data-oid absent) : NON ABOUTI');
+                await page.waitForTimeout(1500);
                 const oid = await titre.getAttribute('data-oid');
                 await capture('inline-texte-avant.png');
-                await doubleClic(titre);
-                await page.waitForTimeout(2500);
-                await capture('inline-texte-double-clic.png');
                 // Éditeur sur place : ProseMirror superposé à l'aperçu (CodeMirror, l'éditeur de code, est aussi contenteditable).
                 const editeur = page.locator('.ProseMirror[contenteditable="true"]').first();
-                const enEdition = await editeur.isVisible().catch(() => false);
+                // Juste après la synchro du code, l'aperçu se recharge et penpal se reconnecte : un double-clic peut tomber
+                // dans ce creux (07/12, rien de sélectionné). Comme un utilisateur, on réessaie ; le nombre d'essais est rendu.
+                let essais = 0;
+                let enEdition = false;
+                while (essais < 4 && !enEdition) {
+                    essais++;
+                    await doubleClic(titre);
+                    await page.waitForTimeout(2500);
+                    enEdition = await editeur.isVisible().catch(() => false);
+                    if (!enEdition && (await page.locator('.cm-editor').first().isVisible().catch(() => false))) break;
+                    if (!enEdition) await page.waitForTimeout(3000);
+                }
+                await capture('inline-texte-double-clic.png');
                 const codeOuvert = await page.locator('.cm-editor').first().isVisible().catch(() => false);
                 if (!enEdition) {
                     throw faux(`double-clic sur le titre : pas d'édition sur place (${codeOuvert ? 'le code s’est ouvert' : 'rien'} ; data-oid ${oid ?? 'absent'})`);
@@ -348,15 +365,17 @@ try {
                 await page.keyboard.press('Control+A');
                 await page.keyboard.type(nouveau);
                 await page.waitForTimeout(800);
-                // Fin de l'édition : un clic sur le paragraphe de l'aperçu (le moteur termine l'édition en cours).
-                const para = await pointDe(cadre.locator('p').first());
-                await page.mouse.click(para.x, para.y);
+                // Fin de l'édition comme un utilisateur : Échap (plugins ProseMirror : Échap et Entrée terminent). Un clic
+                // sur le paragraphe tombait dans l'éditeur, qui grandit avec le texte et le recouvre (07/12).
+                await page.keyboard.press('Escape');
+                await page.waitForTimeout(1000);
+                if (await editeur.isVisible().catch(() => false)) throw faux('Échap ne termine pas l’édition sur place');
                 const dansApercu = await attendre(async () => (await titre.innerText()).includes(nouveau), 30_000);
                 if (!dansApercu) throw faux('le titre de l’aperçu n’a pas pris le nouveau texte');
                 const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes(nouveau), 90_000);
                 await capture('inline-texte-apres.png');
                 if (!dansFichier) throw faux('aperçu changé mais app/page.tsx de l’atelier n’a pas le nouveau texte');
-                return `double-clic sur le titre (data-oid ${oid ?? 'absent'}), « ${nouveau} » tapé : aperçu et app/page.tsx de l’atelier à jour`;
+                return `double-clic sur le titre (${essais} essai(s), data-oid ${oid ?? 'absent'}), « ${nouveau} » tapé : aperçu et app/page.tsx de l’atelier à jour`;
             });
             await etape(page, 'inline-image', async () => {
                 const image = cadre.locator('img').first();
