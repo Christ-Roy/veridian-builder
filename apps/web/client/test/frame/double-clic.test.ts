@@ -28,3 +28,19 @@ describe('double-clic sur l aperçu', () => {
         expect(source).toContain('editorEngine.image.remplacerParFichier(');
     });
 });
+
+describe('image remplacée', () => {
+    test('garde sa taille et son texte alternatif dans le code', async () => {
+        const { attributsImage } = await import('../../src/components/store/editor/code/insert');
+        expect(
+            attributsImage({
+                src: '/parcours-image.png',
+                alt: 'Logo',
+                width: '96',
+                height: '96',
+                'data-oid': 'x',
+                style: 'color: red',
+            }),
+        ).toEqual({ src: '/parcours-image.png', alt: 'Logo', width: '96', height: '96' });
+    });
+});

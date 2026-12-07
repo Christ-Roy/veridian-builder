@@ -8,9 +8,13 @@ export class TextEditingManager {
     private targetDomEl: DomElement | null = null;
     private originalContent: string | null = null;
     private shouldNotStartEditing = false;
+    /** dernier contenu tapé, pas encore envoyé à l'aperçu */
+    private enAttente: string | null = null;
+    /** envoi en cours vers l'aperçu : un seul à la fois, dans l'ordre de la frappe */
+    private envoi: Promise<void> | null = null;
 
     constructor(private editorEngine: EditorEngine) {
-        makeAutoObservable(this);
+        makeAutoObservable<this, 'enAttente' | 'envoi'>(this, { enAttente: false, envoi: false });
     }
 
     get isEditing(): boolean {
@@ -77,7 +81,27 @@ export class TextEditingManager {
         }
     }
 
-    async edit(newContent: string): Promise<void> {
+    /**
+     * Frappe dans l'éditeur sur place. Les envois à l'aperçu passent un par un et seul le dernier contenu part : en
+     * frappe rapide, des allers-retours concurrents revenaient dans le désordre et l'aperçu gardait un texte périmé.
+     */
+    edit(newContent: string): Promise<void> {
+        this.enAttente = newContent;
+        if (!this.envoi) {
+            this.envoi = (async () => {
+                while (this.enAttente !== null) {
+                    const contenu = this.enAttente;
+                    this.enAttente = null;
+                    await this.envoyer(contenu);
+                }
+            })().finally(() => {
+                this.envoi = null;
+            });
+        }
+        return this.envoi;
+    }
+
+    private async envoyer(newContent: string): Promise<void> {
         try {
             if (!this.targetDomEl) {
                 throw new Error('No target dom element to edit');
@@ -103,6 +127,8 @@ export class TextEditingManager {
 
     async end(): Promise<void> {
         try {
+            // la fin lit le texte dans l'aperçu : la dernière frappe doit y être arrivée
+            if (this.envoi) await this.envoi;
             if (!this.targetDomEl) {
                 throw new Error('No target dom element to stop editing');
             }

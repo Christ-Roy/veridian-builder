@@ -312,7 +312,8 @@ export class InsertManager {
             attributes: {
                 ...actionElement.attributes,
                 src: `/${url}`,
-                alt: imageData.fileName,
+                // le texte alternatif décrit l'image pour qui ne la voit pas : on garde celui de l'auteur
+                alt: actionElement.attributes.alt || imageData.fileName,
             },
         };
 

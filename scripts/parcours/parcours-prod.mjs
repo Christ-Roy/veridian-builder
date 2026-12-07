@@ -371,7 +371,7 @@ try {
                 await page.waitForTimeout(1000);
                 if (await editeur.isVisible().catch(() => false)) throw faux('Échap ne termine pas l’édition sur place');
                 const dansApercu = await attendre(async () => (await titre.innerText()).includes(nouveau), 30_000);
-                if (!dansApercu) throw faux('le titre de l’aperçu n’a pas pris le nouveau texte');
+                if (!dansApercu) throw faux(`le titre de l’aperçu n’a pas pris le nouveau texte (lu : « ${(await titre.innerText().catch(() => '?')).trim()} »)`);
                 const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes(nouveau), 90_000);
                 await capture('inline-texte-apres.png');
                 if (!dansFichier) throw faux('aperçu changé mais app/page.tsx de l’atelier n’a pas le nouveau texte');
@@ -404,8 +404,11 @@ try {
                 if (!dansApercu) throw faux(`src de l’image inchangé dans l’aperçu (${avant})`);
                 const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes('parcours-image.png'), 90_000);
                 if (!dansFichier) throw faux('aperçu changé mais app/page.tsx de l’atelier n’a pas le nouveau src');
+                const code = await fichierAtelier('app/page.tsx');
+                const balise = (code.match(/<img[^>]*parcours-image\.png[^>]*>/s) ?? [''])[0];
+                if (!/width=["{]/.test(balise) || !/alt="Logo"/.test(balise)) throw faux(`image remplacée sans sa taille ou son texte alternatif : ${balise.replace(/\s+/g, ' ')}`);
                 const envoye = await fichierAtelier('public/parcours-image.png');
-                return `double-clic sur le logo, fichier choisi : src ${avant} → /parcours-image.png dans l’aperçu et app/page.tsx (public/parcours-image.png : ${envoye.length > 0 ? 'présent' : 'ABSENT'})`;
+                return `double-clic sur le logo, fichier choisi : src ${avant} → /parcours-image.png dans l’aperçu et app/page.tsx, taille et alt gardés (public/parcours-image.png : ${envoye.length > 0 ? 'présent' : 'ABSENT'})`;
             });
         }
     }

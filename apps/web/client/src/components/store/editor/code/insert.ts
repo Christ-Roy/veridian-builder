@@ -5,6 +5,18 @@ import { StyleChangeType } from '@onlook/models/style';
 import { customTwMerge } from '@onlook/utility';
 import { getTailwindClasses } from './tailwind';
 
+/** Attributs d'une image recopiés dans le code : une image remplacée garde sa taille et son texte alternatif. */
+const ATTRIBUTS_IMAGE = ['src', 'alt', 'width', 'height', 'loading', 'decoding', 'title'] as const;
+
+export function attributsImage(source: Record<string, string>): Record<string, string> {
+    const garde: Record<string, string> = {};
+    for (const nom of ATTRIBUTS_IMAGE) {
+        const valeur = source[nom];
+        if (valeur !== undefined) garde[nom] = valeur;
+    }
+    return garde;
+}
+
 export function getInsertedElement(
     actionElement: ActionElement,
     location: ActionLocation,
@@ -26,10 +38,7 @@ export function getInsertedElement(
             newClasses,
         ),
         [EditorAttributes.DATA_ONLOOK_ID]: actionElement.oid,
-        ...(actionElement.tagName.toLowerCase() === 'img' && {
-            src: actionElement.attributes['src'],
-            alt: actionElement.attributes['alt'],
-        }),
+        ...(actionElement.tagName.toLowerCase() === 'img' && attributsImage(actionElement.attributes)),
     };
 
     let children: CodeInsert[] = [];

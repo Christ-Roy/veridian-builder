@@ -129,9 +129,9 @@ export const TextEditor = observer(() => {
 
         const currentContent = contentHelpers.extractContentWithNewlines(view);
         if (currentContent !== content) {
-            // Only update if the editor doesn't have focus (to avoid disrupting user typing)
-            // or if the content change is significant (not just from user typing)
-            if (!view.hasFocus() || Math.abs(currentContent.length - content.length) > 1) {
+            // Pendant la frappe, l'éditeur fait foi : le contenu renvoyé par l'aperçu arrive en retard et l'écraser
+            // tronquait le texte (« Titre modifié su », parcours inline-apres4 du 07/12).
+            if (!view.hasFocus()) {
                 const selection = view.state.selection;
                 const nodes = contentHelpers.createNodesFromContent(content);
                 const paragraph = schema.node('paragraph', null, nodes);
