@@ -311,11 +311,20 @@ try {
                 }
                 return false;
             };
+            // Point de l'élément sur la page : le canevas zoome l'iframe (transform), sa boîte dans la page est à l'échelle,
+            // la boîte de l'élément DANS le cadre ne l'est pas (07/12 : le double-clic tombait sur <main>, pas sur <h1>).
+            const pointDe = async (loc) => {
+                const cadreBoite = await page.locator(selCadre).first().boundingBox();
+                const r = await loc.evaluate((el) => {
+                    const b = el.getBoundingClientRect();
+                    return { x: b.x + b.width / 2, y: b.y + b.height / 2, largeur: document.documentElement.clientWidth };
+                });
+                if (!cadreBoite || !r) throw new Error('élément sans boîte dans l’aperçu');
+                const echelle = cadreBoite.width / r.largeur;
+                return { x: cadreBoite.x + r.x * echelle, y: cadreBoite.y + r.y * echelle };
+            };
             const doubleClic = async (loc) => {
-                const b = await loc.boundingBox();
-                if (!b) throw new Error('élément sans boîte dans l’aperçu');
-                const x = b.x + b.width / 2;
-                const y = b.y + b.height / 2;
+                const { x, y } = await pointDe(loc);
                 await page.mouse.move(x, y);
                 await page.waitForTimeout(400);
                 await page.mouse.dblclick(x, y);
@@ -328,7 +337,8 @@ try {
                 await doubleClic(titre);
                 await page.waitForTimeout(2500);
                 await capture('inline-texte-double-clic.png');
-                const editeur = page.locator('[contenteditable="true"]').first();
+                // Éditeur sur place : ProseMirror superposé à l'aperçu (CodeMirror, l'éditeur de code, est aussi contenteditable).
+                const editeur = page.locator('.ProseMirror[contenteditable="true"]').first();
                 const enEdition = await editeur.isVisible().catch(() => false);
                 const codeOuvert = await page.locator('.cm-editor').first().isVisible().catch(() => false);
                 if (!enEdition) {
@@ -339,8 +349,8 @@ try {
                 await page.keyboard.type(nouveau);
                 await page.waitForTimeout(800);
                 // Fin de l'édition : un clic sur le paragraphe de l'aperçu (le moteur termine l'édition en cours).
-                const para = await cadre.locator('p').first().boundingBox();
-                if (para) await page.mouse.click(para.x + para.width / 2, para.y + para.height / 2);
+                const para = await pointDe(cadre.locator('p').first());
+                await page.mouse.click(para.x, para.y);
                 const dansApercu = await attendre(async () => (await titre.innerText()).includes(nouveau), 30_000);
                 if (!dansApercu) throw faux('le titre de l’aperçu n’a pas pris le nouveau texte');
                 const dansFichier = await attendre(async () => (await fichierAtelier('app/page.tsx')).includes(nouveau), 90_000);
