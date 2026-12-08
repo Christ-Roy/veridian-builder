@@ -18,3 +18,11 @@ export function slugDe(nom: string): string {
         .slice(0, 80)
         .replace(/-+$/g, '');
 }
+
+/**
+ * Page d'accueil encore vierge (gabarit de projet de l'atelier, apps/atelier/template/app/page.tsx) : seule celle-là est
+ * remplacée par l'accueil de boutique. Toute page d'accueil travaillée, même un peu, appartient à l'utilisateur.
+ */
+export function estAccueilVierge(contenu: string): boolean {
+    return contenu.includes('Votre projet est prêt') && contenu.includes("Modifiez ce fichier dans l'éditeur pour commencer.");
+}

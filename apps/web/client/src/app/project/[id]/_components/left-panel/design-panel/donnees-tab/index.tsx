@@ -19,9 +19,10 @@ import { sanitizeFilename } from '@onlook/utility';
 import type { EditorEngine } from '@/components/store/editor/engine';
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
-import { enCentimes, slugDe } from './outils';
+import { enCentimes, estAccueilVierge, slugDe } from './outils';
 
 const CHEMIN_DONNEES = 'data/produits.json';
+const CHEMIN_ACCUEIL = 'app/page.tsx';
 const DOSSIER_IMAGES = 'public/produits';
 const API_PAR_DEFAUT = 'https://passerelle.veridian.site';
 
@@ -40,17 +41,28 @@ interface ProduitLu {
     maj_le: string;
 }
 
-/** Pose les gabarits manquants et réécrit l'instantané. Les gabarits déjà présents appartiennent à l'utilisateur. */
+/**
+ * Pose les gabarits manquants et réécrit l'instantané. Les gabarits déjà présents appartiennent à l'utilisateur.
+ * L'accueil de boutique ne remplace `app/page.tsx` que s'il manque ou s'il est encore la page vierge du projet.
+ */
 export async function poserFichiers(
     editorEngine: EditorEngine,
     gabarits: Record<string, string> | null,
     donnees: string,
+    accueil: string | null = null,
 ): Promise<void> {
     const sandbox = editorEngine.activeSandbox;
     for (const [chemin, contenu] of Object.entries(gabarits ?? {})) {
         if (!(await sandbox.fileExists(chemin))) await sandbox.writeFile(chemin, contenu);
     }
     await sandbox.writeFile(CHEMIN_DONNEES, donnees);
+    if (accueil) {
+        const existe = await sandbox.fileExists(CHEMIN_ACCUEIL);
+        const actuel = existe ? await sandbox.readFile(CHEMIN_ACCUEIL) : '';
+        if (!existe || (typeof actuel === 'string' && estAccueilVierge(actuel))) {
+            await sandbox.writeFile(CHEMIN_ACCUEIL, accueil);
+        }
+    }
 }
 
 /** Ouvre la fiche du produit dans le premier cadre du canevas (aperçu avec le produit choisi). */
@@ -131,7 +143,7 @@ const Relier = observer(({ onRelie }: { onRelie: () => void }) => {
                 clePublique,
                 clePrivee,
             });
-            await poserFichiers(editorEngine, r.gabarits, r.donnees);
+            await poserFichiers(editorEngine, r.gabarits, r.donnees, r.accueil);
             setClePrivee('');
             toast.success(t('relieeOk', { site: r.site }));
             onRelie();
@@ -306,7 +318,7 @@ const FormProduit = observer(
                       });
                 // Les gabarits manquants sont reposés (projet relié puis vidé, ou relié depuis un autre poste).
                 const g = await fichiers.refetch();
-                await poserFichiers(editorEngine, g.data?.gabarits ?? null, r.donnees);
+                await poserFichiers(editorEngine, g.data?.gabarits ?? null, r.donnees, g.data?.accueil ?? null);
                 toast.success(produit ? t('modifie') : t('cree'));
                 if (r.produit.statut === 'publie' && r.produit.slug)
                     await ouvrirFiche(editorEngine, r.produit.slug);

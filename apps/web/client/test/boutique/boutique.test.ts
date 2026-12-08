@@ -3,6 +3,8 @@
  * Chaque garde a été vue échouer en cassant le code qu'elle protège.
  */
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, test } from "bun:test";
 
 import {
@@ -27,9 +29,15 @@ import {
   produitModification,
   type Produit,
 } from "../../src/server/boutique/contrat";
-import { GABARITS, instantane } from "../../src/server/boutique/gabarit";
+import {
+  ACCUEIL_BOUTIQUE,
+  CHEMIN_ACCUEIL,
+  GABARITS,
+  instantane,
+} from "../../src/server/boutique/gabarit";
 import {
   enCentimes,
+  estAccueilVierge,
   slugDe,
 } from "../../src/app/project/[id]/_components/left-panel/design-panel/donnees-tab/outils";
 
@@ -284,6 +292,29 @@ describe("instantané et gabarits du projet", () => {
     expect(fiche).toContain("generateStaticParams");
     expect(fiche).toContain("dynamicParams = false");
     expect(Object.values(GABARITS).join("\n")).not.toContain("from '@/");
+  });
+  test("chaque import relatif des gabarits et de l accueil vise un fichier posé", () => {
+    const poses = { ...GABARITS, [CHEMIN_ACCUEIL]: ACCUEIL_BOUTIQUE };
+    const existants = new Set([...Object.keys(poses), "data/produits.json"]);
+    for (const [chemin, contenu] of Object.entries(poses)) {
+      for (const [, spec] of contenu.matchAll(/from '(\.\.?\/[^']+)'/g)) {
+        const cible = path.posix.normalize(
+          path.posix.join(path.posix.dirname(chemin), spec ?? ""),
+        );
+        const trouve = ["", ".ts", ".tsx"].some((x) => existants.has(cible + x));
+        expect(trouve ? cible : `${chemin} → ${cible} introuvable`).toBe(cible);
+      }
+    }
+  });
+  test("accueil : seule la page vierge réelle du gabarit de projet est remplacée", () => {
+    const vierge = readFileSync(
+      path.join(import.meta.dir, "../../../../atelier/template/app/page.tsx"),
+      "utf8",
+    );
+    expect(estAccueilVierge(vierge)).toBe(true);
+    expect(estAccueilVierge(vierge.replace("Votre projet est prêt", "Chez Paul"))).toBe(false);
+    expect(estAccueilVierge(ACCUEIL_BOUTIQUE)).toBe(false);
+    expect(ACCUEIL_BOUTIQUE).toContain("GrilleProduits");
   });
 });
 

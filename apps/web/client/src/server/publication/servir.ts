@@ -55,7 +55,9 @@ function reponseFichier(requete: Request, f: FichierPublie, chemin: string, stat
 
 /**
  * Sert un fichier d'un site publié, selon l'en-tête Host. Un hôte qui n'est pas `<slug>.<SITES_DOMAINE>` valide reçoit 404
- * sans accès à la base. Chemins : exact, puis `.html`, puis `/index.html`, puis `404.html` du site, sinon 404.
+ * sans accès à la base. Chemins : exact, puis `.html`, puis `/index.html`, puis `404.html` du site, sinon 404. Un chemin
+ * terminé par `/` sert `<dossier>/index.html` ou, à défaut, `<dossier>.html` : l'export de Next (sans `trailingSlash`)
+ * écrit `produit/x.html`, et la fiche doit répondre à `/produit/x/` comme à `/produit/x`.
  * Aucune exécution de code : on lit des octets stockés.
  */
 export async function servirSite(requete: Request, options: OptionsServir): Promise<Response> {
@@ -73,13 +75,16 @@ export async function servirSite(requete: Request, options: OptionsServir): Prom
         return reponseSimple(400);
     }
     let relatif = brut.replace(/^\/+/, '');
+    const dossier = relatif.endsWith('/') ? relatif.replace(/\/+$/, '') : '';
     if (relatif === '' || relatif.endsWith('/')) relatif += 'index.html';
     if (normaliserChemin(relatif) === null) return reponseSimple(400);
 
     const publication = await options.depot.trouverParSlug(hote.slug);
     if (!publication || publication.etat !== 'en_ligne') return reponseSimple(404);
 
-    const candidats = [...new Set([relatif, `${relatif}.html`, `${relatif}/index.html`])];
+    const candidats = [
+        ...new Set([relatif, `${relatif}.html`, `${relatif}/index.html`, ...(dossier ? [`${dossier}.html`] : [])]),
+    ];
     for (const c of candidats) {
         const chemin = normaliserChemin(c);
         if (chemin === null) continue;

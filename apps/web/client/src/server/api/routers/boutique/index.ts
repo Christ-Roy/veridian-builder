@@ -21,7 +21,7 @@ import {
     verifierOrigine,
 } from '@/server/boutique/connecteur';
 import { pourAffichage, produitCreation, produitModification } from '@/server/boutique/contrat';
-import { GABARITS, instantane } from '@/server/boutique/gabarit';
+import { ACCUEIL_BOUTIQUE, GABARITS, instantane } from '@/server/boutique/gabarit';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
 import { verifyProjectAccess } from '../project/helper';
 
@@ -158,6 +158,7 @@ export const boutiqueRouter = createTRPCRouter({
                     site: input.site,
                     apiUrl: origine,
                     gabarits: GABARITS,
+                    accueil: ACCUEIL_BOUTIQUE,
                     donnees: await donneesDuProjet(c),
                 };
             }),
@@ -173,7 +174,7 @@ export const boutiqueRouter = createTRPCRouter({
     fichiers: protectedProcedure.input(projet).query(async ({ ctx, input }) =>
         avecErreurs(async () => {
             const c = await connecteurDuProjet(ctx.db, ctx.user, input.projectId);
-            return { gabarits: GABARITS, donnees: await donneesDuProjet(c) };
+            return { gabarits: GABARITS, accueil: ACCUEIL_BOUTIQUE, donnees: await donneesDuProjet(c) };
         }),
     ),
 

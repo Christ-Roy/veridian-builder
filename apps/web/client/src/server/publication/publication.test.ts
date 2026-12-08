@@ -242,6 +242,10 @@ describe('publication', () => {
 
         const propre = await servirSite(requete('/about', h), { depot, domaine: DOMAINE });
         expect(await propre.text()).toBe('<h1>a propos</h1>');
+        // Export de Next sans trailingSlash : about.html doit répondre aussi à /about/ (lien de fiche produit).
+        const barre = await servirSite(requete('/about/', h), { depot, domaine: DOMAINE });
+        expect(barre.status).toBe(200);
+        expect(await barre.text()).toBe('<h1>a propos</h1>');
 
         const perdu = await servirSite(requete('/nexiste-pas', h), { depot, domaine: DOMAINE });
         expect(perdu.status).toBe(404);
