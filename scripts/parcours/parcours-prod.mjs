@@ -602,6 +602,236 @@ try {
                 return `produit d'essai repassé en brouillon`;
             });
         }
+
+        // PARCOURS_POC=1 (avec PARCOURS_GARDER=1) : le POC boutique demandé par Robert le 08/12 (« un poc sur mon compte avec
+        // une db reliée pour voir comment ça rend »). Tout par l'interface, comme un utilisateur : projet renommé, boutique
+        // démo commerce-demo reliée (jamais ASD), produits créés ou complétés avec leur photo par le panneau Données, nom de la
+        // boutique modifié sur place dans le canevas, vitrine publiée. Photos : captures/poc-images/ (hors dépôt, licence
+        // Unsplash), posées par la session qui lance le parcours. Le projet reste ; son rattachement au compte de Robert se
+        // fait après, en base, par la session (le compte d'essai ne peut pas se connecter à la place de Robert).
+        if (process.env.PARCOURS_POC === '1') {
+            const selCadre = 'iframe[src^="https://p-"]';
+            const cadre = page.frameLocator(selCadre);
+            const capture = (nom) => page.screenshot({ path: path.join(OUT, nom) }).catch(() => undefined);
+            const attendre = async (test, ms) => {
+                const fin = Date.now() + ms;
+                while (Date.now() < fin) {
+                    if (await test().catch(() => false)) return true;
+                    await page.waitForTimeout(2000);
+                }
+                return false;
+            };
+            const panneau = page.locator('[data-veridian-donnees]');
+            const toasts = page.locator('[data-sonner-toast]');
+            const trpc = (proc, input) =>
+                page.evaluate(async ([proc, input]) => {
+                    const r = await fetch(`/api/trpc/${proc}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ json: input }) });
+                    return { statut: r.status, corps: (await r.text()).slice(0, 400) };
+                }, [proc, input]);
+            const IMAGES = process.env.POC_IMAGES ?? 'captures/poc-images';
+            const NOM_BOUTIQUE = 'Atelier Terre & Lin';
+            const SLUG_SITE = process.env.POC_SLUG ?? 'poc-boutique';
+            // existant : nom actuel d'un produit déjà dans commerce-demo, complété (photo, description) au lieu d'être recréé.
+            const PRODUITS = [
+                { existant: 'Bol tourne', nom: 'Bol tourné', prix: '32,00', image: 'bols-tournes.jpg', vendable: true,
+                  description: 'Bol en grès tourné à la main, émail mat. Chaque pièce est unique.\nPasse au lave-vaisselle.' },
+                { existant: 'Vase (vitrine, non vendable)', nom: 'Vase en grès émaillé', prix: '99,00', image: 'vase-gres.jpg', vendable: false,
+                  description: 'Vase de forme ovoïde, grès blanc émaillé. Hauteur 28 cm.\nPièce de vitrine, prochaine fournée en janvier.' },
+                { nom: 'Tasse en céramique', prix: '24,00', image: 'tasse-ceramique.jpg', vendable: true,
+                  description: 'Tasse de 30 cl en céramique blanche, anse confortable.\nIdéale pour le café du matin.' },
+                { nom: 'Plaid en lin lavé', prix: '89,00', image: 'plaid-lin.jpg', vendable: true,
+                  description: 'Plaid 130 × 170 cm en lin lavé, finitions à franges.\nDoux dès le premier jour, il se patine avec le temps.' },
+                { nom: 'Bougie à la cire de soja', prix: '29,00', image: 'bougie-soja.jpg', vendable: true,
+                  description: 'Bougie coulée à la main dans un pot en céramique, mèche en bois.\nEnviron 40 heures de combustion.' },
+                { nom: 'Planche en chêne', prix: '45,00', image: 'planche-chene.jpg', vendable: true,
+                  description: 'Planche à découper en chêne massif français, huilée.\n40 × 25 cm, rainure à jus.' },
+            ];
+            // Un toast à la fois : on attend que les précédents soient partis avant chaque enregistrement.
+            const toastsPartis = () => attendre(async () => (await toasts.count()) === 0, 15_000);
+
+            await etape(page, 'poc-renommer', async () => {
+                const r = await trpc('project.update', { id: projetCree, name: 'POC boutique' });
+                if (r.statut !== 200) throw faux(`renommage refusé : ${r.statut} ${r.corps.slice(0, 160)}`);
+                return `projet ${projetCree} renommé « POC boutique »`;
+            });
+
+            await etape(page, 'poc-relier', async () => {
+                if (!process.env.BOUTIQUE_CLE_PUBLIQUE || !process.env.BOUTIQUE_CLE_PRIVEE) throw new Error('clés de la boutique démo absentes : NON ABOUTI');
+                await page.getByRole('button', { name: /Données/ }).first().click();
+                await page.waitForTimeout(1500);
+                if (await page.getByText('Relier une boutique').first().isVisible().catch(() => false)) {
+                    const champs = page.locator('form input');
+                    await champs.nth(1).fill('commerce-demo');
+                    await champs.nth(2).fill(process.env.BOUTIQUE_CLE_PUBLIQUE);
+                    await champs.nth(3).fill(process.env.BOUTIQUE_CLE_PRIVEE);
+                    await page.getByRole('button', { name: 'Relier' }).click();
+                    if (!(await attendre(async () => panneau.isVisible(), 30_000))) {
+                        throw faux(`liaison refusée : ${(await toasts.allInnerTexts().catch(() => [])).join(' | ') || 'rien affiché'}`);
+                    }
+                }
+                const accueil = await attendre(async () => (await cadre.locator('h1').first().innerText()).includes('Des objets choisis pour durer'), 120_000);
+                await page.waitForTimeout(2000);
+                await capture('poc-accueil-pose.png');
+                if (!accueil) throw faux(`l'accueil de boutique n'a pas remplacé la page vierge (h1 « ${await cadre.locator('h1').first().innerText().catch(() => '?')} »)`);
+                return 'commerce-demo reliée ; la page vierge est devenue l’accueil de boutique dans le canevas';
+            });
+
+            await etape(page, 'poc-produits', async () => {
+                const faits = [];
+                for (const p of PRODUITS) {
+                    await toastsPartis();
+                    await panneau.getByRole('button', { name: 'Produits' }).click().catch(() => undefined);
+                    await page.waitForTimeout(800);
+                    if (p.existant) {
+                        const ligne = panneau.getByText(p.existant, { exact: true }).first();
+                        if (!(await ligne.isVisible().catch(() => false))) {
+                            // Déjà complété à un passage précédent : on reprend sous son nouveau nom.
+                            await panneau.getByText(p.nom, { exact: true }).first().click();
+                        } else await ligne.click();
+                    } else {
+                        if (await panneau.getByText(p.nom, { exact: true }).first().isVisible().catch(() => false)) {
+                            faits.push(`${p.nom} (déjà là)`);
+                            continue;
+                        }
+                        await panneau.locator('[data-veridian-ajouter-produit]').click();
+                    }
+                    const form = page.locator('[data-veridian-form-produit]');
+                    await form.waitFor({ timeout: 15_000 });
+                    await form.locator('input[name="nom"]').fill(p.nom);
+                    await form.locator('input[name="prix"]').fill(p.prix);
+                    await form.locator('textarea[name="description"]').fill(p.description);
+                    const caseVendable = form.locator('input[type="checkbox"]');
+                    if (p.vendable) await caseVendable.check(); else await caseVendable.uncheck();
+                    if (await form.locator('select[name="statut"]').count()) await form.locator('select[name="statut"]').selectOption('publie');
+                    await form.locator('input[name="image"]').setInputFiles(path.join(IMAGES, p.image));
+                    if (!(await attendre(async () => (await form.innerText()).includes(`/produits/${p.image}`), 90_000))) throw faux(`photo de « ${p.nom} » non envoyée`);
+                    await form.getByRole('button', { name: 'Enregistrer' }).click();
+                    const attendu = p.existant ? 'Produit modifié' : 'Produit ajouté';
+                    if (!(await attendre(async () => page.getByText(attendu).first().isVisible(), 60_000))) {
+                        throw faux(`« ${p.nom} » non enregistré : ${(await toasts.allInnerTexts().catch(() => [])).join(' | ') || 'rien affiché'}`);
+                    }
+                    faits.push(`${p.nom} ${p.prix} €`);
+                }
+                await toastsPartis();
+                await panneau.getByRole('button', { name: 'Produits' }).click().catch(() => undefined);
+                await page.waitForTimeout(1500);
+                await capture('poc-panneau-produits.png');
+                const liste = await panneau.innerText();
+                const manquants = PRODUITS.filter((p) => !liste.includes(p.nom)).map((p) => p.nom);
+                if (manquants.length) throw faux(`absents de la liste du panneau : ${manquants.join(', ')}`);
+                return `6 produits avec photo : ${faits.join(' ; ')}`;
+            });
+
+            await etape(page, 'poc-fiche-canevas', async () => {
+                // Le dernier enregistrement a ouvert sa fiche dans le cadre.
+                const dernier = PRODUITS[PRODUITS.length - 1];
+                const vu = await attendre(async () => (await cadre.locator('h1').first().innerText()).includes(dernier.nom), 120_000);
+                const img = await attendre(async () => (await cadre.locator('main img').first().evaluate((i) => i.complete && i.naturalWidth > 0)), 30_000);
+                await page.waitForTimeout(1500);
+                await capture('poc-fiche-canevas.png');
+                if (!vu) throw faux(`fiche absente du cadre : h1 « ${await cadre.locator('h1').first().innerText().catch(() => '?')} »`);
+                if (!img) throw faux('photo de la fiche non chargée dans le cadre');
+                return `fiche « ${dernier.nom} » dans le canevas, photo chargée`;
+            });
+
+            await etape(page, 'poc-accueil-canevas', async () => {
+                await page.getByRole('button', { name: /^Pages$/ }).first().click();
+                await page.waitForTimeout(1200);
+                await page.getByText('Home', { exact: true }).first().click();
+                const vu = await attendre(async () => (await cadre.locator('h1').first().innerText()).includes('Des objets choisis'), 60_000);
+                const n = await cadre.locator('main li, section li').count().catch(() => 0);
+                const imagesChargees = await cadre.locator('li img').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length).catch(() => 0);
+                await page.waitForTimeout(2000);
+                await capture('poc-accueil-canevas.png');
+                if (!vu) throw faux('accueil non rouvert dans le cadre');
+                if (n < PRODUITS.length || imagesChargees < PRODUITS.length) throw faux(`grille incomplète : ${n} carte(s), ${imagesChargees} photo(s) chargée(s)`);
+                return `accueil dans le canevas : ${n} cartes, ${imagesChargees} photos chargées`;
+            });
+
+            await etape(page, 'poc-nom-sur-place', async () => {
+                const marque = cadre.locator('header a').first();
+                const pret = await attendre(async () => (await cadre.locator('header a[data-oid]').count()) > 0, 120_000);
+                if (!pret) throw new Error('data-oid absent de l’en-tête : NON ABOUTI');
+                const editeur = page.locator('.ProseMirror[contenteditable="true"]').first();
+                const selBoite = await page.locator(selCadre).first().boundingBox();
+                const pointDe = async () => {
+                    const r = await marque.evaluate((el) => { const b = el.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2, l: document.documentElement.clientWidth }; });
+                    const e = selBoite.width / r.l;
+                    return { x: selBoite.x + r.x * e, y: selBoite.y + r.y * e };
+                };
+                let essais = 0;
+                while (essais < 4 && !(await editeur.isVisible().catch(() => false))) {
+                    essais++;
+                    const { x, y } = await pointDe();
+                    await page.mouse.move(x, y);
+                    await page.waitForTimeout(400);
+                    await page.mouse.dblclick(x, y);
+                    await page.waitForTimeout(2500);
+                }
+                if (!(await editeur.isVisible().catch(() => false))) throw faux('double-clic sur le nom de la boutique : pas d’édition sur place');
+                await page.keyboard.press('Control+A');
+                await page.keyboard.type(NOM_BOUTIQUE);
+                await page.keyboard.press('Escape');
+                const pris = await attendre(async () => (await marque.innerText()).trim() === NOM_BOUTIQUE, 60_000);
+                await page.waitForTimeout(3000);
+                await capture('poc-nom-sur-place.png');
+                if (!pris) throw faux(`nom de la boutique non pris : « ${(await marque.innerText().catch(() => '?')).trim()} »`);
+                return `nom de la boutique changé sur place en « ${NOM_BOUTIQUE} » (${essais} double-clic)`;
+            });
+
+            await etape(page, 'poc-commandes-clients', async () => {
+                await panneau.getByRole('button', { name: 'Commandes' }).click();
+                await page.waitForTimeout(3000);
+                await capture('poc-panneau-commandes.png');
+                const nCommandes = await panneau.locator('li').count();
+                await panneau.getByRole('button', { name: 'Clients' }).click();
+                await page.waitForTimeout(3000);
+                await capture('poc-panneau-clients.png');
+                const nClients = await panneau.locator('li').count();
+                await panneau.getByRole('button', { name: 'Produits' }).click();
+                return `commandes ${nCommandes} ligne(s), clients ${nClients} ligne(s)`;
+            });
+
+            await etape(page, 'poc-vitrine-publiee', async () => {
+                // Le cadre doit avoir écrit le nouveau nom dans le code avant l'export.
+                await page.waitForTimeout(5000);
+                const pub = await trpc('publish.publier', { projectId: projetCree, slug: SLUG_SITE });
+                console.log(`[publication] ${pub.statut} ${pub.corps.slice(0, 200)}`);
+                if (pub.statut !== 200) throw faux(`publication refusée : ${pub.statut} ${pub.corps.slice(0, 200)}`);
+                const base = `https://${SLUG_SITE}.agence-veridian.fr`;
+                const servie = await attendre(async () => {
+                    const r = await page.request.get(`${base}/`, { failOnStatusCode: false });
+                    return r.ok() && (await r.text()).includes('Terre &amp; Lin');
+                }, 300_000);
+                const vitrine = await ctx.newPage();
+                await vitrine.goto(`${base}/`, { waitUntil: 'networkidle' }).catch(() => undefined);
+                await vitrine.waitForTimeout(1500);
+                await vitrine.screenshot({ path: path.join(OUT, 'poc-vitrine-accueil.png'), fullPage: true }).catch(() => undefined);
+                await vitrine.screenshot({ path: path.join(OUT, 'poc-vitrine-accueil-ecran.png') }).catch(() => undefined);
+                const photos = await vitrine.locator('li img').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length).catch(() => 0);
+                const fiche = `${base}/produit/plaid-en-lin-lave/`;
+                await vitrine.goto(fiche, { waitUntil: 'networkidle' }).catch(() => undefined);
+                await vitrine.waitForTimeout(1000);
+                await vitrine.screenshot({ path: path.join(OUT, 'poc-vitrine-fiche.png'), fullPage: true }).catch(() => undefined);
+                const texteFiche = await vitrine.locator('main').innerText().catch(() => '');
+                await vitrine.setViewportSize({ width: 390, height: 844 });
+                await vitrine.goto(`${base}/`, { waitUntil: 'networkidle' }).catch(() => undefined);
+                await vitrine.screenshot({ path: path.join(OUT, 'poc-vitrine-mobile.png') }).catch(() => undefined);
+                await vitrine.close();
+                if (!servie) throw faux(`vitrine ${base}/ sans le nom de la boutique`);
+                if (photos < PRODUITS.length) throw faux(`vitrine : ${photos} photo(s) chargée(s) sur ${PRODUITS.length}`);
+                if (!/Plaid en lin lavé/.test(texteFiche) || !/89,00\s*€/.test(texteFiche)) throw faux(`fiche ${fiche} : ${texteFiche.slice(0, 160)}`);
+                return `vitrine ${base}/ (${photos} photos), fiche ${fiche} (89,00 €)`;
+            });
+
+            await etape(page, 'poc-liste-projets', async () => {
+                await page.goto(`${BUILDER}/projects`, { waitUntil: 'networkidle' }).catch(() => undefined);
+                await page.waitForTimeout(3000);
+                const vu = await page.getByText('POC boutique').first().isVisible().catch(() => false);
+                if (!vu) throw faux('« POC boutique » absent de la liste des projets');
+                return `« POC boutique » dans la liste des projets (projet ${projetCree})`;
+            });
+        }
     }
 
     // PARCOURS_SANS_IA=1 : question SANS IA branchée. Le relais refuse (pas_de_branchement) : le chat doit afficher le

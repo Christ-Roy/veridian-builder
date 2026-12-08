@@ -25,12 +25,12 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
-## État au 07/12/2026 : en ligne, parcours de base
+## État au 08/12/2026 : en ligne, back-office boutique
 
 `builder.app.veridian.site` tourne (job Nomad `builder`, `deploy/builder.nomad.hcl`, migrations en prestart) et se
 déploie seul à chaque push sur `main` (CI : vérification, build, image GHCR, verbe `veridian-ci-deploy builder`).
-Preuve navigateur : `PARCOURS_IA=1` (ou `PARCOURS_INLINE=1`) `scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai du coffre, captures
-dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet créé supprimé en fin de passage).
+Preuve navigateur : `PARCOURS_IA|INLINE|DONNEES|POC=1 scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai
+du coffre, captures dans `captures/`, projet supprimé en fin de passage sauf `PARCOURS_GARDER=1`).
 
 | Lot | État | Reste |
 |---|---|---|
@@ -38,7 +38,8 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 | Identité | OIDC du Hub, sessions en base, back-channel, routes tenants HMAC v2 seule (v1 refusée), `/api/health` | — |
 | IA | relais du Hub allumé ; clé d'API prouvée ; abonnement Claude servi par le Hub (outils de l'app exécutés dans le navigateur) ; édition par le chat prouvée sur l'aperçu réel | essai d'édition de Robert sur son abonnement |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
-| Publication | tables, plans (freemium 3 projets, 1 site), sites servis sous `SITES_DOMAINE`, préfixes `p-`/`a-` réservés | bout en bout (exige l'atelier) |
+| Publication | plans (freemium 3 projets, 1 site) ; le démon de l'atelier construit l'export statique (`apps/atelier/src/construire.ts`, copie hors racine), Builder le sert sous `SITES_DOMAINE` (`/x/` sert `x.html`) | — |
+| Données (back-office boutique, `docs/CONTRAT-BOUTIQUE.md`) | panneau : boutique reliée par la passerelle (clé privée chiffrée, `BOUTIQUES_CLE`), produits lister/ajouter/modifier avec photo, commandes, clients, utilisateurs ; gabarits posés (fiche `/produit/[slug]`, liste, accueil de vitrine sur la page vierge) ; instantané `data/produits.json` | — |
 | Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, aperçu réel, arrêt sur inactivité, purge à la suppression (démon puis `builder-purge`), git du projet ; `oom_score_adj = 1000`, réservation 768 Mo (mesure infra : ≈ 750 Mo au repos, pic 1 141) | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
 | Édition sur place | double-clic : texte édité dans l'aperçu (ProseMirror, police du site, un envoi à la fois), image remplacée par choix de fichier (taille et alt gardés) ; jamais le code (garde `test/frame/double-clic.test.ts`) ; prouvé le 07/12 (inline-apres5) | la sélection saute sur la page après le remplacement d'image |
 | MCP d'app (`/api/mcp`) et tours | inscrit au Hub (ES256, jeton ≤ 300 s, `tenant_id` exigé) ; lecture et écriture prouvées par le Hub sur l'abonnement de Robert, dans l'atelier de la branche par défaut (`rattachement.ts`), atelier éteint réveillé (85 s) ; un tour par message, fermé quand la réponse n'attend plus d'outil, commit de fin avant fermeture, récapitulatif et « Annuler ce tour » prouvés en prod (edition-15 : aperçu réel revenu) | — |
@@ -89,17 +90,11 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
 
 - UI: Next.js App Router, TailwindCSS.
 - API: tRPC + Zod (`apps/web/client/src/server/api/*`).
-- Package manager: Bun only — use Bun for all installs and scripts; do not use
-  npm, yarn, or pnpm.
+- Bun only (never npm, yarn, pnpm).
 
 ### Agent Priorities
 
-- Correctness first: minimal scope and targeted edits.
-- Respect client/server boundaries in App Router.
-- Prefer local patterns and existing abstractions; avoid one-off frameworks.
-- Do not modify build outputs, generated files, or lockfiles.
-- Use Bun for all scripts; do not introduce npm/yarn.
-- Avoid running the local dev server in automation contexts.
+- Minimal, targeted edits; local patterns; never edit build outputs, generated files or lockfiles.
 
 ### Next.js App Router
 
@@ -167,16 +162,8 @@ dans `captures/`, clé IA gratuite branchée par le Hub puis retirée, projet cr
   hardcoded user-facing text.
 - Keep keys stable; prefer additions over breaking renames.
 
-### Common Pitfalls
-
-- Missing `use client`; routers not exported in `root.ts`; env vars not declared in `src/env.ts`; server-only code in
-  client components; hardcoded user-facing strings; `useMemo` for MobX stores.
-
 ### Notes
 
-- Unit tests can be run with `bun test`
-- Run type checking with `bun run typecheck`
-- Apply database updates to local dev with `bun run db:push`
-- Refrain from running the dev server
+- `bun test`, `bun run typecheck` (par `lourd`) ; jamais de serveur de dev
 - `db:gen` : nous sommes le mainteneur depuis le fork, les migrations Drizzle se génèrent ici.
 - DO NOT use any type unless necessary
