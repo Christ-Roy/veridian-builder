@@ -23,7 +23,7 @@ export IA_CLE IA_MODELE PARCOURS_SANS_IA="${PARCOURS_SANS_IA:-0}"
 # PARCOURS_DONNEES=1 : clés du site de démonstration commerce-demo (passerelle mutualisée), lues dans le coffre du
 # bastion et passées en mémoire au navigateur ; jamais ASD.
 BOUTIQUE_CLE_PUBLIQUE=""; BOUTIQUE_CLE_PRIVEE=""
-if [ "${PARCOURS_DONNEES:-0}" = 1 ]; then
+if [ "${PARCOURS_DONNEES:-0}" = 1 ] || [ "${PARCOURS_POC:-0}" = 1 ]; then
     BOUTIQUE_CLE_PUBLIQUE="$(sed -n 's/^PASSERELLE_CLE_PUBLIQUE=//p' "$HOME/credentials/passerelle/commerce-demo.env")"
     BOUTIQUE_CLE_PRIVEE="$(sed -n 's/^PASSERELLE_CLE_PRIVEE=//p' "$HOME/credentials/passerelle/commerce-demo.env")"
 fi
