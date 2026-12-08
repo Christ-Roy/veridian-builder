@@ -9,7 +9,14 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
-import { Constructeur, configExport, ErreurConstruction, preparerCopie, type Executer } from '../src/construire.ts';
+import {
+    Constructeur,
+    configExport,
+    ErreurConstruction,
+    preparerCopie,
+    TAS_CONSTRUCTION_MO,
+    type Executer,
+} from '../src/construire.ts';
 
 async function projet(config = 'next.config.mjs'): Promise<string> {
     const r = await mkdtemp(path.join(tmpdir(), 'projet-'));
@@ -71,8 +78,24 @@ test('échec de next build : journaux rendus, aucune sortie gardée', async () =
     assert.equal(c.sortie, null);
 });
 
-test('config d export : objet ou fonction du projet, images non optimisées', () => {
+test('config d export : objet ou fonction du projet, images non optimisées, sobre en mémoire', () => {
     const t = configExport('next.config.original.mjs');
     assert.match(t, /typeof base === 'function'/);
     assert.match(t, /unoptimized: true/);
+    // 08/12 : OOM de l'atelier au premier export en prod (construction complète à côté du serveur de dev).
+    assert.match(t, /ignoreBuildErrors: true/);
+    assert.match(t, /ignoreDuringBuilds: true/);
+    assert.match(t, /cpus: 1, workerThreads: false/);
+});
+
+test('construction de publication : tas Node plafonné', async () => {
+    const r = await projet();
+    let envVu: NodeJS.ProcessEnv = {};
+    const executer: Executer = async (cwd, _argv, env) => {
+        envVu = env;
+        await mkdir(path.join(cwd, 'out'));
+        return { exitCode: 0, stdout: '', stderr: '', timedOut: false };
+    };
+    await new Constructeur(r, executer, {}, await mkdtemp(path.join(tmpdir(), 'base-'))).construire();
+    assert.equal(envVu.NODE_OPTIONS, `--max-old-space-size=${TAS_CONSTRUCTION_MO}`);
 });

@@ -35,13 +35,27 @@ export class ErreurConstruction extends Error {
     }
 }
 
-/** Config Next d'export : celle du projet (objet ou fonction), sortie statique et images non optimisées. */
+/** Tas maximal de la construction de publication (Mo) : l'atelier garde le serveur de dev vivant dans la même limite. */
+export const TAS_CONSTRUCTION_MO = 512;
+
+/**
+ * Config Next d'export : celle du projet (objet ou fonction), sortie statique et images non optimisées. Sobre en mémoire
+ * (08/12 : le premier export en prod a tué l'atelier, OOM à 1,5 Gio avec le serveur de dev à côté) : ni vérification
+ * des types ni lint (le serveur de dev compile déjà le projet), un seul worker de génération.
+ */
 export function configExport(original: string): string {
     return `// Écrit par le démon de l'atelier pour la publication : ne pas éditer.
 import base from './${original}';
 const brute = typeof base === 'function' ? await base('phase-production-build', { defaultConfig: {} }) : base;
 const config = brute ?? {};
-export default { ...config, output: 'export', images: { ...(config.images ?? {}), unoptimized: true } };
+export default {
+    ...config,
+    output: 'export',
+    images: { ...(config.images ?? {}), unoptimized: true },
+    typescript: { ...(config.typescript ?? {}), ignoreBuildErrors: true },
+    eslint: { ...(config.eslint ?? {}), ignoreDuringBuilds: true },
+    experimental: { ...(config.experimental ?? {}), cpus: 1, workerThreads: false, webpackMemoryOptimizations: true },
+};
 `;
 }
 
@@ -101,7 +115,12 @@ export class Constructeur {
             const r = await this.executer(
                 dossier,
                 ['node', 'node_modules/next/dist/bin/next', 'build'],
-                { ...this.env, NEXT_TELEMETRY_DISABLED: '1', NODE_ENV: 'production' },
+                {
+                    ...this.env,
+                    NEXT_TELEMETRY_DISABLED: '1',
+                    NODE_ENV: 'production',
+                    NODE_OPTIONS: `--max-old-space-size=${TAS_CONSTRUCTION_MO}`,
+                },
                 DELAI_CONSTRUCTION_MS,
             );
             const journaux = `${r.stdout}\n${r.stderr}`.slice(-JOURNAUX_MAX);

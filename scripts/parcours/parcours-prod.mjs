@@ -62,7 +62,10 @@ const faux = (m) => Object.assign(new Error(m), { faux: true });
 const navigateur = await chromium.launch({ executablePath: process.env.CH, args: ['--no-sandbox'] });
 const ctx = await navigateur.newContext({ locale: 'fr-FR', viewport: { width: 1440, height: 900 } });
 const page = await ctx.newPage();
-page.on('pageerror', (e) => erreursJs.push(`${page.url()} : ${e.message}`));
+// Étape en cours et premières lignes de pile : une erreur JS doit pouvoir être située (08/12 : useInsertionEffect).
+page.on('pageerror', (e) =>
+    erreursJs.push(`[après ${journal.at(-1)?.etape ?? 'début'}] ${page.url()} : ${e.message} | ${(e.stack ?? '').split('\n').slice(1, 4).map((l) => l.trim()).join(' < ')}`),
+);
 page.on('console', (m) => {
     const texte = m.text();
     // `debug` exclu : les « [Sync] Skipping … » remplissaient la borne avant l'étape utile (edition-2, 30/11)
@@ -652,7 +655,13 @@ try {
             await etape(page, 'poc-renommer', async () => {
                 const r = await trpc('project.update', { id: projetCree, name: 'POC boutique' });
                 if (r.statut !== 200) throw faux(`renommage refusé : ${r.statut} ${r.corps.slice(0, 160)}`);
-                return `projet ${projetCree} renommé « POC boutique »`;
+                // Le nom de l'en-tête de l'éditeur vient du chargement : on rouvre le projet (même chemin qu'un utilisateur).
+                await page.goto(`${BUILDER}/project/${projetCree}`, { waitUntil: 'domcontentloaded' });
+                const pret = await attendre(async () => (await cadre.locator('h1').count()) > 0, 300_000);
+                if (!pret) throw new Error('aperçu non revenu après réouverture du projet : NON ABOUTI');
+                const nom = await page.getByText('POC boutique').first().isVisible().catch(() => false);
+                if (!nom) throw faux('le nom « POC boutique » n’apparaît pas dans l’éditeur');
+                return `projet ${projetCree} renommé « POC boutique », rouvert, aperçu revenu`;
             });
 
             await etape(page, 'poc-relier', async () => {
@@ -682,17 +691,15 @@ try {
                     await toastsPartis();
                     await panneau.getByRole('button', { name: 'Produits' }).click().catch(() => undefined);
                     await page.waitForTimeout(800);
-                    if (p.existant) {
-                        const ligne = panneau.getByText(p.existant, { exact: true }).first();
-                        if (!(await ligne.isVisible().catch(() => false))) {
-                            // Déjà complété à un passage précédent : on reprend sous son nouveau nom.
-                            await panneau.getByText(p.nom, { exact: true }).first().click();
-                        } else await ligne.click();
-                    } else {
-                        if (await panneau.getByText(p.nom, { exact: true }).first().isVisible().catch(() => false)) {
-                            faits.push(`${p.nom} (déjà là)`);
-                            continue;
-                        }
+                    // Déjà dans la boutique (sous son nom d'origine ou sous le nôtre, passage précédent) : on le modifie ;
+                    // sinon on l'ajoute. La photo est renvoyée chaque fois : elle vit dans le projet, pas dans la boutique.
+                    const parNom = panneau.getByText(p.nom, { exact: true }).first();
+                    const parOrigine = p.existant ? panneau.getByText(p.existant, { exact: true }).first() : null;
+                    let modification = true;
+                    if (await parNom.isVisible().catch(() => false)) await parNom.click();
+                    else if (parOrigine && (await parOrigine.isVisible().catch(() => false))) await parOrigine.click();
+                    else {
+                        modification = false;
                         await panneau.locator('[data-veridian-ajouter-produit]').click();
                     }
                     const form = page.locator('[data-veridian-form-produit]');
@@ -706,7 +713,7 @@ try {
                     await form.locator('input[name="image"]').setInputFiles(path.join(IMAGES, p.image));
                     if (!(await attendre(async () => (await form.innerText()).includes(`/produits/${p.image}`), 90_000))) throw faux(`photo de « ${p.nom} » non envoyée`);
                     await form.getByRole('button', { name: 'Enregistrer' }).click();
-                    const attendu = p.existant ? 'Produit modifié' : 'Produit ajouté';
+                    const attendu = modification ? 'Produit modifié' : 'Produit ajouté';
                     if (!(await attendre(async () => page.getByText(attendu).first().isVisible(), 60_000))) {
                         throw faux(`« ${p.nom} » non enregistré : ${(await toasts.allInnerTexts().catch(() => [])).join(' | ') || 'rien affiché'}`);
                     }
@@ -738,9 +745,19 @@ try {
                 await page.getByRole('button', { name: /^Pages$/ }).first().click();
                 await page.waitForTimeout(1200);
                 await page.getByText('Home', { exact: true }).first().click();
+                // Le panneau reste ouvert (verrouillé) et recouvre la gauche du cadre : second clic pour le refermer.
+                await page.getByRole('button', { name: /^Pages$/ }).first().click();
+                await page.mouse.move(700, 860);
+                await page.waitForTimeout(1000);
                 const vu = await attendre(async () => (await cadre.locator('h1').first().innerText()).includes('Des objets choisis'), 60_000);
                 const n = await cadre.locator('main li, section li').count().catch(() => 0);
-                const imagesChargees = await cadre.locator('li img').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length).catch(() => 0);
+                const chargees = () => cadre.locator('li img').evaluateAll((l) => l.filter((i) => i.complete && i.naturalWidth > 0).length);
+                await attendre(async () => (await chargees()) >= PRODUITS.length, 45_000);
+                const imagesChargees = await chargees().catch(() => 0);
+                if (imagesChargees < PRODUITS.length) {
+                    const manquantes = await cadre.locator('li img').evaluateAll((l) => l.filter((i) => !(i.complete && i.naturalWidth > 0)).map((i) => i.getAttribute('src')));
+                    console.log(`[poc] photos non chargées : ${manquantes.join(', ')}`);
+                }
                 await page.waitForTimeout(2000);
                 await capture('poc-accueil-canevas.png');
                 if (!vu) throw faux('accueil non rouvert dans le cadre');
@@ -780,6 +797,8 @@ try {
             });
 
             await etape(page, 'poc-commandes-clients', async () => {
+                if (!(await panneau.isVisible().catch(() => false))) await page.getByRole('button', { name: /Données/ }).first().click();
+                await panneau.waitFor({ timeout: 15_000 });
                 await panneau.getByRole('button', { name: 'Commandes' }).click();
                 await page.waitForTimeout(3000);
                 await capture('poc-panneau-commandes.png');
