@@ -734,6 +734,9 @@ try {
                 const dernier = PRODUITS[PRODUITS.length - 1];
                 const vu = await attendre(async () => (await cadre.locator('h1').first().innerText()).includes(dernier.nom), 120_000);
                 const img = await attendre(async () => (await cadre.locator('main img').first().evaluate((i) => i.complete && i.naturalWidth > 0)), 30_000);
+                // Panneau Données refermé le temps de la capture : ouvert, il recouvre la gauche du cadre.
+                await page.getByRole('button', { name: /Données/ }).first().click();
+                await page.mouse.move(700, 860);
                 await page.waitForTimeout(1500);
                 await capture('poc-fiche-canevas.png');
                 if (!vu) throw faux(`fiche absente du cadre : h1 « ${await cadre.locator('h1').first().innerText().catch(() => '?')} »`);
