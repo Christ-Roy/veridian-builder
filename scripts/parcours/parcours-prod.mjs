@@ -161,14 +161,20 @@ try {
         while (Date.now() < fin) {
             const r = await page
                 .evaluate(async () => {
-                    const s = await fetch('/api/trpc/user.get').then((x) => x.status).catch(() => 0);
+                    const rep = await fetch('/api/trpc/user.get').catch(() => null);
+                    const s = rep ? rep.status : 0;
+                    const corps = rep && s !== 200 ? (await rep.text()).slice(0, 160) : '';
                     const v = await fetch('/api/health').then((x) => x.json()).then((j) => j.version).catch(() => '?');
-                    return { s, v };
+                    return { s, v, corps };
                 })
-                .catch(() => ({ s: -1, v: '?' }));
+                .catch(() => ({ s: -1, v: '?', corps: '' }));
             versions.add(r.v);
             const etat = `${r.s}`;
-            if (etat !== dernier) console.log(`[sonde] ${new Date().toISOString()} user.get ${r.s} (version ${r.v})`);
+            if (etat !== dernier) {
+                const cookies = (await page.context().cookies()).filter((c) => /builder_session|builder_oidc/.test(c.name));
+                const vus = cookies.map((c) => `${c.name} exp=${c.expires > 0 ? new Date(c.expires * 1000).toISOString() : 'session'} long=${c.value.length}`);
+                console.log(`[sonde] ${new Date().toISOString()} user.get ${r.s} (version ${r.v}) ${r.corps ?? ''} | cookies : ${vus.join(' ; ') || 'AUCUN'}`);
+            }
             if (r.s === 401) pertes++;
             dernier = etat;
             await page.waitForTimeout(3000);
