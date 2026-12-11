@@ -61,6 +61,10 @@ export async function poserFichiers(
         const actuel = existe ? await sandbox.readFile(CHEMIN_ACCUEIL) : '';
         if (!existe || (typeof actuel === 'string' && estAccueilVierge(actuel))) {
             await sandbox.writeFile(CHEMIN_ACCUEIL, accueil);
+            // 11/12 : le rechargement à chaud de l'atelier n'a pas toujours repris l'accueil (page vierge encore affichée
+            // après 2 min). Le cadre est rechargé, le temps que le serveur de dev voie le fichier.
+            const cadre = editorEngine.frames.getAll()[0];
+            if (cadre) setTimeout(() => editorEngine.frames.reloadView(cadre.frame.id), 2_500);
         }
     }
 }

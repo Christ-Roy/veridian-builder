@@ -194,10 +194,14 @@ export const FrameComponent = observer(
 
                             const remote = child as unknown as PenpalChildMethods;
                             setPenpalChild(remote);
-                            remote.setFrameId(frame.id);
-                            remote.setBranchId(frame.branchId);
-                            remote.handleBodyReady();
-                            remote.processDom();
+                            // 11/12 : sans catch, un cadre rechargé pendant ces appels (HMR, navigation) laissait des rejets
+                            // non gérés « destroyed connection ». La connexion suivante refait ces appels.
+                            const absorber = (nom: string) => (e: unknown) =>
+                                console.warn(`${PENPAL_PARENT_CHANNEL} (${frame.id}) - ${nom} interrompu :`, e);
+                            void Promise.resolve(remote.setFrameId(frame.id)).catch(absorber('setFrameId'));
+                            void Promise.resolve(remote.setBranchId(frame.branchId)).catch(absorber('setBranchId'));
+                            void Promise.resolve(remote.handleBodyReady()).catch(absorber('handleBodyReady'));
+                            void Promise.resolve(remote.processDom()).catch(absorber('processDom'));
 
                             // Notify parent of successful connection
                             onConnectionSuccess();
@@ -223,7 +227,8 @@ export const FrameComponent = observer(
                 return async (...args: Parameters<T>) => {
                     try {
                         if (!method) throw new Error('Method not initialized');
-                        return method(...args);
+                        // await : sans lui, un rejet (cadre rechargé) échappait à ce catch.
+                        return await method(...args);
                     } catch (error) {
                         console.error(
                             `${PENPAL_PARENT_CHANNEL} (${frame.id}) - Method failed:`,

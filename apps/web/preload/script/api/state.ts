@@ -8,9 +8,13 @@ export function getFrameId(): string {
     const frameId = (window as any)._onlookFrameId;
     if (!frameId) {
         console.warn('Frame id not found');
-        penpalParent?.getFrameId().then((id) => {
-            setFrameId(id);
-        });
+        penpalParent
+            ?.getFrameId()
+            .then((id) => {
+                setFrameId(id);
+            })
+            // Parent rechargé ou parti : la prochaine connexion reposera l'identifiant (jamais un rejet non géré).
+            .catch(() => undefined);
         return '';
     }
     return frameId;
@@ -24,9 +28,13 @@ export function getBranchId(): string {
     const branchId = (window as any)._onlookBranchId;
     if (!branchId) {
         console.warn('Branch id not found');
-        penpalParent?.getBranchId().then((id) => {
-            setBranchId(id);
-        });
+        penpalParent
+            ?.getBranchId()
+            .then((id) => {
+                setBranchId(id);
+            })
+            // Parent rechargé ou parti : la prochaine connexion reposera l'identifiant (jamais un rejet non géré).
+            .catch(() => undefined);
         return '';
     }
     return branchId;
