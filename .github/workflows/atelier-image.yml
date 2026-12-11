@@ -44,7 +44,7 @@ jobs:
                   echo "sha=${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
             - name: Construction et publication
-              uses: docker/build-push-action@v6
+              uses: docker/build-push-action@v7
               with:
                   context: apps/atelier
                   file: apps/atelier/Dockerfile
