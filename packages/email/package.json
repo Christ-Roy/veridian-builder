@@ -31,7 +31,6 @@
     "devDependencies": {
         "@onlook/eslint": "*",
         "@onlook/typescript": "*",
-        "@react-email/preview-server": "4.3.1",
         "eslint": "^9.0.0",
         "typescript": "^5.5.4"
     },

@@ -47,7 +47,8 @@
         "husky": "^9.1.7"
     },
     "overrides": {
-        "cross-spawn": "^7.1.2"
+        "cross-spawn": "^7.1.2",
+        "postcss": "^8.5.23"
     },
     "packageManager": "bun@1.3.1"
 }

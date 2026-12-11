@@ -852,6 +852,15 @@ try {
                 await vitrine.setViewportSize({ width: 390, height: 844 });
                 await vitrine.goto(`${base}/`, { waitUntil: 'networkidle' }).catch(() => undefined);
                 await vitrine.screenshot({ path: path.join(OUT, 'poc-vitrine-mobile.png') }).catch(() => undefined);
+                // 11/12 : sur mobile, le nom passait sur deux lignes et serrait le menu.
+                const mobile = await vitrine
+                    .evaluate(() => {
+                        const a = document.querySelector('header a');
+                        if (!a) return { uneLigne: false, deborde: true };
+                        const lh = parseFloat(getComputedStyle(a).lineHeight) || 28;
+                        return { uneLigne: a.getBoundingClientRect().height <= lh * 1.5, deborde: document.documentElement.scrollWidth > window.innerWidth };
+                    })
+                    .catch(() => ({ uneLigne: false, deborde: true }));
                 await vitrine.close();
                 if (!servie) throw faux(`vitrine ${base}/ sans le nom de la boutique`);
                 // Feuilles de style et scripts de l'export servis (200, bon type) et titre de l'onglet : 11/12, vitrine en
@@ -863,6 +872,7 @@ try {
                 const titreAccueil = (await verifierRessources(`${base}/`)).titre;
                 if (titreAccueil !== NOM_BOUTIQUE) throw faux(`titre de l'onglet « ${titreAccueil} », attendu « ${NOM_BOUTIQUE} »`);
                 if (photos < PRODUITS.length) throw faux(`vitrine : ${photos} photo(s) chargée(s) sur ${PRODUITS.length}`);
+                if (!mobile.uneLigne || mobile.deborde) throw faux(`vitrine mobile : nom ${mobile.uneLigne ? 'sur une ligne' : 'sur plusieurs lignes'}, ${mobile.deborde ? 'débordement horizontal' : 'sans débordement'}`);
                 if (!/Plaid en lin lavé/.test(texteFiche) || !/89,00\s*€/.test(texteFiche)) throw faux(`fiche ${fiche} : ${texteFiche.slice(0, 160)}`);
                 return `vitrine ${base}/ (${photos} photos, styles et scripts servis, onglet « ${titreAccueil} »), fiche ${fiche} (89,00 €)`;
             });

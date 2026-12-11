@@ -63,8 +63,7 @@ jobs:
           node -e "const [a,b,c]=process.argv[1].split(/[.-]/).map(Number); const ok=a>16||(a===16&&(b>2||(b===2&&c>=5))); if(!ok){console.error('next '+process.argv[1]+' dans la plage vulnérable');process.exit(1)}" "$V"
       # Audit : bloque toute faille critique, sauf ces avis, propres à des OUTILS DE DEV absents de l'image de prod
       # (arbitrage de la parente, 30/11 ; correctif sur la branche sauvegarde/correctif-audit, à fusionner) :
-      #   Next 15.x tiré par @react-email/preview-server et @storybook/nextjs-vite (l'app embarque 16.4.6, garde ci-dessus) :
-      #     GHSA-9qr9-h5gf-34mp, GHSA-p293-qw3h-jr36, GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw
+      #   (11/12 : Next 15 retiré du verrou avec @react-email/preview-server, ses 4 avis ne sont plus ignorés)
       #   vitest et @vitest/browser (tests) : GHSA-5xrq-8626-4rwp, GHSA-g8mr-85jm-7xhm, GHSA-p63j-vcc4-9vmv
       #   storybook (outil de maquette) : GHSA-f2ph-cmg5-wxc8
       #   underscore par fg (paquet inutilisé de packages/ai) : GHSA-cf4h-3jhx-xvhq
@@ -72,7 +71,6 @@ jobs:
       - name: Audit (critical)
         run: >-
           bun audit --audit-level=critical
-          --ignore=GHSA-9qr9-h5gf-34mp --ignore=GHSA-p293-qw3h-jr36 --ignore=GHSA-2xp9-vwfh-vxw4 --ignore=GHSA-2464-fhr4-w9xw
           --ignore=GHSA-5xrq-8626-4rwp --ignore=GHSA-g8mr-85jm-7xhm --ignore=GHSA-p63j-vcc4-9vmv
           --ignore=GHSA-f2ph-cmg5-wxc8 --ignore=GHSA-cf4h-3jhx-xvhq --ignore=GHSA-w7jw-789q-3m8p
 

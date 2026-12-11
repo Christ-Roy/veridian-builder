@@ -47,10 +47,10 @@ export function Cadre({ children }: { children: React.ReactNode }) {
     return (
         <div className="flex min-h-screen flex-col bg-stone-50 text-stone-900">
             <header className="border-b border-stone-200 bg-white/80 backdrop-blur">
-                <nav className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-                    <a href="/" className="font-serif text-2xl tracking-tight">Ma boutique</a>
-                    <div className="flex items-center gap-8 text-sm text-stone-600">
-                        <a href="/" className="hover:text-stone-900">Accueil</a>
+                <nav className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-5">
+                    <a href="/" className="whitespace-nowrap font-serif text-xl tracking-tight md:text-2xl">Ma boutique</a>
+                    <div className="flex shrink-0 items-center gap-4 text-sm text-stone-600 md:gap-8">
+                        <a href="/" className="hidden hover:text-stone-900 sm:inline">Accueil</a>
                         <a href="/boutique" className="hover:text-stone-900">Tous les produits</a>
                     </div>
                 </nav>
