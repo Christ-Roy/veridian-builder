@@ -25,12 +25,15 @@ aucun détail de pare-feu (tout cela vit dans le dépôt d'infra privé et dans 
 - Aucun SaaS tiers : ni Supabase, Stripe, PostHog, Gleap, RB2B, n8n, Firecrawl, Exa, Morph/Relace, Langfuse, Resend,
   Freestyle, CodeSandbox, OpenRouter.
 
-## État au 08/12/2026 : en ligne, back-office boutique
+## État au 11/12/2026 : en ligne, POC boutique de Robert livré
 
 `builder.app.veridian.site` tourne (job Nomad `builder`, `deploy/builder.nomad.hcl`, migrations en prestart) et se
-déploie seul à chaque push sur `main` (CI : vérification, build, image GHCR, verbe `veridian-ci-deploy builder`).
+déploie seul à chaque push sur `main` (CI : vérification, build, image GHCR, verbe `veridian-ci-deploy builder`,
+puis `/api/health` doit rendre le sha7 du run). Dependabot (bun, docker, actions) : patch/minor fusionnés seuls si CI verte.
 Preuve navigateur : `PARCOURS_IA|INLINE|DONNEES|POC=1 scripts/parcours/parcours-prod.sh <etiquette>` (compte d'essai
-du coffre, captures dans `captures/`, projet supprimé en fin de passage sauf `PARCOURS_GARDER=1`).
+du coffre, captures dans `captures/`, projet supprimé en fin de passage sauf `PARCOURS_GARDER=1`, anciens gardés par
+`PARCOURS_SUPPRIMER=<id>` au début). Vitrine : `scripts/parcours/ressources.mjs <url> [titre]` (CSS et JS servis).
+POC de Robert (11/12) : projet `0083f425…` à lui (owner), commerce-demo reliée, vitrine `poc-boutique.agence-veridian.fr`.
 
 | Lot | État | Reste |
 |---|---|---|
@@ -38,7 +41,7 @@ du coffre, captures dans `captures/`, projet supprimé en fin de passage sauf `P
 | Identité | OIDC du Hub, sessions en base, back-channel, routes tenants HMAC v2 seule (v1 refusée), `/api/health` | — |
 | IA | relais du Hub allumé ; clé d'API prouvée ; abonnement Claude servi par le Hub (outils de l'app exécutés dans le navigateur) ; édition par le chat prouvée sur l'aperçu réel | essai d'édition de Robert sur son abonnement |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
-| Publication | plans (freemium 3 projets, 1 site) ; le démon de l'atelier construit l'export statique (`apps/atelier/src/construire.ts`, copie hors racine), Builder le sert sous `SITES_DOMAINE` (`/x/` sert `x.html`) | — |
+| Publication | plans (freemium 3 projets, 1 site) ; le démon de l'atelier construit l'export statique (`apps/atelier/src/construire.ts`, copie hors racine), Builder le sert sous `SITES_DOMAINE` (`/x/` sert `x.html`, route `buildersites` priorité 1, proxy sur tous les chemins) | — |
 | Données (back-office boutique, `docs/CONTRAT-BOUTIQUE.md`) | panneau : boutique reliée par la passerelle (clé privée chiffrée, `BOUTIQUES_CLE`), produits lister/ajouter/modifier avec photo, commandes, clients, utilisateurs ; gabarits posés (fiche `/produit/[slug]`, liste, accueil de vitrine sur la page vierge) ; instantané `data/produits.json` | — |
 | Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, aperçu réel, arrêt sur inactivité, purge à la suppression (démon puis `builder-purge`), git du projet ; `oom_score_adj = 1000`, réservation 768 Mo (mesure infra : ≈ 750 Mo au repos, pic 1 141) | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
 | Édition sur place | double-clic : texte édité dans l'aperçu (ProseMirror, police du site, un envoi à la fois), image remplacée par choix de fichier (taille et alt gardés) ; jamais le code (garde `test/frame/double-clic.test.ts`) ; prouvé le 07/12 (inline-apres5) | la sélection saute sur la page après le remplacement d'image |
@@ -134,12 +137,8 @@ du coffre, captures dans `captures/`, projet supprimé en fin de passage sauf `P
 
 ### Imports & Paths
 
-- Use path aliases: `@/*` and `~/*` map to `apps/web/client/src/*` (see
-  `apps/web/client/tsconfig.json`).
-- Do not import server-only modules into client components. Limited exception:
-  editor modules that already use `path`; reuse only there. Never import
-  `process` in client code.
-- Split code by environment if needed (server file vs client file).
+- Aliases `@/*`, `~/*` → `apps/web/client/src/*`. No server-only module in client code (exception: editor modules
+  already using `path`), never `process` there; split server/client files if needed.
 
 ### MobX + React Stores
 
@@ -149,18 +148,11 @@ du coffre, captures dans `captures/`, projet supprimé en fin de passage sauf `P
 
 ### Styling & UI
 
-- TailwindCSS-first styling; global styles are already imported in
-  `apps/web/client/src/app/layout.tsx`.
-- Prefer existing UI components from `@onlook/ui` and local patterns.
-- Preserve dark theme defaults via `ThemeProvider` usage in layout.
+- Tailwind first, `@onlook/ui` components, dark theme kept (`ThemeProvider` in layout).
 
 ### Internationalization
 
-- `next-intl` is configured; provider lives in
-  `apps/web/client/src/app/layout.tsx`.
-- Strings live in `apps/web/client/messages/*`. Add/modify keys there; avoid
-  hardcoded user-facing text.
-- Keep keys stable; prefer additions over breaking renames.
+- `next-intl` (provider in layout) ; strings in `apps/web/client/messages/*`, no hardcoded user text, stable keys.
 
 ### Notes
 
