@@ -103,7 +103,7 @@
     "strip-ansi": "^7.1.0",
     "superjson": "^2.2.1",
     "tailwind-merge": "^3.2.0",
-    "tldts": "^7.0.12",
+    "tldts": "^7.6.6",
     "tw-animate-css": "^1.2.5",
     "unicornstudio-react": "^1.4.33",
     "use-resize-observer": "^9.1.0",
