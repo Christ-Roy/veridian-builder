@@ -12,6 +12,7 @@
  *                        (défaut https://builder.app.veridian.site, l'éditeur)
  */
 import { cp, readdir } from 'node:fs/promises';
+import { mettreAJourGabarit } from './gabarit.ts';
 
 import { creerDemon } from './app.ts';
 import { assurerGitignore } from './git.ts';
@@ -40,6 +41,14 @@ async function main(): Promise<void> {
         : ['./node_modules/.bin/next', 'dev', '--hostname', '0.0.0.0', '--port', '3000'];
 
     await preparerRacine(racine, gabarit);
+    // Projet créé sur un gabarit plus ancien : ses paquets du gabarit sont montés avant le serveur de dev (failles).
+    const niveau = await mettreAJourGabarit(racine, gabarit).catch((e: unknown) => {
+        console.log(JSON.stringify({ tag: 'atelier', evenement: 'gabarit_echec', msg: e instanceof Error ? e.message : String(e) }));
+        return null;
+    });
+    if (niveau && (niveau.montees.length > 0 || niveau.divergentes.length > 0)) {
+        console.log(JSON.stringify({ tag: 'atelier', evenement: 'gabarit_mis_a_niveau', ...niveau }));
+    }
     // projets créés avant le .gitignore du gabarit : il est posé au démarrage (le `git add .` de l'éditeur en dépend)
     assurerGitignore(racine);
 
