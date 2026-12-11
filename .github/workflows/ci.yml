@@ -31,7 +31,7 @@ jobs:
     name: Typecheck, tests, audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
@@ -81,7 +81,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: verify
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
@@ -111,7 +111,7 @@ jobs:
     outputs:
       sha7: ${{ steps.tags.outputs.sha7 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -146,7 +146,7 @@ jobs:
       IMAGE_TAG: ${{ needs.docker.outputs.sha7 }}
       PROD_URL: https://builder.app.veridian.site
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Clé de déploiement
         run: |
           mkdir -p ~/.ssh && umask 077
