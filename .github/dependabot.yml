@@ -14,6 +14,18 @@ updates:
       securite:
         applies-to: security-updates
         patterns: ["*"]
+  # Gabarit de chaque projet utilisateur (installé dans l'image de l'atelier, hors du verrou bun) : Next y tourne en dev
+  # derrière l'aperçu public et construit les sites publiés.
+  - package-ecosystem: npm
+    directory: /apps/atelier/template
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    open-pull-requests-limit: 3
+    groups:
+      gabarit:
+        update-types: [minor, patch]
+      securite-gabarit:
+        applies-to: security-updates
+        patterns: ["*"]
   # Images de base de l'app (Dockerfile) et de l'atelier (apps/atelier/Dockerfile).
   - package-ecosystem: docker
     directories: [/, /apps/atelier]

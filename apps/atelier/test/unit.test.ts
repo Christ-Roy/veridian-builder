@@ -80,6 +80,16 @@ test('écriture atomique : nouveau fichier renommé en place, aucun fichier temp
     assert.deepEqual((await readdir(path.join(racine, 'app'))).sort(), ['page.tsx']);
 });
 
+test('gabarit de projet : Next hors des versions vulnérables connues (>= 15.5.29 sur la branche 15)', async () => {
+    // 11/12 : le gabarit épinglait next 15.5.4 (4 failles critiques, 10 graves) ; il tourne dans chaque atelier, joignable
+    // par l'aperçu public, et construit chaque site publié.
+    const gabarit = JSON.parse(await readFile(new URL('../template/package.json', import.meta.url), 'utf8')) as {
+        dependencies: Record<string, string>;
+    };
+    const [a, b, c] = gabarit.dependencies.next!.replace(/^[^\d]*/, '').split('.').map(Number) as [number, number, number];
+    assert.ok(a > 15 || (a === 15 && (b > 5 || (b === 5 && c >= 29))), `next ${gabarit.dependencies.next} dans une version vulnérable`);
+});
+
 test('base64 aller-retour sans altération', async () => {
     const racine = await mkdtemp(path.join(tmpdir(), 'atelier-'));
     const f = new Fichiers(racine);
