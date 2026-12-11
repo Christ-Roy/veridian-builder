@@ -151,6 +151,36 @@ try {
         return `page ${new URL(page.url()).pathname}`;
     });
 
+    // PARCOURS_SONDE_SESSION=<minutes> : session tenue pendant un déploiement ? user.get toutes les 3 s, chaque changement
+    // de réponse journalisé avec la version servie. 11/12 : un déploiement automatique a déconnecté le parcours POC.
+    if (Number(process.env.PARCOURS_SONDE_SESSION ?? 0) > 0) {
+        const fin = Date.now() + Number(process.env.PARCOURS_SONDE_SESSION) * 60_000;
+        let dernier = '';
+        let pertes = 0;
+        let versions = new Set();
+        while (Date.now() < fin) {
+            const r = await page
+                .evaluate(async () => {
+                    const s = await fetch('/api/trpc/user.get').then((x) => x.status).catch(() => 0);
+                    const v = await fetch('/api/health').then((x) => x.json()).then((j) => j.version).catch(() => '?');
+                    return { s, v };
+                })
+                .catch(() => ({ s: -1, v: '?' }));
+            versions.add(r.v);
+            const etat = `${r.s}`;
+            if (etat !== dernier) console.log(`[sonde] ${new Date().toISOString()} user.get ${r.s} (version ${r.v})`);
+            if (r.s === 401) pertes++;
+            dernier = etat;
+            await page.waitForTimeout(3000);
+        }
+        journal.push({ etape: 'sonde-session', etat: pertes ? 'FAUX' : 'VRAI', detail: `${pertes} réponse(s) 401, versions vues : ${[...versions].join(', ')}`, url: page.url(), capture: '' });
+        console.log(`[${pertes ? 'FAUX' : 'VRAI'}] sonde-session : ${pertes} réponse(s) 401, versions vues : ${[...versions].join(', ')}`);
+        // Sonde seule : aucun projet créé.
+        writeFileSync(path.join(OUT, 'journal.json'), JSON.stringify({ journal, erreursJs, consoleEditeur, date: new Date().toISOString() }, null, 2));
+        await navigateur.close();
+        process.exit(pertes ? 1 : 0);
+    }
+
     // PARCOURS_SUPPRIMER=<id,id> : projets gardés par un passage précédent, supprimés AVANT de recréer (11/12 : supprimés
     // en fin de passage, l'ancien gardait le slug publié et la nouvelle publication était refusée, « slug déjà pris »).
     const anciens = (process.env.PARCOURS_SUPPRIMER ?? '').split(',').map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/.test(x));
