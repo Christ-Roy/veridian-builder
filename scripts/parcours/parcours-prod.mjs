@@ -150,6 +150,18 @@ try {
         return `page ${new URL(page.url()).pathname}`;
     });
 
+    // PARCOURS_SUPPRIMER=<id,id> : projets gardés par un passage précédent, supprimés AVANT de recréer (11/12 : supprimés
+    // en fin de passage, l'ancien gardait le slug publié et la nouvelle publication était refusée, « slug déjà pris »).
+    const anciens = (process.env.PARCOURS_SUPPRIMER ?? '').split(',').map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/.test(x));
+    for (const id of anciens) {
+        // Même chemin que l'app (tRPC project.delete, session du navigateur), jamais la base en direct.
+        const rep = await page.request
+            .post(`${BUILDER}/api/trpc/project.delete`, { headers: { Origin: BUILDER }, data: { json: { id } } })
+            .catch((e) => ({ ok: () => false, status: () => String(e) }));
+        console.log(`suppression du projet gardé ${id} : ${rep.ok() ? 'faite' : `ÉCHEC ${rep.status()}`}`);
+        journal.push({ etape: 'nettoyage-projet', etat: rep.ok() ? 'VRAI' : 'NON_ABOUTI', detail: id, url: '', capture: '' });
+    }
+
     await etape(page, 'builder-nouveau-projet', async () => {
         // Le bouton de la page vide, sinon le menu « Créer » puis « Projet vierge ».
         const vierge = page.getByRole('button', { name: /Créer un projet vierge/i });
@@ -1012,12 +1024,9 @@ try {
             journal.push({ etape: 'nettoyage-produit', etat: 'NON_ABOUTI', detail: String(e), url: '', capture: '' });
         }
     }
-    // PARCOURS_GARDER=1 : le projet reste (diagnostic des tours en base et dans l atelier). PARCOURS_SUPPRIMER=<id,id>
-    // supprime au passage suivant les projets gardés avant, par le même chemin : aucune suppression à la main.
-    const aSupprimer = [
-        ...(projetCree && process.env.PARCOURS_GARDER !== '1' ? [projetCree] : []),
-        ...(process.env.PARCOURS_SUPPRIMER ?? '').split(',').map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/.test(x)),
-    ];
+    // PARCOURS_GARDER=1 : le projet reste (diagnostic, POC de Robert). Les projets gardés avant (PARCOURS_SUPPRIMER) sont
+    // supprimés au DÉBUT du passage, juste après la connexion.
+    const aSupprimer = projetCree && process.env.PARCOURS_GARDER !== '1' ? [projetCree] : [];
     for (const id of aSupprimer) {
         // Même chemin que l'app (tRPC project.delete, session du navigateur), jamais la base en direct.
         const rep = await page.request
