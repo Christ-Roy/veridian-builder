@@ -233,7 +233,12 @@ try {
             const src = await page.locator(selCadre).first().getAttribute('src');
             if (!trouve) throw faux(`iframe ${src} présente sans le gabarit Next après le délai`);
             apercuSandbox = new URL(src).host.split('.')[0].replace(/^p-/, '');
-            return `aperçu réel : iframe ${new URL(src).host} avec « Votre projet est prêt »`;
+            // Préchargement servi par l'atelier : la version qui absorbe la perte du parent (11/12) a un catch après getFrameId.
+            const pre = await page.request.get(`${new URL(src).origin}/onlook-preload-script.js`, { failOnStatusCode: false }).catch(() => null);
+            const preTexte = pre && pre.ok() ? await pre.text() : '';
+            const preVersion = /getFrameId\(\)\.then\([^)]*\)[^;]{0,30}\.catch/.test(preTexte) ? 'récent' : preTexte ? 'ANCIEN' : 'illisible';
+            console.log(`[atelier] préchargement servi : ${preVersion} (${preTexte.length} octets)`);
+            return `aperçu réel : iframe ${new URL(src).host} avec « Votre projet est prêt », préchargement ${preVersion}`;
         });
     }
 

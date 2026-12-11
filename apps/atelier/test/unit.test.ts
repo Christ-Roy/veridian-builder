@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
@@ -67,6 +67,19 @@ test('écriture, lecture, liste, renommage, suppression', async () => {
     await assert.rejects(f.statistiques('src/b.txt'));
 });
 
+test('écriture atomique : nouveau fichier renommé en place, aucun fichier temporaire laissé', async () => {
+    // 11/12 : écrit en place, un fichier était relu à moitié écrit par le serveur de dev (« Unexpected eof »).
+    const racine = await mkdtemp(path.join(tmpdir(), 'atelier-'));
+    const f = new Fichiers(racine);
+    await f.ecrire('app/page.tsx', 'export default function A() { return null; }');
+    const avant = (await stat(path.join(racine, 'app/page.tsx'))).ino;
+    await f.ecrire('app/page.tsx', 'export default function B() { return null; }');
+    const apres = (await stat(path.join(racine, 'app/page.tsx'))).ino;
+    assert.notEqual(apres, avant, 'le contenu doit arriver par renommage, jamais par réécriture du fichier ouvert');
+    assert.equal((await f.lire('app/page.tsx')).content, 'export default function B() { return null; }');
+    assert.deepEqual((await readdir(path.join(racine, 'app'))).sort(), ['page.tsx']);
+});
+
 test('base64 aller-retour sans altération', async () => {
     const racine = await mkdtemp(path.join(tmpdir(), 'atelier-'));
     const f = new Fichiers(racine);
@@ -77,6 +90,7 @@ test('base64 aller-retour sans altération', async () => {
 
 test('exclusions par segment de chemin', () => {
     const ex = ['node_modules', '.next', '.git'];
+    assert.equal(estExclu('app/.page.tsx.12.abc.veridian-tmp', ex), true, 'fichier temporaire d une écriture atomique');
     assert.equal(estExclu('node_modules/x/y.js', ex), true);
     assert.equal(estExclu('app/.next/cache', ex), true);
     assert.equal(estExclu('app/page.tsx', ex), false);

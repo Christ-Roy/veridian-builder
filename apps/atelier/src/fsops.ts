@@ -57,7 +57,17 @@ export class Fichiers {
             if (existe) throw Object.assign(new Error('existe déjà'), { code: 'EEXIST' });
         }
         await mkdir(path.dirname(a), { recursive: true });
-        await writeFile(a, octets);
+        // Écriture atomique : fichier caché voisin puis renommage. 11/12 : écrit en place, un fichier édité sur place était
+        // relu à moitié écrit par le serveur de dev (« Unexpected eof » sur app/page.tsx, page cassée le temps d'une
+        // compilation, remplacement d'image perdu derrière).
+        const tmp = path.join(path.dirname(a), `.${path.basename(a)}.${process.pid}.${Date.now().toString(36)}.veridian-tmp`);
+        try {
+            await writeFile(tmp, octets);
+            await rename(tmp, a);
+        } catch (e) {
+            await rm(tmp, { force: true }).catch(() => undefined);
+            throw e;
+        }
     }
 
     async statistiques(chemin: string): Promise<StatResultat> {

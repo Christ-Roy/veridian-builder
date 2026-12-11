@@ -16,8 +16,12 @@ export interface EvenementFichier {
 
 export const EXCLUSIONS_PAR_DEFAUT = ['node_modules', '.next', '.git'];
 
+/** Fichier temporaire d'une écriture atomique du démon (fsops.ecrire) : jamais annoncé à l'éditeur. */
+export const SUFFIXE_TEMPORAIRE = '.veridian-tmp';
+
 export function estExclu(relatif: string, exclusions: string[]): boolean {
     const segments = relatif.split(path.sep).filter(Boolean);
+    if (segments.at(-1)?.endsWith(SUFFIXE_TEMPORAIRE)) return true;
     return segments.some((s) => exclusions.includes(s));
 }
 

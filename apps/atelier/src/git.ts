@@ -98,7 +98,7 @@ export function retirerVerrouAbandonne(racine: string, maintenant = Date.now()):
  * Exclusions git du projet. Sans elles, le `git add .` de l'éditeur indexait node_modules (des dizaines de milliers de
  * fichiers) : verrou tenu longtemps, ou commande tuée et verrou abandonné (30/11). Écrit seulement s'il manque.
  */
-export const GITIGNORE_DEFAUT = 'node_modules\n.next\n.npm\n.onlook\n*.log\n';
+export const GITIGNORE_DEFAUT = 'node_modules\n.next\n.npm\n.onlook\n*.log\n*.veridian-tmp\n';
 export function assurerGitignore(racine: string): void {
     const f = path.join(racine, '.gitignore');
     if (!existsSync(f)) writeFileSync(f, GITIGNORE_DEFAUT);
