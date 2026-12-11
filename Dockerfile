@@ -31,7 +31,10 @@ RUN mkdir -p /opt/migrer/node_modules /opt/migrer/packages/db \
 
 FROM node:22-slim AS runner
 WORKDIR /app
-ENV NODE_ENV=production \
+# Commit servi (sha7), passé par la CI : /api/health le rend, la CI le relit sur l'URL publique après déploiement.
+ARG VERIDIAN_VERSION=dev
+ENV VERIDIAN_VERSION=$VERIDIAN_VERSION \
+    NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=3000

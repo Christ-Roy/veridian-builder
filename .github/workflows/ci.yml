@@ -2,6 +2,8 @@
 #   push main : vérification, build Next, image GHCR (sha7 + latest), puis déploiement en prod par le verbe du bastion
 #               `veridian-ci-deploy builder` (clé à commande forcée) : put-job, plan, deploy (canari), smoke.
 #   pull request : vérification et build seulement.
+#   workflow_dispatch (à la main, ou relancé par la fusion Dependabot après fusion) : tout, déploiement compris, et la
+#               preuve finale lit le commit SERVI sur l'URL publique (/api/health → version).
 name: CI
 
 on:
@@ -124,6 +126,8 @@ jobs:
           context: .
           push: true
           pull: true
+          build-args: |
+            VERIDIAN_VERSION=${{ steps.tags.outputs.sha7 }}
           tags: |
             ghcr.io/christ-roy/veridian-builder:${{ steps.tags.outputs.sha7 }}
             ghcr.io/christ-roy/veridian-builder:latest
@@ -155,16 +159,19 @@ jobs:
         run: ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "plan prod $IMAGE_TAG"
       - name: deploy prod (canari, suivi jusqu'à l'état final)
         run: ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "deploy prod $IMAGE_TAG"
-      - name: smoke prod (bastion puis public)
+      # Preuve de ce qui est SERVI : 200 ET le commit de ce run lu sur l'URL publique (un 200 de l'ancienne image ne suffit pas).
+      - name: smoke prod (bastion, puis commit servi sur l'URL publique)
         run: |
           ssh -i ~/.ssh/id_ed25519 -o BatchMode=yes "${{ secrets.NOMAD_BASTION_USER }}@${{ secrets.NOMAD_BASTION_HOST }}" "smoke prod"
-          for i in $(seq 1 6); do
-            CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$PROD_URL/api/health" || echo 000)
-            echo "[$i/6] /api/health -> $CODE"
-            [ "$CODE" = "200" ] && exit 0
+          for i in $(seq 1 12); do
+            CORPS=$(curl -sS -m 10 -H 'Cache-Control: no-cache' "$PROD_URL/api/health" || true)
+            SERVI=$(printf '%s' "$CORPS" | jq -r '.version // empty' 2>/dev/null || true)
+            STATUT=$(printf '%s' "$CORPS" | jq -r '.statut // empty' 2>/dev/null || true)
+            echo "[$i/12] /api/health -> statut=${STATUT:-?} version=${SERVI:-?} (attendu $IMAGE_TAG)"
+            [ "$STATUT" = "ok" ] && [ "$SERVI" = "$IMAGE_TAG" ] && exit 0
             sleep 10
           done
-          echo "::error::smoke public en échec"; exit 1
+          echo "::error::prod ne sert pas $IMAGE_TAG (dernière réponse : ${CORPS:-vide})"; exit 1
       - name: Nettoyage
         if: always()
         run: |

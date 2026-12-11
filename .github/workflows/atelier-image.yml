@@ -7,6 +7,12 @@ on:
     push:
         branches: [main]
     workflow_dispatch:
+    # Après une fusion Dependabot, la mécanique relance la CI de main par workflow_dispatch (un push fait par GITHUB_TOKEN
+    # ne déclenche rien) : l'image de l'atelier suit, une fois cette CI verte.
+    workflow_run:
+        workflows: [CI]
+        types: [completed]
+        branches: [main]
 
 permissions:
     contents: read
@@ -18,6 +24,7 @@ concurrency:
 
 jobs:
     image:
+        if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success')
         runs-on: ubuntu-latest
         outputs:
             sha: ${{ steps.meta.outputs.sha }}

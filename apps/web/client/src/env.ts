@@ -24,6 +24,8 @@ export const env = createEnv({
         FREESTYLE_API_KEY: z.string().optional(),
         // Publication des sites (domaine des sites : jamais en dur) et démon de l'atelier
         SITES_DOMAINE: z.string().optional(),
+        // Commit servi (sha7), posé dans l'image par la CI : lu par /api/health, comparé par la CI après déploiement.
+        VERIDIAN_VERSION: z.string().default('dev'),
         // Serveur MCP d'app (CONTRAT-MCP, validé par le Hub) : valeurs publiques, pas des secrets.
         MCP_ISSUER: z.string().default('https://app.veridian.site'),
         MCP_AUDIENCE: z.string().default('https://builder.app.veridian.site/api/mcp'),
@@ -123,6 +125,7 @@ export const env = createEnv({
         // Hosting
         FREESTYLE_API_KEY: process.env.FREESTYLE_API_KEY,
         SITES_DOMAINE: process.env.SITES_DOMAINE,
+        VERIDIAN_VERSION: process.env.VERIDIAN_VERSION,
         MCP_ISSUER: process.env.MCP_ISSUER,
         MCP_AUDIENCE: process.env.MCP_AUDIENCE,
         MCP_HUB_JWKS_URL: process.env.MCP_HUB_JWKS_URL,

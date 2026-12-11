@@ -1,11 +1,29 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
-# https://help.github.com/github/administering-a-repository/configuration-options-for-dependency-updates
-
+# Mises à jour automatiques (Robert, 11/12/2026 : « le plus possible on veut des patch auto »).
+# Les PR patch/minor groupées et les correctifs de sécurité sont fusionnés seuls quand la CI est verte
+# (.github/workflows/fusion-dependances.yml), puis la CI de main est relancée et déploie ; les majeures restent ouvertes.
 version: 2
 updates:
-  - package-ecosystem: "npm" # See documentation for possible values
-    directory: "/" # Location of package manifests
-    schedule:
-      interval: "monthly"
+  # Monorepo Bun (bun.lock à la racine, espaces de travail packages/*, apps/*, apps/web/*, tooling/*).
+  - package-ecosystem: bun
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    open-pull-requests-limit: 5
+    groups:
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      securite:
+        applies-to: security-updates
+        patterns: ["*"]
+  # Images de base de l'app (Dockerfile) et de l'atelier (apps/atelier/Dockerfile).
+  - package-ecosystem: docker
+    directories: [/, /apps/atelier]
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
+    groups:
+      images:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions:
+        update-types: [minor, patch]
