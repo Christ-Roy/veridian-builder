@@ -36,9 +36,11 @@ import {
   instantane,
 } from "../../src/server/boutique/gabarit";
 import {
+  attendreImageServie,
   enCentimes,
   estAccueilVierge,
   slugDe,
+  urlImageApercu,
 } from "../../src/app/project/[id]/_components/left-panel/design-panel/donnees-tab/outils";
 
 const PRODUIT: Produit = {
@@ -336,4 +338,34 @@ describe("saisie du panneau", () => {
   test("slug proposé depuis le nom", () => {
     expect(slugDe("Table en chêne — 2 m")).toBe("table-en-chene-2-m");
   });
+});
+
+describe('attendreImageServie (11/12 : photo neuve en 404 quelques secondes sur l aperçu)', () => {
+    test('réessaie avec une adresse neuve jusqu au chargement', async () => {
+        const vus: string[] = [];
+        let t = 0;
+        const ok = await attendreImageServie('https://p-x.exemple/produits/a.jpg', async (u) => (vus.push(u), vus.length >= 3), {
+            maintenant: () => t,
+            dormir: async (ms) => void (t += ms),
+        });
+        expect(ok).toBe(true);
+        expect(new Set(vus).size).toBe(3);
+    });
+    test('rend false au délai dépassé, sans boucler sans fin', async () => {
+        let t = 0;
+        let n = 0;
+        const ok = await attendreImageServie('https://p-x.exemple/a.jpg', async () => (n++, false), {
+            delaiMs: 5_000,
+            pasMs: 1_000,
+            maintenant: () => t,
+            dormir: async (ms) => void (t += ms),
+        });
+        expect(ok).toBe(false);
+        expect(n).toBeLessThanOrEqual(6);
+    });
+    test('urlImageApercu : chemin du projet sur l origine du cadre, rien sinon', () => {
+        expect(urlImageApercu('https://p-x.exemple/produit/a', '/produits/b.jpg')).toBe('https://p-x.exemple/produits/b.jpg');
+        expect(urlImageApercu('https://p-x.exemple/', null)).toBeNull();
+        expect(urlImageApercu('https://p-x.exemple/', 'https://ailleurs/x.jpg')).toBeNull();
+    });
 });

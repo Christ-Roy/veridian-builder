@@ -117,6 +117,9 @@ export function lireArchive(tgz: Buffer, limites: LimitesSite = LIMITES_PAR_DEFA
         nomPax = null;
 
         if (type === '5') {
+            // La racine elle-même (« ./ », première entrée de `tar -czf - -C out .`, ce que produit l'atelier) : ignorée.
+            // 11/12 : refusée comme chemin vide, elle faisait échouer toute vraie publication (400 « dossier refusé »).
+            if (/^(\.\/)*\.?\/?$/.test(nomBrut)) continue;
             if (normaliserChemin(nomBrut) === null) throw new ErreurArchive('chemin_refuse', 'dossier refusé');
             continue;
         }

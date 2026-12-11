@@ -19,7 +19,7 @@ import { sanitizeFilename } from '@onlook/utility';
 import type { EditorEngine } from '@/components/store/editor/engine';
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
-import { enCentimes, estAccueilVierge, slugDe } from './outils';
+import { attendreImageServie, enCentimes, estAccueilVierge, slugDe, urlImageApercu } from './outils';
 
 const CHEMIN_DONNEES = 'data/produits.json';
 const CHEMIN_ACCUEIL = 'app/page.tsx';
@@ -65,10 +65,26 @@ export async function poserFichiers(
     }
 }
 
-/** Ouvre la fiche du produit dans le premier cadre du canevas (aperçu avec le produit choisi). */
-export async function ouvrirFiche(editorEngine: EditorEngine, slug: string): Promise<void> {
+/** Charge une image dans le navigateur (sans CORS : seul compte le chargement). */
+function chargerImage(url: string): Promise<boolean> {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img.naturalWidth > 0);
+        img.onerror = () => resolve(false);
+        img.src = url;
+    });
+}
+
+/**
+ * Ouvre la fiche du produit dans le premier cadre du canevas (aperçu avec le produit choisi). Avec une photo neuve, on
+ * attend d'abord que l'aperçu la serve : sinon la fiche s'ouvre sur une image cassée (404 des premières secondes).
+ */
+export async function ouvrirFiche(editorEngine: EditorEngine, slug: string, image: string | null = null): Promise<void> {
     const cadre = editorEngine.frames.getAll()[0];
-    if (cadre) await editorEngine.frames.navigateToPath(cadre.frame.id, `/produit/${slug}`);
+    if (!cadre) return;
+    const url = urlImageApercu(cadre.frame.url, image);
+    if (url) await attendreImageServie(url, chargerImage);
+    await editorEngine.frames.navigateToPath(cadre.frame.id, `/produit/${slug}`);
 }
 
 function montant(cents: number, devise: string): string {
@@ -320,8 +336,9 @@ const FormProduit = observer(
                 const g = await fichiers.refetch();
                 await poserFichiers(editorEngine, g.data?.gabarits ?? null, r.donnees, g.data?.accueil ?? null);
                 toast.success(produit ? t('modifie') : t('cree'));
+                // Sans attendre : la fiche s'ouvre dès que la photo est servie, le formulaire se referme tout de suite.
                 if (r.produit.statut === 'publie' && r.produit.slug)
-                    await ouvrirFiche(editorEngine, r.produit.slug);
+                    void ouvrirFiche(editorEngine, r.produit.slug, r.produit.image_url);
                 onFini();
             } catch (e) {
                 toast.error(t('echec'), { description: (e as Error).message });

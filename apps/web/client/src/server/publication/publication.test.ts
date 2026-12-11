@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { lireArchive, ErreurArchive } from './archive';
 import { normaliserChemin } from './chemins';
@@ -152,6 +156,20 @@ describe('lireArchive', () => {
         const fichiers = lireArchive(tgz(SITE_OK));
         expect(fichiers.map((f) => f.chemin)).toEqual(['index.html', '404.html', 'about.html', '_next/static/app.js', 'logo.svg']);
         expect(fichiers[0]!.contenu.toString()).toBe('<h1>accueil v1</h1>');
+    });
+
+    test('lit une archive produite par le vrai tar, comme l atelier (racine « ./ » et sous-dossiers)', () => {
+        // 11/12 : la racine « ./ » faisait refuser toute vraie publication ; les archives fabriquées à la main l'omettaient.
+        const out = mkdtempSync(path.join(tmpdir(), 'out-'));
+        mkdirSync(path.join(out, '_next', 'static'), { recursive: true });
+        writeFileSync(path.join(out, 'index.html'), '<h1>vitrine</h1>');
+        writeFileSync(path.join(out, '_next', 'static', 'app.js'), 'console.log(1)');
+        const r = spawnSync('tar', ['-czf', '-', '-C', out, '.'], { maxBuffer: 1 << 20 });
+        expect(r.status).toBe(0);
+        const chemins = lireArchive(r.stdout).map((f) => f.chemin).sort();
+        expect(chemins).toEqual(['_next/static/app.js', 'index.html']);
+        // Un dossier hors racine reste refusé.
+        expect(() => lireArchive(tgz([{ nom: '../x/', type: '5' }]))).toThrow(ErreurArchive);
     });
 
     test('refuse un chemin qui sort de la racine', () => {

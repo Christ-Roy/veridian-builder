@@ -26,3 +26,34 @@ export function slugDe(nom: string): string {
 export function estAccueilVierge(contenu: string): boolean {
     return contenu.includes('Votre projet est prêt') && contenu.includes("Modifiez ce fichier dans l'éditeur pour commencer.");
 }
+
+/**
+ * Attend qu'une image soit réellement servie par l'aperçu avant d'ouvrir la fiche qui l'affiche : juste après l'envoi,
+ * le serveur de dev de l'atelier répond 404 quelques secondes sur un fichier neuf de public/ (mesuré le 11/12 : chaque
+ * fiche ouverte après enregistrement montrait une photo cassée, que l'accueil chargeait ensuite). Rend true si elle est
+ * servie, false au délai dépassé (on ouvre la fiche quand même : jamais de blocage de l'utilisateur).
+ */
+export async function attendreImageServie(
+    url: string,
+    charger: (url: string) => Promise<boolean>,
+    { delaiMs = 20_000, pasMs = 1_000, maintenant = () => Date.now(), dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms)) } = {},
+): Promise<boolean> {
+    const fin = maintenant() + delaiMs;
+    for (let essai = 0; ; essai++) {
+        // Paramètre neuf à chaque essai : un 404 mis en cache par le navigateur ne doit pas se resservir.
+        const sep = url.includes('?') ? '&' : '?';
+        if (await charger(`${url}${sep}essai=${essai}`)) return true;
+        if (maintenant() + pasMs > fin) return false;
+        await dormir(pasMs);
+    }
+}
+
+/** Adresse absolue d'une image du projet (« /produits/x.jpg ») sur l'origine de l'aperçu ; null si rien à attendre. */
+export function urlImageApercu(urlCadre: string, image: string | null | undefined): string | null {
+    if (!image || !image.startsWith('/')) return null;
+    try {
+        return new URL(image, new URL(urlCadre).origin).toString();
+    } catch {
+        return null;
+    }
+}
