@@ -121,7 +121,7 @@ jobs:
       - name: Tags
         id: tags
         run: echo "sha7=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@v7
         with:
           context: .
           push: true
