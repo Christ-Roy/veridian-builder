@@ -41,7 +41,7 @@ jobs:
           key: ${{ runner.os }}-bun-${{ hashFiles('bun.lock') }}
           restore-keys: ${{ runner.os }}-bun-
       # Le démon de l'atelier tourne sous Node en TypeScript strip-only (--experimental-strip-types : Node 22.6+).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Install (frozen)
