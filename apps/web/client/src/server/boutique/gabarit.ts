@@ -104,6 +104,9 @@ const ACCUEIL = `import { Cadre } from '../components/boutique/cadre';
 import { GrilleProduits } from '../components/boutique/grille';
 import { produits } from '../lib/produits';
 
+// Titre de l'onglet : le nom de la boutique (Veridian Builder le met à jour quand on l'édite sur place dans l'en-tête).
+export const metadata = { title: 'Ma boutique' };
+
 export default function Accueil() {
     return (
         <Cadre>
@@ -144,6 +147,11 @@ export function generateStaticParams() {
     return produits.map((p) => ({ slug: p.slug }));
 }
 
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+    const { slug } = await params;
+    return { title: produitParSlug(slug)?.nom ?? 'Produit' };
+}
+
 export default async function FicheProduit({ params }: { params: Promise<{ slug: string }> }) {
     const { slug } = await params;
     const produit = produitParSlug(slug);
@@ -174,6 +182,8 @@ export default async function FicheProduit({ params }: { params: Promise<{ slug:
 const LISTE = `import { Cadre } from '../../components/boutique/cadre';
 import { GrilleProduits } from '../../components/boutique/grille';
 import { produits } from '../../lib/produits';
+
+export const metadata = { title: 'Tous les produits' };
 
 export default function Boutique() {
     return (

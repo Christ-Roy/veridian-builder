@@ -39,9 +39,11 @@ export async function proxy(request: NextRequest) {
 export const config = {
     matcher: [
         /*
-         * Toutes les requêtes passent ici, y compris les fichiers statiques : les sites publiés en ont besoin.
-         * Les fichiers statiques de Builder sont laissés passer tout de suite (voir STATIQUE_BUILDER).
+         * Toutes les requêtes passent ici, y compris les fichiers statiques : les sites publiés en ont besoin (leur
+         * export a ses propres /_next/static). Ceux de Builder sont laissés passer tout de suite (STATIQUE_BUILDER).
+         * 11/12 : ce matcher excluait _next/static ; sur l'hôte d'un site, CSS et JS de l'export tombaient sur les
+         * fichiers de Builder (404) et la vitrine publiée s'affichait sans aucun style.
          */
-        '/((?!_next/static|_next/image|favicon.ico).*)',
+        '/:chemin*',
     ],
 };

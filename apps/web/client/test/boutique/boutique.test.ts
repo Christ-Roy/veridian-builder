@@ -3,6 +3,10 @@
  * Chaque garde a été vue échouer en cassant le code qu'elle protège.
  */
 import { randomBytes } from "node:crypto";
+import {
+  estEditionDeLaMarque,
+  marqueDuCadre,
+} from "../../src/components/store/editor/text/marque";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, test } from "bun:test";
@@ -378,5 +382,24 @@ describe('cheminPhoto (11/12 : image en échec resservie par le cache mémoire d
         expect(a.startsWith('/produits/plaid-lin.jpg?v=')).toBe(true);
         expect(a).not.toBe(b);
         expect(urlImageApercu('https://p-x.exemple/', a)).toBe(`https://p-x.exemple${a}`);
+    });
+});
+
+describe('nom de la boutique édité sur place → titre de l onglet (11/12)', () => {
+    const cadre = GABARITS['components/boutique/cadre.tsx'] ?? '';
+    test('la marque est le premier lien du cadre posé', () => {
+        expect(marqueDuCadre(cadre)).toBe('Ma boutique');
+    });
+    test('seul le nom de la boutique déclenche le titre, pas les liens du menu ni un autre fichier', () => {
+        expect(estEditionDeLaMarque('components/boutique/cadre.tsx', cadre, 'Ma boutique', 'Atelier Terre & Lin')).toBe(true);
+        expect(estEditionDeLaMarque('components/boutique/cadre.tsx', cadre.replace('Ma boutique', 'Atelier Terre & Lin'), 'Ma boutique', 'Atelier Terre & Lin')).toBe(true);
+        expect(estEditionDeLaMarque('components/boutique/cadre.tsx', cadre, 'Accueil', 'Maison')).toBe(false);
+        expect(estEditionDeLaMarque('app/page.tsx', cadre, 'Ma boutique', 'Autre')).toBe(false);
+        expect(estEditionDeLaMarque('components/boutique/cadre.tsx', cadre, 'Ma boutique', '  ')).toBe(false);
+    });
+    test('les pages de la boutique ont un titre (accueil, liste, fiche)', () => {
+        expect(ACCUEIL_BOUTIQUE).toContain("export const metadata = { title: 'Ma boutique' }");
+        expect(GABARITS['app/boutique/page.tsx']).toContain("title: 'Tous les produits'");
+        expect(GABARITS['app/produit/[slug]/page.tsx']).toContain('generateMetadata');
     });
 });

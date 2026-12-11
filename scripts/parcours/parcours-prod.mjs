@@ -4,6 +4,7 @@
 // Variables : CH (chemin de Chromium), PW (dossier où playwright-core est installé), OUT, BUILDER_URL, HUB_URL,
 // ESSAI_EMAIL, ESSAI_MDP, ESSAI_INVITE (facultatif : lien d'onboarding à usage unique).
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { verifierRessources } from './ressources.mjs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -853,9 +854,17 @@ try {
                 await vitrine.screenshot({ path: path.join(OUT, 'poc-vitrine-mobile.png') }).catch(() => undefined);
                 await vitrine.close();
                 if (!servie) throw faux(`vitrine ${base}/ sans le nom de la boutique`);
+                // Feuilles de style et scripts de l'export servis (200, bon type) et titre de l'onglet : 11/12, vitrine en
+                // HTML brut (/_next/static en 404) et onglet « Nouveau projet », non vus par ce parcours.
+                for (const u of [`${base}/`, fiche]) {
+                    const r = await verifierRessources(u);
+                    if (!r.ok) throw faux(`ressources de ${u} : ${r.total} référencée(s), en faute : ${r.fautes.slice(0, 3).join(' ; ') || 'aucune référencée'}`);
+                }
+                const titreAccueil = (await verifierRessources(`${base}/`)).titre;
+                if (titreAccueil !== NOM_BOUTIQUE) throw faux(`titre de l'onglet « ${titreAccueil} », attendu « ${NOM_BOUTIQUE} »`);
                 if (photos < PRODUITS.length) throw faux(`vitrine : ${photos} photo(s) chargée(s) sur ${PRODUITS.length}`);
                 if (!/Plaid en lin lavé/.test(texteFiche) || !/89,00\s*€/.test(texteFiche)) throw faux(`fiche ${fiche} : ${texteFiche.slice(0, 160)}`);
-                return `vitrine ${base}/ (${photos} photos), fiche ${fiche} (89,00 €)`;
+                return `vitrine ${base}/ (${photos} photos, styles et scripts servis, onglet « ${titreAccueil} »), fiche ${fiche} (89,00 €)`;
             });
 
             await etape(page, 'poc-liste-projets', async () => {

@@ -3,6 +3,7 @@ import type { DomElement, EditTextResult, ElementPosition } from '@onlook/models
 import { makeAutoObservable } from 'mobx';
 import type { EditorEngine } from '../engine';
 import { adaptRectToCanvas } from '../overlay/utils';
+import { estEditionDeLaMarque } from './marque';
 
 export class TextEditingManager {
     private targetDomEl: DomElement | null = null;
@@ -148,9 +149,26 @@ export class TextEditingManager {
                 domEl: DomElement;
             };
             await this.handleEditedText(domEl, newContent, frameData.view);
+            void this.suivreMarque(domEl, this.originalContent ?? '', newContent);
             await this.clean();
         } catch (error) {
             console.error('Error ending text edit:', error);
+        }
+    }
+
+    /** Le nom de la boutique édité sur place devient le titre de l'onglet de l'accueil (métadonnées de la page /). */
+    private async suivreMarque(domEl: DomElement, avant: string, apres: string): Promise<void> {
+        try {
+            if (!domEl.oid || avant.trim() === apres.trim()) return;
+            const branche = this.editorEngine.branches.getBranchDataById(domEl.branchId);
+            const code = branche?.codeEditor || this.editorEngine.fileSystem;
+            const meta = await code.getJsxElementMetadata(domEl.oid);
+            if (!meta) return;
+            const contenu = await code.readFile(meta.path);
+            if (typeof contenu !== 'string' || !estEditionDeLaMarque(meta.path, contenu, avant, apres)) return;
+            await this.editorEngine.pages.updateMetadataPage('/', { title: apres.trim() });
+        } catch (e) {
+            console.warn('Titre de la boutique non mis à jour :', e);
         }
     }
 
