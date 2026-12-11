@@ -116,6 +116,15 @@ job "builder" {
         "traefik.http.routers.builderprod.tls=true",
         "traefik.http.routers.builderprod.tls.certresolver=letsencrypt",
         "traefik.http.routers.builderprod.middlewares=retry-idempotent@file",
+        # Sites publiés <slug>.agence-veridian.fr (servirSite, par l'hôte) : priorité 1, toute route plus précise du
+        # domaine gagne (aperçus p-/a- du relais, routeur du certificat). Sans cookies, comme les aperçus.
+        # 11/12 : route jamais posée, une publication « en_ligne » répondait le 404 brut de l'ingress.
+        "traefik.http.routers.buildersites.rule=HostRegexp(`^[a-z0-9][a-z0-9-]*[.]agence-veridian[.]fr$`)",
+        "traefik.http.routers.buildersites.priority=1",
+        "traefik.http.routers.buildersites.entrypoints=websecure",
+        "traefik.http.routers.buildersites.tls=true",
+        "traefik.http.routers.buildersites.service=builderprod",
+        "traefik.http.routers.buildersites.middlewares=builder-sans-cookies@file",
         "traefik.http.services.builderprod.loadbalancer.healthcheck.path=/api/health",
         "traefik.http.services.builderprod.loadbalancer.healthcheck.interval=5s",
         "traefik.http.services.builderprod.loadbalancer.healthcheck.timeout=3s",
