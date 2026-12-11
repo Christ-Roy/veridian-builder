@@ -12,7 +12,7 @@
         "@octokit/app": "^14.0.2",
         "@octokit/auth-app": "^6.0.1",
         "@octokit/rest": "^20.0.2",
-        "uuid": "^11.1.0"
+        "uuid": "^14.0.3"
     },
     "devDependencies": {
         "@onlook/eslint": "*",
