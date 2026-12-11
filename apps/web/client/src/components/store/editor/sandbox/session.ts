@@ -25,8 +25,10 @@ export class SessionManager {
     }
 
     async start(sandboxId: string, userId?: string): Promise<void> {
-        const MAX_RETRIES = 3;
-        const RETRY_DELAY_MS = 2000;
+        // 11/12 : sous charge, Nomad répond lentement (SERVICE_UNAVAILABLE, passager) : on insiste environ 1 min 30 avec
+        // un délai qui grandit, au lieu de 3 essais en 6 s. PRECONDITION_FAILED (porte fermée) reste définitif.
+        const MAX_RETRIES = 7;
+        const delaiEssai = (essai: number) => Math.min(2000 * 2 ** essai, 15_000);
 
         if (this.isConnecting || this.provider || this.indisponible) {
             return;
@@ -77,8 +79,8 @@ export class SessionManager {
                 this.provider = null;
 
                 if (attempt < MAX_RETRIES) {
-                    console.log(`Retrying sandbox connection in ${RETRY_DELAY_MS}ms...`);
-                    await new Promise(resolve => setTimeout(resolve, RETRY_DELAY_MS));
+                    console.log(`Retrying sandbox connection in ${delaiEssai(attempt)}ms...`);
+                    await new Promise(resolve => setTimeout(resolve, delaiEssai(attempt)));
                 }
             }
         }

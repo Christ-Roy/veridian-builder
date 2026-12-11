@@ -5,20 +5,18 @@ import { z } from 'zod';
 import { branches, projects } from '@onlook/db';
 
 import {
-    AtelierIndisponible,
-    AtelierRefuse,
     nouveauProjetVide,
     orchestrateurDepuisEnv,
-    ProjetInvalide,
     SANS_ATELIER,
     type Orchestrateur,
     urlApercu,
 } from '@/server/atelier';
 import { atelierOuvertPour } from '@/server/atelier';
+import { BAC_A_SABLE_INDISPONIBLE, traduireErreurAtelier as traduire } from '@/server/atelier/traduire';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
 import { verifySandboxAccess } from './helper';
 
-export const BAC_A_SABLE_INDISPONIBLE = 'Bac à sable non configuré : aperçu bientôt disponible';
+export { BAC_A_SABLE_INDISPONIBLE };
 
 function orchestrateurOuErreur(): Orchestrateur {
     const orchestrateur = orchestrateurDepuisEnv();
@@ -26,20 +24,6 @@ function orchestrateurOuErreur(): Orchestrateur {
         throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE });
     }
     return orchestrateur;
-}
-
-/** Erreurs de l'orchestrateur traduites : Nomad injoignable reste « bientôt disponible », jamais une erreur brute. */
-function traduire(e: unknown): never {
-    if (e instanceof AtelierIndisponible) {
-        throw new TRPCError({ code: 'PRECONDITION_FAILED', message: BAC_A_SABLE_INDISPONIBLE, cause: e });
-    }
-    if (e instanceof AtelierRefuse) {
-        throw new TRPCError({ code: 'FORBIDDEN', message: 'Atelier refusé par la plateforme', cause: e });
-    }
-    if (e instanceof ProjetInvalide) {
-        throw new TRPCError({ code: 'BAD_REQUEST', message: e.message, cause: e });
-    }
-    throw e;
 }
 
 /** Un identifiant de projet existant (branche ou projet) : il ne se duplique pas sans copie de contenu. */
