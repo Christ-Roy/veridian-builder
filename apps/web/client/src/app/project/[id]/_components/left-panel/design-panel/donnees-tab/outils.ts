@@ -57,3 +57,14 @@ export function urlImageApercu(urlCadre: string, image: string | null | undefine
         return null;
     }
 }
+
+/**
+ * Adresse de la photo d'un produit, versionnée à chaque envoi (« /produits/x.jpg?v=… »). 11/12 : une adresse fixe
+ * restait cassée dans le cadre. La grille l'avait demandée avant l'envoi (404) ; la fiche s'ouvre ensuite par une
+ * navigation dans le même document, et le navigateur ressert l'image en échec de son cache mémoire sans la redemander.
+ * Même cause pour une photo remplacée sous le même nom de fichier (l'ancienne restait affichée). Le service des sites
+ * publiés ignore la query (servir.ts lit le seul chemin).
+ */
+export function cheminPhoto(nomFichier: string, maintenant: number = Date.now()): string {
+    return `/produits/${nomFichier}?v=${maintenant.toString(36)}`;
+}

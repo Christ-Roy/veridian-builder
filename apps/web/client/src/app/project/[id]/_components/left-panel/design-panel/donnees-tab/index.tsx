@@ -19,7 +19,7 @@ import { sanitizeFilename } from '@onlook/utility';
 import type { EditorEngine } from '@/components/store/editor/engine';
 import { useEditorEngine } from '@/components/store/editor';
 import { api } from '@/trpc/react';
-import { attendreImageServie, enCentimes, estAccueilVierge, slugDe, urlImageApercu } from './outils';
+import { attendreImageServie, cheminPhoto, enCentimes, estAccueilVierge, slugDe, urlImageApercu } from './outils';
 
 const CHEMIN_DONNEES = 'data/produits.json';
 const CHEMIN_ACCUEIL = 'app/page.tsx';
@@ -298,7 +298,7 @@ const FormProduit = observer(
             setEnvoiImage(true);
             try {
                 await editorEngine.image.upload(file, DOSSIER_IMAGES);
-                setImage(`/produits/${sanitizeFilename(file.name)}`);
+                setImage(cheminPhoto(sanitizeFilename(file.name)));
             } catch (e) {
                 toast.error(t('imageEchec'), { description: (e as Error).message });
             } finally {

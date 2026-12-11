@@ -37,6 +37,7 @@ import {
 } from "../../src/server/boutique/gabarit";
 import {
   attendreImageServie,
+  cheminPhoto,
   enCentimes,
   estAccueilVierge,
   slugDe,
@@ -367,5 +368,15 @@ describe('attendreImageServie (11/12 : photo neuve en 404 quelques secondes sur 
         expect(urlImageApercu('https://p-x.exemple/produit/a', '/produits/b.jpg')).toBe('https://p-x.exemple/produits/b.jpg');
         expect(urlImageApercu('https://p-x.exemple/', null)).toBeNull();
         expect(urlImageApercu('https://p-x.exemple/', 'https://ailleurs/x.jpg')).toBeNull();
+    });
+});
+
+describe('cheminPhoto (11/12 : image en échec resservie par le cache mémoire du cadre)', () => {
+    test('chaque envoi donne une adresse neuve, sous /produits/', () => {
+        const a = cheminPhoto('plaid-lin.jpg', 1_000);
+        const b = cheminPhoto('plaid-lin.jpg', 2_000);
+        expect(a.startsWith('/produits/plaid-lin.jpg?v=')).toBe(true);
+        expect(a).not.toBe(b);
+        expect(urlImageApercu('https://p-x.exemple/', a)).toBe(`https://p-x.exemple${a}`);
     });
 });
