@@ -12,11 +12,11 @@
     },
     "dependencies": {
         "@lydell/node-pty": "^1.1.0",
-        "ws": "^8.18.0"
+        "ws": "^8.23.1"
     },
     "devDependencies": {
         "@types/node": "^22.10.0",
-        "@types/ws": "^8.5.13",
+        "@types/ws": "^8.18.2",
         "typescript": "^5.7.0"
     },
     "engines": {
