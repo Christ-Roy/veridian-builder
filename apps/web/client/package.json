@@ -107,7 +107,7 @@
     "tw-animate-css": "^1.2.5",
     "unicornstudio-react": "^1.4.33",
     "use-resize-observer": "^9.1.0",
-    "uuid": "^11.1.0",
+    "uuid": "^14.0.3",
     "webfontloader": "^1.6.28",
     "zod": "^4.1.3"
   },
