@@ -4,7 +4,8 @@
  */
 import { env } from '@/env';
 import * as client from 'openid-client';
-import { z } from 'zod';
+import type { OrgCopie } from '@onlook/db';
+import { organisationsDuJeton } from './organisations';
 
 export const SCOPES = 'openid email profile veridian';
 
@@ -56,15 +57,13 @@ export function erreurRetour(url: URL): string | null {
     return url.searchParams.get('error');
 }
 
-const schemaOrgs = z.array(z.object({ id: z.string(), nom: z.string().optional(), role: z.string().optional() }).passthrough());
-
 export type ClaimsConnexion = {
     sub: string;
     sid: string | undefined;
     email: string;
     emailVerifie: boolean;
     nom: string | undefined;
-    orgs: { id: string; nom: string; role: string }[];
+    orgs: OrgCopie[];
 };
 
 /**
@@ -82,11 +81,7 @@ export async function echangerCode(currentUrl: URL, t: { state: string; nonce: s
     if (!claims) throw new Error('id_token absent');
     const email = typeof claims.email === 'string' ? claims.email : '';
     if (!email) throw new Error('email absent du jeton');
-    const orgsBrut = (claims as Record<string, unknown>).veridian_orgs;
-    const orgsParse = schemaOrgs.safeParse(orgsBrut ?? []);
-    const orgs = orgsParse.success
-        ? orgsParse.data.map((o) => ({ id: o.id, nom: o.nom ?? '', role: o.role ?? 'member' }))
-        : [];
+    const orgs = organisationsDuJeton((claims as Record<string, unknown>).veridian_orgs);
     return {
         sub: claims.sub,
         sid: typeof claims.sid === 'string' ? claims.sid : undefined,
