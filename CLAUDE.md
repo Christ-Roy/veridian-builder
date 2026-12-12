@@ -38,7 +38,7 @@ POC de Robert (11/12) : projet `0083f425…` à lui (owner), commerce-demo reli�
 | Lot | État | Reste |
 |---|---|---|
 | Socle | Next 16.4.6, React 19.3, CI verte, Husky pre-push, lint à base figée par paquet, audit critique (avis des outils de dev ignorés par id, garde de version de Next) | surcharges et failles high de `sauvegarde/correctif-audit` et `sauvegarde/socle` |
-| Identité | OIDC du Hub, sessions en base, back-channel, routes tenants HMAC v2 seule (v1 refusée), `/api/health` | — |
+| Identité | OIDC du Hub, sessions en base, back-channel, routes Hub HMAC v2 seule (tenants, `users/by-email` : espace = `orgs[0]`, propriétaire en tête), `/api/health` | — |
 | IA | relais du Hub allumé ; clé d'API prouvée ; abonnement Claude servi par le Hub (outils de l'app exécutés dans le navigateur) ; édition par le chat prouvée sur l'aperçu réel | essai d'édition de Robert sur son abonnement |
 | Français et marque | `fr` par défaut, « Veridian Builder » | — |
 | Publication | plans (freemium 3 projets, 1 site) ; le démon de l'atelier construit l'export statique (`apps/atelier/src/construire.ts`, copie hors racine), Builder le sert sous `SITES_DOMAINE` (`/x/` sert `x.html`, route `buildersites` priorité 1, proxy sur tous les chemins) | — |
