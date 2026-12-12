@@ -7,7 +7,6 @@ import { userSettings } from './settings';
 import { userCanvases } from './user-canvas';
 import { userProjects } from './user-project';
 
-/** Organisation Hub telle que lue au dernier jeton (copie : le Hub reste la source). */
 /** Copie d'une organisation du Hub ; `role` absent pour un simple membre tant que ROLE_PORTE est fermé (Hub, 12/12). */
 export type OrgCopie = { id: string; nom: string; role?: string };
 
