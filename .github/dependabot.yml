@@ -1,41 +1,34 @@
-# Mises à jour automatiques (Robert, 11/12/2026 : « le plus possible on veut des patch auto »).
-# Les PR patch/minor groupées et les correctifs de sécurité sont fusionnés seuls quand la CI est verte
-# (.github/workflows/fusion-dependances.yml), puis la CI de main est relancée et déploie ; les majeures restent ouvertes.
+# GÉNÉRÉ par nomad-veridian/standards/dependabot/generer.py : ne pas éditer à la main.
+# Source : depots.tsv (arbre GitHub) + ignores.tsv (exceptions, avec raison). Fusion auto des patch et
+# mineures : .github/workflows/fusion-dependances.yml (fusion-dependabot). Majeures : une PR groupée.
 version: 2
 updates:
-  # Monorepo Bun (bun.lock à la racine, espaces de travail packages/*, apps/*, apps/web/*, tooling/*).
   - package-ecosystem: bun
     directory: /
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
     open-pull-requests-limit: 5
     groups:
-      mineures-et-correctifs:
-        update-types: [minor, patch]
       securite:
         applies-to: security-updates
-        patterns: ["*"]
-  # Gabarit de chaque projet utilisateur (installé dans l'image de l'atelier, hors du verrou bun) : Next y tourne en dev
-  # derrière l'aperçu public et construit les sites publiés.
-  - package-ecosystem: npm
-    directory: /apps/atelier/template
-    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
-    open-pull-requests-limit: 3
-    groups:
-      gabarit:
+        patterns: ['*']
         update-types: [minor, patch]
-      securite-gabarit:
-        applies-to: security-updates
-        patterns: ["*"]
-  # Images de base de l'app (Dockerfile) et de l'atelier (apps/atelier/Dockerfile).
+      mineures-et-correctifs:
+        update-types: [minor, patch]
+      majeures:
+        update-types: [major]
   - package-ecosystem: docker
-    directories: [/, /apps/atelier]
+    directories: [/, /apps/atelier, /apps/web/preload, /apps/web/server]
     schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
     groups:
       images:
         update-types: [minor, patch]
+      images-majeures:
+        update-types: [major]
   - package-ecosystem: github-actions
     directory: /
-    schedule: { interval: monthly }
+    schedule: { interval: weekly, day: monday, time: "06:00", timezone: Europe/Paris }
     groups:
       actions:
         update-types: [minor, patch]
+      actions-majeures:
+        update-types: [major]
