@@ -92,8 +92,15 @@ jobs:
           restore-keys: ${{ runner.os }}-bun-
       - name: Install (frozen)
         run: bun install --frozen-lockfile
+      - name: Diagnostic runner (bun, node, glibc, cache)
+        run: |
+          echo "bun=$(bun --version) ; which -a bun : $(which -a bun | tr '\n' ' ')"
+          echo "node=$(node -v 2>/dev/null || echo absent) ; npm=$(npm -v 2>/dev/null || echo absent)"
+          ldd --version | head -1
       - name: Build Next (standalone)
-        run: bun run build:standalone
+        run: |
+          rm -rf apps/web/client/.next
+          bun run build:standalone
         working-directory: apps/web/client
         env:
           NODE_ENV: production
