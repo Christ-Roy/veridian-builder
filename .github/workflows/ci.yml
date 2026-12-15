@@ -29,7 +29,8 @@ env:
 jobs:
   verify:
     name: Typecheck, tests, audit
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, veridian-jit]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     steps:
       - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
@@ -76,7 +77,8 @@ jobs:
 
   build:
     name: Build Next
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, veridian-jit]
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     needs: verify
     steps:
       - uses: actions/checkout@v7
@@ -100,7 +102,7 @@ jobs:
 
   docker:
     name: Image GHCR
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, veridian-jit-build]
     needs: [verify, build]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
@@ -134,7 +136,7 @@ jobs:
 
   deploy-prod:
     name: Déploiement prod (verbe bastion veridian-ci-deploy)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, veridian-jit]
     needs: [docker]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     concurrency:
