@@ -1,0 +1,13 @@
+# Organisation as code (docs/ORGANISATION-AS-CODE.md) : builder-admin appliquer exemples/organisation.exemple.yaml --a-blanc
+# Adresses fictives. Le vrai fichier d'un client vit dans son dossier (<client>/builder/organisation.yaml), jamais dans ce dépôt.
+nom: Boutique Exemple
+responsable:
+  email: direction@boutique-exemple.test
+  nom: Camille Exemple
+# tenant: <tenant_id du Hub>      # facultatif : sinon créé ou retrouvé avec le compte du responsable
+apps: [builder]                   # apps cochées pour l'organisation au Hub (builder obligatoire ici)
+plan: provisionne_max             # freemium | pro | business | provisionne_max (défaut : provisionne_max, compte provisionné par Veridian)
+membres:                          # pré-inscrits au Hub : ils entrent avec LEUR adresse et rejoignent l'organisation
+  - email: vendeuse@boutique-exemple.test
+  - email: associe@boutique-exemple.test
+    role: admin

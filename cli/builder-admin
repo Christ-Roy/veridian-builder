@@ -1,0 +1,6 @@
+#!/usr/bin/env python3
+# Veridian Builder, administration Veridian. Code unique : builder_cli.py.
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from builder_cli import main
+main("admin")

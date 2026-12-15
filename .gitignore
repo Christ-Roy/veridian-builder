@@ -53,3 +53,4 @@ mise.toml
 
 # Captures des parcours en navigateur
 captures/
+__pycache__/

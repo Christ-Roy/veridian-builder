@@ -45,6 +45,7 @@ POC de Robert (11/12) : projet `0083f425…` à lui (owner), commerce-demo reli�
 | Données (back-office boutique, `docs/CONTRAT-BOUTIQUE.md`) | panneau : boutique reliée par la passerelle (clé privée chiffrée, `BOUTIQUES_CLE`), produits lister/ajouter/modifier avec photo, commandes, clients, utilisateurs ; gabarits posés (fiche `/produit/[slug]`, liste, accueil de vitrine sur la page vierge) ; instantané `data/produits.json` | — |
 | Bac à sable « atelier » | ALLUMÉ derrière la porte (`provisionne_max` ou Variable `nomad/jobs/builder/app/builder`) ; prouvé le 30/11 : gVisor, pont builder0, relais npm et Hub seuls, aperçu réel, arrêt sur inactivité, purge à la suppression (démon puis `builder-purge`), git du projet ; `oom_score_adj = 1000`, réservation 768 Mo (mesure infra : ≈ 750 Mo au repos, pic 1 141) | avant inconnus : plafond disque, revue du démon (contre-pression PTY/WS, jeton hors URL, écrasement sans nonce) |
 | Édition sur place | double-clic : texte édité dans l'aperçu (ProseMirror, police du site, un envoi à la fois), image remplacée par choix de fichier (taille et alt gardés) ; jamais le code (garde `test/frame/double-clic.test.ts`) ; prouvé le 07/12 (inline-apres5) | la sélection saute sur la page après le remplacement d'image |
+| CLI et référence d'API (Robert, 15/12) | `cli/builder-admin` (HMAC du Hub, `hub`, `appliquer`, `docs/ORGANISATION-AS-CODE.md`) et `cli/builder` (client, `veridian builder`), un code ; 19 outils MCP qui appellent les procédures tRPC (`outils-procedures.ts`) ; `docs/API.md` généré ; garde `scripts/ci/api-reference.py` et sabotages au pre-push et en CI ; preuve client : `scripts/parcours/cli-client-prod.sh` | projets préremplis par `appliquer` (création de projet côté serveur) |
 | MCP d'app (`/api/mcp`) et tours | inscrit au Hub (ES256, jeton ≤ 300 s, `tenant_id` exigé) ; lecture et écriture prouvées par le Hub sur l'abonnement de Robert, dans l'atelier de la branche par défaut (`rattachement.ts`), atelier éteint réveillé (85 s) ; un tour par message, fermé quand la réponse n'attend plus d'outil, commit de fin avant fermeture, récapitulatif et « Annuler ce tour » prouvés en prod (edition-15 : aperçu réel revenu) | — |
 
 ## Décisions et dépendances en attente
@@ -81,46 +82,12 @@ POC de Robert (11/12) : projet `0083f425…` à lui (owner), commerce-demo reli�
 
 ## Guide technique hérité d'Onlook (toujours valable)
 
-### Repo Map
+### Repo Map, stack, tRPC
 
-- Monorepo managed by Bun workspaces (see root `package.json`).
-- App: `apps/web/client` (Next.js App Router + TailwindCSS).
-- API routes: `apps/web/client/src/server/api/routers/*`, aggregated in
-  `apps/web/client/src/server/api/root.ts`.
-- Shared utilities: `packages/*` (e.g., `packages/utility`).
-
-### Stack & Runtimes
-
-- UI: Next.js App Router, TailwindCSS.
-- API: tRPC + Zod (`apps/web/client/src/server/api/*`).
-- Bun only (never npm, yarn, pnpm).
-
-### Agent Priorities
-
-- Minimal, targeted edits; local patterns; never edit build outputs, generated files or lockfiles.
-
-### Next.js App Router
-
-- Default to Server Components. Add `use client` when using events,
-  state/effects, browser APIs, or client-only libs.
-- App structure: `apps/web/client/src/app/**` (`page.tsx`, `layout.tsx`,
-  `route.ts`).
-- Client providers live behind a client boundary (e.g.,
-  `apps/web/client/src/trpc/react.tsx`).
-- Example roots: `apps/web/client/src/app/layout.tsx` (RSC shell, providers
-  wired, scripts gated by env).
-- Components using `mobx-react-lite`'s `observer` must be client components
-  (include `use client`).
-
-### tRPC API
-
-- Routers live in `apps/web/client/src/server/api/routers/**` and must be
-  exported from `apps/web/client/src/server/api/root.ts`.
-- Use `publicProcedure`/`protectedProcedure` from
-  `apps/web/client/src/server/api/trpc.ts`; validate inputs with Zod.
-- Serialization handled by SuperJSON; return plain objects/arrays.
-- Client usage via `apps/web/client/src/trpc/react.tsx` (React Query + tRPC
-  links).
+- Bun workspaces (jamais npm, yarn, pnpm) ; app `apps/web/client` (Next.js App Router, Tailwind) ; `packages/*` partagés.
+- API : tRPC + Zod, routeurs `src/server/api/routers/**` montés dans `root.ts` ; `publicProcedure`/`protectedProcedure`
+  (`trpc.ts`), SuperJSON, objets simples ; client `src/trpc/react.tsx`. Éditions minimales ; jamais un fichier généré.
+- Server Components par défaut ; `use client` pour événements, état, API du navigateur, `observer` de mobx.
 
 ### Auth
 

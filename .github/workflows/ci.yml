@@ -51,6 +51,12 @@ jobs:
         run: bun run typecheck
       - name: Tests
         run: bun run test
+      # Référence d'API et deux CLI (Robert, 15/12) : une route ou une procédure sans commande ni exemption motivée, une
+      # fuite admin vers le CLI client ou docs/API.md en retard font échouer ; le garde est vu rouge sur ses sabotages.
+      - name: Référence d'API, CLI et doc
+        run: |
+          python3 scripts/ci/api-reference.py
+          python3 scripts/ci/test_api_reference.py
       # Lint à base figée par paquet (scripts/lint-baseline.json) : zéro erreur, et pas un avertissement de plus que la
       # base (prouvé : une ligne fautive le fait échouer). La base ne fait que baisser (`node scripts/lint.mjs --ecrire-base`).
       - name: Lint (base figée)

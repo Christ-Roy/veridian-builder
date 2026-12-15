@@ -19,7 +19,9 @@ import { atelierParProjet } from '@/server/atelier/rattachement';
 import { entrepotDrizzle } from '@/server/mcp/entrepot';
 import { CORPS_MAX_OCTETS } from '@/server/mcp/limites';
 import { creerOutils } from '@/server/mcp/outils';
+import { creerOutilsProcedures } from '@/server/mcp/outils-procedures';
 import { traiterAppel } from '@/server/mcp/passerelle';
+import { appelerProcedure, schemaProcedure } from '@/server/mcp/procedures-trpc';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -71,8 +73,8 @@ export async function POST(req: Request) {
                     .limit(1);
                 return u !== undefined;
             },
-            outils: (contexte) =>
-                creerOutils({
+            outils: (contexte) => [
+                ...creerOutils({
                     approbations,
                     entrepot: entrepotDrizzle(db),
                     atelier,
@@ -90,6 +92,27 @@ export async function POST(req: Request) {
                             : false;
                     },
                 }),
+                ...creerOutilsProcedures({
+                    entrepot: entrepotDrizzle(db),
+                    utilisateur: async (sub) => {
+                        const [u] = await db
+                            .select({
+                                id: users.id,
+                                email: users.email,
+                                nom: users.displayName,
+                                orgs: users.orgs,
+                            })
+                            .from(users)
+                            .where(eq(users.id, sub))
+                            .limit(1);
+                        return u
+                            ? { id: u.id, email: u.email ?? '', nom: u.nom, orgs: u.orgs }
+                            : null;
+                    },
+                    appeler: appelerProcedure,
+                    schemaDe: schemaProcedure,
+                }),
+            ],
             journaliser: (info) =>
                 console.info(
                     JSON.stringify({

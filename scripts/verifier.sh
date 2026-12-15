@@ -15,4 +15,9 @@ echo "[verifier] lint"
 $BUN run lint
 echo "[verifier] tests"
 $BUN run test
+# Référence d'API (Robert, 15/12) : chaque route et procédure a sa commande dans builder-admin ou builder (ou une
+# exemption motivée), aucune fuite admin vers le client, docs/API.md à jour ; puis le garde vu rouge sur ses sabotages.
+echo "[verifier] référence d'API et CLI"
+python3 scripts/ci/api-reference.py
+python3 scripts/ci/test_api_reference.py
 echo "[verifier] OK"

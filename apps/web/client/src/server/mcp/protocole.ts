@@ -41,6 +41,8 @@ export interface Outil {
     lecture: boolean;
     /** true : l'outil modifie les fichiers du projet, donc exige un tour ouvert (destructiveHint). */
     ecriture: boolean;
+    /** true : retire ou remplace quelque chose de visible sans toucher aux fichiers (destructiveHint, sans tour) */
+    destructif?: boolean;
     /** reçoit les arguments bruts : l'outil les valide lui-même (McpErreur `arguments_invalides` sinon) */
     executer: (args: unknown, contexte: Contexte) => Promise<unknown>;
 }
@@ -53,12 +55,25 @@ export function erreurRpc(id: unknown, code: number, message: string, data?: Jso
     return { jsonrpc: '2.0', id: id ?? null, error: { code, message, ...(data ? { data } : {}) } };
 }
 
+/** Schéma d'entrée publiable : côté entrée (avant transformations), un type non représentable devient « any » ; un
+ * schéma illisible ne casse jamais tools/list (objet libre, la procédure valide de toute façon). */
+function schemaJson(entree: z.ZodType): Json {
+    try {
+        return z.toJSONSchema(entree, { io: 'input', unrepresentable: 'any' }) as Json;
+    } catch {
+        return { type: 'object' };
+    }
+}
+
 export function definitionsOutils(outils: Outil[]): Json[] {
     return outils.map((o) => ({
         name: o.nom,
         description: o.description,
-        inputSchema: z.toJSONSchema(o.entree) as Json,
-        annotations: { readOnlyHint: o.lecture, destructiveHint: o.ecriture },
+        inputSchema: schemaJson(o.entree),
+        annotations: {
+            readOnlyHint: o.lecture,
+            destructiveHint: o.ecriture || o.destructif === true,
+        },
     }));
 }
 
