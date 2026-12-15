@@ -148,6 +148,12 @@ def main():
             fautes.append(f"exemption d'une route qui n'existe plus : {k[0]} {k[1]}")
         elif k in par:
             fautes.append(f"exemption inutile, la route est couverte : {k[0]} {k[1]}")
+    try:
+        plans = X.plans_hub(os.path.join(src, "lib", "plans.ts"))
+    except (X.ExtractionSuspecte, OSError) as e:
+        non_abouti(f"plans ({e})")
+    if list(cli.PLANS) != plans:
+        fautes.append(f"le CLI ne propose pas les plans de l'app : PLANS {list(cli.PLANS)} ≠ PLANS_HUB {plans} (lib/plans.ts)")
     avec_cmd = {c.outil for c in cli.COMMANDES if c.outil}
     for o in outils:
         if not o["description"].strip():

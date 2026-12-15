@@ -239,3 +239,13 @@ def outils_procedures(fichier: str) -> list[dict]:
         outils.append({"nom": b.group(1), "procedure": b.group(2), "description": d.group(1)[1:-1].replace("\\'", "'") if d else "",
                        "ecriture": not (lecture and lecture.group(1) == "true"), "destructif": bool(re.search(r"destructif:\s*true", corps))})
     return outils
+
+
+def plans_hub(fichier: str) -> list[str]:
+    """PLANS_HUB de lib/plans.ts : les plans que Builder accepte du Hub."""
+    with open(fichier, encoding="utf-8") as h:
+        src = h.read()
+    m = re.search(r"PLANS_HUB\s*=\s*\[([^\]]*)\]", src)
+    if not m:
+        raise ExtractionSuspecte("PLANS_HUB introuvable (lib/plans.ts)")
+    return re.findall(r"'([a-z_]+)'", m.group(1))

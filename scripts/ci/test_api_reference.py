@@ -14,7 +14,7 @@ SRC = "apps/web/client/src"
 
 def copie():
     d = tempfile.mkdtemp(prefix="apiref-")
-    for x in (f"{SRC}/app", f"{SRC}/server", "cli", "scripts/ci", "docs/API.md", "exemples"):
+    for x in (f"{SRC}/app", f"{SRC}/server", f"{SRC}/lib/plans.ts", "cli", "scripts/ci", "docs/API.md", "exemples"):
         s, t = os.path.join(RACINE, x), os.path.join(d, x)
         os.makedirs(os.path.dirname(t), exist_ok=True)
         (shutil.copytree if os.path.isdir(s) else shutil.copy)(s, t)
@@ -122,6 +122,12 @@ class Garde(unittest.TestCase):
         rc, out = jouer(self.d)
         self.assertEqual(rc, 1, out)
         self.assertIn("exemption inutile", out)
+
+    def test_plan_neuf_dans_l_app_sans_le_cli(self):
+        remplacer(self.d, f"{SRC}/lib/plans.ts", "    'provisionne_max',\n] as const;", "    'provisionne_max',\n    'business',\n] as const;")
+        rc, out = jouer(self.d)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("PLANS_HUB", out)
 
     def test_extraction_suspecte_non_aboutie(self):
         remplacer(self.d, f"{SRC}/server/api/root.ts", "export const appRouter", "export const autreRouter")

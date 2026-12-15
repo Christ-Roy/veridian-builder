@@ -34,7 +34,8 @@ from typing import Callable
 BASE = os.environ.get("BUILDER_URL", "https://builder.app.veridian.site").rstrip("/")
 SITES_DOMAINE = os.environ.get("BUILDER_SITES_DOMAINE", "agence-veridian.fr")
 CREDS = os.path.expanduser(os.environ.get("VERIDIAN_CREDS", "~/credentials/.all-creds.env"))
-PLANS = ("freemium", "pro", "business", "provisionne_max")
+# Plans que Builder accepte du Hub : MÊME liste que PLANS_HUB (apps/web/client/src/lib/plans.ts), vérifiée par le garde.
+PLANS = ("free", "freemium", "starter", "pro", "enterprise", "lifetime_site_vitrine", "lifetime_partner", "internal", "provisionne_max")
 
 
 def die(msg: str, code: int = 2):
@@ -44,7 +45,9 @@ def die(msg: str, code: int = 2):
 
 def sortie(statut: int, corps) -> None:
     if isinstance(corps, (dict, list)):
-        print(json.dumps(corps, ensure_ascii=False, indent=2))
+        # Une réponse non JSON (page d'erreur HTML, corps vide) rangée dans un rapport : rendue en texte, jamais un plantage.
+        print(json.dumps(corps, ensure_ascii=False, indent=2,
+                         default=lambda o: o.decode("utf-8", "replace")[:500] if isinstance(o, bytes) else str(o)))
     elif isinstance(corps, bytes):
         sys.stdout.write(corps.decode("utf-8", "replace"))
     elif corps:
