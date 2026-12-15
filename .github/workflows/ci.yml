@@ -122,27 +122,24 @@ jobs:
       sha7: ${{ steps.tags.outputs.sha7 }}
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Tags
         id: tags
         run: echo "sha7=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          pull: true
-          build-args: |
-            VERIDIAN_VERSION=${{ steps.tags.outputs.sha7 }}
-          tags: |
-            ghcr.io/christ-roy/veridian-builder:${{ steps.tags.outputs.sha7 }}
-            ghcr.io/christ-roy/veridian-builder:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+      - name: Login GHCR (buildah, pas de socket Docker sur ces runners)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GH_TOKEN" | buildah login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
+      - name: Build (buildah)
+        run: |
+          set -euo pipefail
+          IMG=ghcr.io/christ-roy/veridian-builder
+          nice -n 19 buildah bud --format docker --pull=newer --isolation chroot --build-arg VERIDIAN_VERSION=${{ steps.tags.outputs.sha7 }} -t "$IMG:${{ steps.tags.outputs.sha7 }}" -t "$IMG:latest" .
+      - name: Push (buildah)
+        run: |
+          set -euo pipefail
+          IMG=ghcr.io/christ-roy/veridian-builder
+          buildah push "$IMG:${{ steps.tags.outputs.sha7 }}"
+          buildah push "$IMG:latest"
 
   deploy-prod:
     name: Déploiement prod (verbe bastion veridian-ci-deploy)
