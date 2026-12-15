@@ -82,6 +82,9 @@ jobs:
     needs: verify
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22   # node dans le PATH : sans lui, next tourne sous le runtime Bun (Expected CommonJS module)
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: ${{ env.BUN_VERSION }}
