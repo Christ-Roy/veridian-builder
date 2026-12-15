@@ -54,16 +54,23 @@ test('dépendances absentes : refus clair', async () => {
 
 test('construction : sortie gardée si next build réussit, refus si une autre tourne', async () => {
     const r = await projet();
+    // Signal de démarrage, jamais une attente fixe : le 15/12, un premier passage à froid copiait le projet en plus de
+    // 50 ms, `liberer()` partait avant que next build (simulé) ait posé sa promesse, la boucle se vidait et Node annulait
+    // ce test et les trois suivants (« Promise resolution is still pending »).
     let liberer: () => void = () => undefined;
+    let demarre: () => void = () => undefined;
+    const enCours = new Promise<void>((ok) => (demarre = ok));
     const executer: Executer = async (cwd) => {
-        await new Promise<void>((ok) => (liberer = ok));
+        const fin = new Promise<void>((ok) => (liberer = ok));
+        demarre();
+        await fin;
         await mkdir(path.join(cwd, 'out'));
         await writeFile(path.join(cwd, 'out', 'index.html'), '<h1>ok</h1>');
         return { exitCode: 0, stdout: 'ok', stderr: '', timedOut: false };
     };
     const c = new Constructeur(r, executer, {}, await mkdtemp(path.join(tmpdir(), 'base-')));
     const premiere = c.construire();
-    await new Promise((ok) => setTimeout(ok, 50));
+    await enCours;
     await assert.rejects(c.construire(), (e: unknown) => e instanceof ErreurConstruction && e.code === 'construction_en_cours');
     liberer();
     await premiere;

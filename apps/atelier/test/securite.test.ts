@@ -217,8 +217,9 @@ test('bornes: nombre de connexions WebSocket limité (503 au-delà)', async () =
         ws.once('unexpected-response', (_req, rep) => res(`http_${rep.statusCode}`));
     });
     assert.equal(issue, 'http_503');
-    for (const w of ouvertes) w.close();
-    await new Promise((r) => setTimeout(r, 200));
+    // Attendre la fermeture effective de chaque socket, jamais un délai fixe (15/12 : un délai fixe est une course sous
+    // charge, le test suivant prendrait un 503 sur des connexions pas encore décomptées).
+    await Promise.all(ouvertes.map((w) => new Promise<void>((ok) => (w.readyState === WebSocket.CLOSED ? ok() : (w.once('close', () => ok()), w.close())))));
 });
 
 test('bornes: nombre de terminaux limité (erreur propre au-delà)', async () => {
@@ -226,7 +227,9 @@ test('bornes: nombre de terminaux limité (erreur propre au-delà)', async () =>
     const reponses: Record<string, unknown>[] = [];
     ws.on('message', (d) => reponses.push(JSON.parse(String(d))));
     for (let i = 0; i < MAX_TERMINAUX + 1; i++) ws.send(JSON.stringify({ type: 'term.open', cols: 80, rows: 24 }));
-    await new Promise((r) => setTimeout(r, 1500));
+    // Attendre les MAX_TERMINAUX + 1 réponses (borne 15 s), pas un délai fixe : un PTY s'ouvre lentement sous charge.
+    const limite = Date.now() + 15_000;
+    while (reponses.length < MAX_TERMINAUX + 1 && Date.now() < limite) await new Promise((r) => setTimeout(r, 25));
     const ouverts = reponses.filter((m) => m.type === 'term.opened').length;
     const refus = reponses.filter((m) => m.type === 'error' && m.error === 'trop_de_terminaux').length;
     assert.equal(ouverts, MAX_TERMINAUX);
