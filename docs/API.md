@@ -21,7 +21,7 @@ Organisation as code : `builder-admin appliquer <fichier> [--a-blanc]`, voir `do
 
 | Commande | Ce qu'elle fait | Routes |
 |---|---|---|
-| `appliquer` | Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, Builder coché, espace et plan, membres pré-inscrits). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul. | `GET /api/tenants/[id]/status`<br>`POST /api/tenants/provision`<br>`POST /api/tenants/update-plan` |
+| `appliquer` | Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, autres apps cochées, espace Builder et plan, membres pré-inscrits). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul. | `GET /api/tenants/[id]/status`<br>`POST /api/tenants/provision`<br>`POST /api/tenants/update-plan` |
 | `espace:etat` | État d'un espace : plan, projets, sites publiés, boutiques reliées. | `GET /api/tenants/[id]/status` |
 | `espace:plan` | Pose le plan d'un espace (un plan offert résiste à la facturation). | `POST /api/tenants/update-plan` |
 | `espace:provisionner` | Crée ou confirme l'espace d'une organisation du Hub avec son plan (idempotent). | `POST /api/tenants/provision` |

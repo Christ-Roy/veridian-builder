@@ -374,8 +374,8 @@ def valider_description(d: dict) -> list[str]:
 
 
 @commande("appliquer", "admin",
-          "Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, Builder coché, espace et plan, "
-          "membres pré-inscrits). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul.",
+          "Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, autres apps cochées, espace "
+          "Builder et plan, membres pré-inscrits). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul.",
           [("GET", "/api/tenants/[id]/status"), ("POST", "/api/tenants/provision"), ("POST", "/api/tenants/update-plan")],
           [A("fichier"), A("--a-blanc", action="store_true"),
            A("--adresse-de-test-prouvee", action="store_true", help="espace jetable : responsable e2e-…@test.veridian.site prouvé d'office")])
@@ -403,13 +403,18 @@ def c_appliquer(a):
             etape("organisation au Hub", ("deja" if isinstance(r, dict) and r.get("already_existed") else "fait") if T else "echec", None if T else r)
             if not T:
                 sortie(500, {"plan": plan})
-    # 2. Organisation réglée au Hub, Builder coché (le Hub émet vers les apps).
-    args_org = ["org", "regler", T or "-", "--type", d.get("type", "organisation"), "--nom", nom, "--modules", ",".join(d.get("apps", ["builder"]))]
-    if not T:
-        etape("organisation réglée au Hub", "a_faire", {"apps": d.get("apps", ["builder"])})
+    # 2. Organisation réglée au Hub pour les AUTRES apps cochées. Builder n'est pas (encore) un module du document
+    # d'organisation du Hub (lib/organisations/document.ts, 16/12) : son espace est posé à l'étape 3, par le contrat Hub.
+    modules_hub = [m for m in d.get("apps", ["builder"]) if m != "builder"]
+    args_org = ["org", "regler", T or "-", "--type", d.get("type", "organisation"), "--nom", nom, "--modules", ",".join(modules_hub)]
+    if not modules_hub:
+        etape("organisation réglée au Hub", "sans_objet", "aucune autre app cochée ; Builder n'est pas un module du Hub")
+    elif not T:
+        etape("organisation réglée au Hub", "a_faire", {"apps": modules_hub})
     elif a.a_blanc:
         rc, r = hub_cli(*args_org, "--a-blanc")
-        etape("organisation réglée au Hub", "a_faire" if rc == 0 else "echec", r)
+        premiere = isinstance(r, dict) and r.get("error") == "organisation_non_reglee"
+        etape("organisation réglée au Hub", "a_faire" if rc == 0 or premiere else "echec", {"apps": modules_hub} if premiere else r)
     else:
         rc, r = hub_cli(*args_org)
         ok = rc == 0 and isinstance(r, dict) and all(e.get("etat") == "applique" for e in r.get("emissions", []))
