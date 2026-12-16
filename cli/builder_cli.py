@@ -439,23 +439,7 @@ def c_appliquer(a):
             etape("organisation au Hub", ("deja" if isinstance(r, dict) and r.get("already_existed") else "fait") if T else "echec", None if T else r)
             if not T:
                 sortie(500, {"plan": plan})
-    # 2. Organisation réglée au Hub pour les AUTRES apps cochées. Builder n'est pas (encore) un module du document
-    # d'organisation du Hub (lib/organisations/document.ts, 16/12) : son espace est posé à l'étape 3, par le contrat Hub.
-    modules_hub = [m for m in d.get("apps", ["builder"]) if m != "builder"]
-    args_org = ["org", "regler", T or "-", "--type", d.get("type", "organisation"), "--nom", nom, "--modules", ",".join(modules_hub)]
-    if not modules_hub:
-        etape("organisation réglée au Hub", "sans_objet", "aucune autre app cochée ; Builder n'est pas un module du Hub")
-    elif not T:
-        etape("organisation réglée au Hub", "a_faire", {"apps": modules_hub})
-    elif a.a_blanc:
-        rc, r = hub_cli(*args_org, "--a-blanc")
-        premiere = isinstance(r, dict) and r.get("error") == "organisation_non_reglee"
-        etape("organisation réglée au Hub", "a_faire" if rc == 0 or premiere else "echec", {"apps": modules_hub} if premiere else r)
-    else:
-        rc, r = hub_cli(*args_org)
-        ok = rc == 0 and isinstance(r, dict) and all(e.get("etat") == "applique" for e in r.get("emissions", []))
-        etape("organisation réglée au Hub", "fait" if ok else "echec", None if ok else r)
-    # 3. Espace Builder et plan, lus tels qu'ils sont.
+    # 2-3. Espace Builder et plan, lus tels qu'ils sont.
     etat = None
     if T:
         st, etat = hmac_hub("GET", f"/api/tenants/{urllib.parse.quote(T)}/status")
@@ -487,7 +471,25 @@ def c_appliquer(a):
         etape(f"plan {plan_voulu}", "deja")
     elif a.a_blanc and not T:
         etape("espace Builder", "a_creer", {"plan": plan_voulu})
-    # 4. Membres : pré-inscrits au Hub (ils entrent avec leur adresse prouvée, puis rejoignent l'organisation).
+    # 4. Organisation réglée au Hub avec ses apps, Builder compris (module du Hub depuis le 16/12) : le Hub émet son document
+    # vers chaque app ; pour Builder, POST /api/hub/organisations/sync puis relecture de la version servie (« applique »).
+    # Après l'étape 3 : sans espace Builder, l'émission serait refusée (tenant_not_linked).
+    modules_hub = list(d.get("apps", ["builder"]))
+    args_org = ["org", "regler", T or "-", "--type", d.get("type", "organisation"), "--nom", nom, "--modules", ",".join(modules_hub)]
+    if not T:
+        etape("organisation réglée au Hub", "a_faire", {"apps": modules_hub})
+    elif a.a_blanc:
+        rc, r = hub_cli(*args_org, "--a-blanc")
+        premiere = isinstance(r, dict) and r.get("error") == "organisation_non_reglee"
+        etape("organisation réglée au Hub", "a_faire" if rc == 0 or premiere else "echec", {"apps": modules_hub} if premiere else r)
+    else:
+        rc, r = hub_cli(*args_org)
+        emissions = r.get("emissions", []) if isinstance(r, dict) else []
+        ok = rc == 0 and all(e.get("etat") == "applique" for e in emissions)
+        vers_builder = next((e for e in emissions if e.get("app") == "builder"), None)
+        etape("organisation réglée au Hub", "fait" if ok else "echec",
+              {"builder": vers_builder.get("etat")} if ok and vers_builder else (None if ok else r))
+    # 5. Membres : pré-inscrits au Hub (ils entrent avec leur adresse prouvée, puis rejoignent l'organisation).
     membres = [{"email": m["email"].strip().lower(), "role": m.get("role", "member")} if isinstance(m, dict) else {"email": m.strip().lower(), "role": "member"}
                for m in d.get("membres") or []]
     if membres and T:
@@ -502,7 +504,7 @@ def c_appliquer(a):
         etape("membres", ("a_faire" if a.a_blanc else "fait") if rc == 0 else "echec", [[l.get("email"), l.get("etat")] for l in lignes] or r)
     elif membres:
         etape("membres", "a_faire", [m["email"] for m in membres])
-    # 5. Projets vierges préremplis, pour le propriétaire, dans CET espace (rejouables par le nom).
+    # 6. Projets vierges préremplis, pour le propriétaire, dans CET espace (rejouables par le nom).
     existants = {p.get("nom") for p in (etat or {}).get("liste_projets", [])}
     for p in d.get("projets") or []:
         nom_p, desc = (p.get("nom"), p.get("description")) if isinstance(p, dict) else (p, None)

@@ -20,7 +20,7 @@ Modèle commenté : `exemples/organisation.exemple.yaml`.
 |---|---|---|
 | `nom`, `responsable` | compte du responsable et organisation, créés ou retrouvés (son identifiant Hub sert à la copie locale) | Hub (`hub users:create --organisation`), seul à créer une identité |
 | `tenant` | organisation déjà connue (sinon retrouvée par le responsable) | — |
-| `apps` | apps cochées ; les autres que builder sont réglées au Hub (Builder n'est pas encore un module du document d'organisation du Hub : son espace est posé par la ligne `plan`) | Hub (`hub org regler --modules`) |
+| `apps` | apps cochées pour l'organisation, Builder compris (défaut `[builder]`) ; réglées au Hub APRÈS l'espace Builder, le Hub émet alors son document à chaque app (Builder : `/api/hub/organisations/sync`, relu « applique ») | Hub (`hub org regler --modules`) |
 | `plan` | plan de l'espace Builder (défaut `provisionne_max` : compte provisionné par Veridian, tout ouvert) | Builder (`/api/tenants/provision`, `/api/tenants/update-plan`, HMAC du Hub) |
 | `membres[]` (`email`, `role` member ou admin) | pré-inscrits ; ils entrent avec leur adresse prouvée et rejoignent l'organisation | Hub (`hub org importer`) |
 
