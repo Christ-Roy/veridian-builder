@@ -161,6 +161,12 @@ describe('outils de procédure (CLI client par la porte du Hub)', () => {
         );
     });
 
+    test('lecture sans objet (aucun site publié) : « aucun », jamais vide', async () => {
+        const m = monde();
+        m.repondre(async () => null);
+        expect(await m.outil('publication_etat').executer({ projectId: P_A }, ctx('esp-A'))).toEqual({ aucun: true });
+    });
+
     test('annotations honnêtes : lecture, destructif ; schéma publié', () => {
         const m = monde();
         const defs = definitionsOutils(m.outils) as {

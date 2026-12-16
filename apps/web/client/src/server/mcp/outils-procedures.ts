@@ -243,7 +243,8 @@ export function creerOutilsProcedures(deps: DepsProcedures): Outil[] {
             ];
             try {
                 const r = await deps.appeler(d.procedure, { ...u, orgs, sid: null }, brut);
-                return r === undefined ? { fait: true } : r;
+                // Mutation sans retour : « fait » ; lecture sans objet (pas de site publié…) : « aucun », jamais une réponse vide.
+                return r === undefined ? { fait: true } : r === null ? { aucun: true } : r;
             } catch (e) {
                 const code = codeTrpc(e);
                 if (code && code in STATUTS) {

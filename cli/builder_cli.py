@@ -127,9 +127,12 @@ def mcp(outil: str, args: dict, org: str | None = None):
     # En échec, `veridian` préfixe la réponse de l'outil (« veridian : {...} ») : on rend l'objet, pas le texte.
     for texte in (brut, brut.split(" : ", 1)[-1]):
         try:
-            return (200 if p.returncode == 0 else 400), json.loads(texte)
+            r = json.loads(texte)
         except ValueError:
             continue
+        if isinstance(r, dict) and r.get("error") == "tenant_requis" and not org:
+            r["conseil"] = "ajoutez --org <organisation> (id ou nom) : Builder agit toujours dans un espace choisi"
+        return (200 if p.returncode == 0 else 400), r
     return (200 if p.returncode == 0 else 400), (p.stdout + p.stderr).strip()
 
 
