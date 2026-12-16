@@ -244,6 +244,8 @@ def c_outil(a):
 P = A("projet", help="identifiant du projet (UUID, voir `builder projets`)")
 
 outil_simple("projets", "projets_lister", "Vos projets Builder dans l'espace choisi.", (), lambda a: {})
+outil_simple("projet:creer", "projet_creer", "Crée un projet vierge dans l'espace choisi (--org) ; l'atelier démarre à la première ouverture.",
+             (A("nom"), A("--description")), lambda a: {"name": a.nom, **({"description": a.description} if a.description else {})})
 outil_simple("projet", "projet_lire", "Un projet : nom, description, dates, aperçu.", (P,))
 outil_simple("projet:renommer", "projet_modifier", "Renomme un projet (et sa description avec --description).",
              (P, A("nom"), A("--description")),
@@ -326,6 +328,20 @@ def c_espace_supprimer(a):
     sortie(*hmac_hub("DELETE", f"/api/tenants/{urllib.parse.quote(a.tenant)}"))
 
 
+@commande("projet:creer-pour", "admin", "Crée un projet vierge pour le propriétaire d'un espace (rejouable par le nom ; propriétaire connu de Builder exigé).",
+          [("POST", "/api/tenants/[id]/projets")], [A("tenant"), A("nom"), A("--description")])
+def c_projet_pour(a):
+    sortie(*hmac_hub("POST", f"/api/tenants/{urllib.parse.quote(a.tenant)}/projets", {"nom": a.nom, **({"description": a.description} if a.description else {})}))
+
+
+@commande("org:synchroniser", "admin", "Document d'organisation du Hub : l'appliquer (--json, ce que le Hub émet quand une organisation coche Builder) ou lire sa version servie (sans --json).",
+          [("POST", "/api/hub/organisations/sync"), ("GET", "/api/hub/organisations/sync")], [A("tenant"), A("--json")])
+def c_org_sync(a):
+    if a.json:
+        sortie(*hmac_hub("POST", "/api/hub/organisations/sync", lire_json(a.json)))
+    sortie(*hmac_hub("GET", "/api/hub/organisations/sync?hub_tenant_id=" + urllib.parse.quote(a.tenant)))
+
+
 @commande("utilisateur", "admin", "Un compte Builder par son adresse ou son hub_user_id : espace (organisation) retenu à l'entrée OIDC.",
           [("GET", "/api/users/by-email")], [A("qui", help="adresse ou hub_user_id")])
 def c_user(a):
@@ -335,7 +351,7 @@ def c_user(a):
 
 # --- admin : organisation as code
 
-CLES_FICHIER = {"nom", "responsable", "tenant", "type", "apps", "plan", "membres"}
+CLES_FICHIER = {"nom", "responsable", "tenant", "type", "apps", "plan", "membres", "projets"}
 
 
 def lire_description(chemin: str) -> dict:
@@ -376,13 +392,25 @@ def valider_description(d: dict) -> list[str]:
             f.append(f"membre {i + 1} : adresse invalide")
         if isinstance(m, dict) and m.get("role", "member") not in ("member", "admin"):
             f.append(f"membre {i + 1} : rôle member ou admin")
+    noms = []
+    for i, p in enumerate(d.get("projets") or []):
+        nom_p = p.get("nom") if isinstance(p, dict) else p
+        if not isinstance(nom_p, str) or not nom_p.strip() or len(nom_p) > 120:
+            f.append(f"projet {i + 1} : « nom » exigé (120 caractères au plus)")
+        elif nom_p in noms:
+            f.append(f"projet {i + 1} : nom en double ({nom_p})")
+        else:
+            noms.append(nom_p)
+        if isinstance(p, dict) and set(p) - {"nom", "description"}:
+            f.append(f"projet {i + 1} : clés inconnues {sorted(set(p) - {'nom', 'description'})}")
     return f
 
 
 @commande("appliquer", "admin",
           "Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, autres apps cochées, espace "
-          "Builder et plan, membres pré-inscrits). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul.",
-          [("GET", "/api/tenants/[id]/status"), ("POST", "/api/tenants/provision"), ("POST", "/api/tenants/update-plan")],
+          "Builder et plan, membres pré-inscrits, projets vierges préremplis). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul.",
+          [("GET", "/api/tenants/[id]/status"), ("POST", "/api/tenants/provision"), ("POST", "/api/tenants/update-plan"),
+           ("POST", "/api/tenants/[id]/projets")],
           [A("fichier"), A("--a-blanc", action="store_true"),
            A("--adresse-de-test-prouvee", action="store_true", help="espace jetable : responsable e2e-…@test.veridian.site prouvé d'office")])
 def c_appliquer(a):
@@ -399,6 +427,7 @@ def c_appliquer(a):
 
     # 1. Organisation au Hub (seul à créer une identité).
     T = d.get("tenant")
+    hub_user_id = None
     if not T:
         if a.a_blanc:
             etape("organisation au Hub", "a_verifier", "créée ou retrouvée avec le compte du responsable")
@@ -406,6 +435,7 @@ def c_appliquer(a):
             rc, r = hub_cli("users:create", resp["email"], "--organisation", *(["--name", resp["nom"]] if resp.get("nom") else []),
                             *(["--adresse-de-test-prouvee"] if a.adresse_de_test_prouvee else []))
             T = (r.get("organisation") or {}).get("tenant_id") if isinstance(r, dict) else None
+            hub_user_id = r.get("supabase_user_id") if isinstance(r, dict) else None
             etape("organisation au Hub", ("deja" if isinstance(r, dict) and r.get("already_existed") else "fait") if T else "echec", None if T else r)
             if not T:
                 sortie(500, {"plan": plan})
@@ -436,11 +466,17 @@ def c_appliquer(a):
         if a.a_blanc:
             etape("espace Builder", "a_creer", {"plan": plan_voulu})
         else:
-            st, r = hmac_hub("POST", "/api/tenants/provision", {"tenant_id": T, "owner_email": resp["email"].lower(), "plan": plan_voulu})
+            st, r = hmac_hub("POST", "/api/tenants/provision", provision(T, resp, plan_voulu, nom, hub_user_id))
             etape("espace Builder", "fait" if st == 200 else "echec", None if st == 200 else r)
-            etat = {"relie": st == 200, "plan": plan_voulu if st == 200 else None}
+            etat = {"relie": st == 200, "plan": plan_voulu if st == 200 else None,
+                    "proprietaire_connu": st == 200 and isinstance(r, dict) and bool(r.get("proprietaire")), "liste_projets": []}
     elif etat is not None:
         etape("espace Builder", "deja", {"projets": etat.get("projets"), "sites": len(etat.get("sites", []))})
+        # Espace déjà là mais propriétaire inconnu de Builder : la provision (idempotente) pose sa copie, s'il est connu du Hub.
+        if not etat.get("proprietaire_connu") and hub_user_id and not a.a_blanc and (d.get("projets") or []):
+            st, r = hmac_hub("POST", "/api/tenants/provision", provision(T, resp, etat.get("plan") or plan_voulu, nom, hub_user_id))
+            etat["proprietaire_connu"] = st == 200 and isinstance(r, dict) and bool(r.get("proprietaire"))
+            etape("copie du propriétaire dans Builder", "fait" if etat["proprietaire_connu"] else "echec", None if etat["proprietaire_connu"] else r)
     if etat is not None and etat.get("relie") and etat.get("plan") != plan_voulu:
         if a.a_blanc:
             etape(f"plan {plan_voulu}", "a_faire", {"actuel": etat.get("plan")})
@@ -466,10 +502,33 @@ def c_appliquer(a):
         etape("membres", ("a_faire" if a.a_blanc else "fait") if rc == 0 else "echec", [[l.get("email"), l.get("etat")] for l in lignes] or r)
     elif membres:
         etape("membres", "a_faire", [m["email"] for m in membres])
+    # 5. Projets vierges préremplis, pour le propriétaire, dans CET espace (rejouables par le nom).
+    existants = {p.get("nom") for p in (etat or {}).get("liste_projets", [])}
+    for p in d.get("projets") or []:
+        nom_p, desc = (p.get("nom"), p.get("description")) if isinstance(p, dict) else (p, None)
+        quoi = f"projet « {nom_p} »"
+        if nom_p in existants:
+            etape(quoi, "deja")
+        elif a.a_blanc or not T or not (etat or {}).get("relie"):
+            etape(quoi, "a_faire")
+        else:
+            st, r = hmac_hub("POST", f"/api/tenants/{urllib.parse.quote(T)}/projets", {"nom": nom_p, **({"description": desc} if desc else {})})
+            if st in (200, 201) and isinstance(r, dict):
+                etape(quoi, "fait" if r.get("cree") else "deja", {"id": (r.get("projet") or {}).get("id")})
+            elif isinstance(r, dict) and r.get("error") == "proprietaire_inconnu":
+                etape(quoi, "en_attente", "propriétaire inconnu de Builder : rejouer après sa première connexion")
+            else:
+                etape(quoi, "echec", r)
     echecs = [e for e in plan if e["etat"] == "echec"]
     sortie(500 if echecs and len(echecs) == len(plan) else 207 if echecs else 200,
            {"organisation": T, "a_blanc": a.a_blanc, "plan": plan,
             "entree": f"Chaque personne va sur {BASE}, clique « Se connecter » et entre avec SON adresse ; elle arrive dans l'espace de l'organisation."})
+
+
+def provision(T: str, resp: dict, plan: str, nom: str, hub_user_id: str | None) -> dict:
+    """Corps de /api/tenants/provision ; avec l'identifiant Hub du responsable, Builder pose sa copie locale (projets préremplis)."""
+    return {"tenant_id": T, "owner_email": resp["email"].lower(), "plan": plan, "workspace_name": nom,
+            **({"metadata": {"hub_user_id": hub_user_id}} if hub_user_id else {})}
 
 
 # --------------------------------------------------------------------------- exemptions (écran ou machine, jamais un humain en CLI)

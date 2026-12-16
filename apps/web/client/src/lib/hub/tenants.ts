@@ -2,9 +2,9 @@
  * Tenants venus du Hub : provisionnement (CONTRAT-HUB §5.1) et changement de plan (§5.2). Le Hub pose, Builder applique
  * et garde la copie. Aucune décision de plan ici hors du module lib/plans.ts.
  */
-import { count, eq, inArray } from 'drizzle-orm';
+import { count, eq, inArray, sql } from 'drizzle-orm';
 
-import { boutiques, hubTenants, projects, publications } from '@onlook/db';
+import { boutiques, hubTenants, projects, publications, users } from '@onlook/db';
 
 import type { Base } from '@/lib/auth/session';
 import type { SourcePlan } from '@/lib/plans';
@@ -14,9 +14,23 @@ export type ErreurTenant = { ok: false; statut: number; error: string };
 
 export async function provisionner(
     base: Base,
-    e: { tenant_id: string; owner_email: string; plan: string },
+    e: {
+        tenant_id: string;
+        owner_email: string;
+        plan: string;
+        hub_user_id?: string;
+        workspace_name?: string;
+    },
     maintenant: Date = new Date(),
-): Promise<{ ok: true; created: boolean; plan: string } | ErreurTenant> {
+): Promise<
+    | {
+          ok: true;
+          created: boolean;
+          plan: string;
+          proprietaire?: 'copie_creee' | 'org_ajoutee' | 'deja';
+      }
+    | ErreurTenant
+> {
     const [existant] = await base
         .select()
         .from(hubTenants)
@@ -43,7 +57,49 @@ export async function provisionner(
                 miseAJourAt: maintenant,
             },
         });
-    return { ok: true, created: existant === undefined, plan: e.plan };
+    const proprietaire = e.hub_user_id ? await copieProprietaire(base, e, maintenant) : undefined;
+    return {
+        ok: true,
+        created: existant === undefined,
+        plan: e.plan,
+        ...(proprietaire ? { proprietaire } : {}),
+    };
+}
+
+/**
+ * Copie locale du propriétaire, alimentée par le Hub (CLAUDE.md de la plateforme : « les tables users locales restent comme
+ * copies alimentées par le Hub ») : sans elle, un projet ne peut pas être créé pour l'organisation avant la première
+ * connexion du propriétaire (`builder-admin appliquer`, projets préremplis). Le callback OIDC la réécrit ensuite (source
+ * de vérité des organisations) ; ici, on n'ajoute que CETTE organisation, jamais on n'en retire une.
+ */
+async function copieProprietaire(
+    base: Base,
+    e: { tenant_id: string; owner_email: string; hub_user_id?: string; workspace_name?: string },
+    maintenant: Date,
+): Promise<'copie_creee' | 'org_ajoutee' | 'deja'> {
+    const id = e.hub_user_id!;
+    const org = { id: e.tenant_id, nom: e.workspace_name ?? '', role: 'owner' };
+    const [u] = await base
+        .select({ id: users.id, orgs: users.orgs })
+        .from(users)
+        .where(eq(users.id, id))
+        .limit(1);
+    if (!u) {
+        await base.insert(users).values({
+            id,
+            email: e.owner_email,
+            orgs: [org],
+            createdAt: maintenant,
+            updatedAt: maintenant,
+        });
+        return 'copie_creee';
+    }
+    if (u.orgs.some((o) => o.id === e.tenant_id)) return 'deja';
+    await base
+        .update(users)
+        .set({ orgs: [org, ...u.orgs], updatedAt: maintenant })
+        .where(eq(users.id, id));
+    return 'org_ajoutee';
 }
 
 export async function changerPlan(
@@ -128,14 +184,21 @@ export async function etatTenant(base: Base, tenantId: string) {
         .from(boutiques)
         .innerJoin(projects, eq(projects.id, boutiques.projetId))
         .where(eq(projects.hubTenantId, tenantId));
+    const liste = await base
+        .select({ id: projects.id, nom: projects.name })
+        .from(projects)
+        .where(eq(projects.hubTenantId, tenantId));
+    const proprietaire = t?.ownerEmail ? await proprietaireDe(base, tenantId, t.ownerEmail) : null;
     return {
         tenant_id: tenantId,
         relie: t !== undefined,
+        proprietaire_connu: proprietaire !== null,
         plan: t?.plan ?? null,
         plan_source: t?.planSource ?? null,
         niveau: niveauEffectif(t ? [t.plan] : []),
         mis_a_jour: t?.miseAJourAt?.toISOString() ?? null,
         projets: Number(p?.n ?? 0),
+        liste_projets: liste,
         sites: sites.map((s) => ({
             slug: s.slug,
             projet: s.projet,
@@ -144,4 +207,56 @@ export async function etatTenant(base: Base, tenantId: string) {
         })),
         boutiques_reliees: Number(b?.n ?? 0),
     };
+}
+
+/** Le propriétaire d'un espace, tel que Builder le connaît (copie locale, membre de cet espace), ou null. */
+export async function proprietaireDe(base: Base, tenantId: string, ownerEmail: string) {
+    const lignes = await base
+        .select({ id: users.id, email: users.email, orgs: users.orgs })
+        .from(users)
+        .where(sql`lower(${users.email}) = ${ownerEmail.toLowerCase()}`);
+    const u = lignes.find((l) => l.orgs.some((o) => o.id === tenantId));
+    return u
+        ? {
+              id: u.id,
+              email: u.email,
+              orgs: [
+                  ...u.orgs.filter((o) => o.id === tenantId),
+                  ...u.orgs.filter((o) => o.id !== tenantId),
+              ],
+          }
+        : null;
+}
+
+/**
+ * Projet pour un espace, côté opérateur (POST /api/tenants/:id/projets) : créé pour le propriétaire, dans CET espace,
+ * par la même fonction que l'écran (`creer`, injectée : creerProjetPour). Un projet du même nom existe déjà : rendu tel
+ * quel (rejouable). Propriétaire jamais entré ni provisionné avec son hub_user_id : 409 proprietaire_inconnu.
+ */
+export async function projetPourEspace(
+    base: Base,
+    tenantId: string,
+    entree: { nom: string; description?: string },
+    creer: (proprietaire: {
+        id: string;
+        email: string;
+        orgs: { id: string }[];
+    }) => Promise<{ id: string; name: string }>,
+): Promise<{ ok: true; cree: boolean; id: string; nom: string } | ErreurTenant> {
+    const [t] = await base
+        .select()
+        .from(hubTenants)
+        .where(eq(hubTenants.hubTenantId, tenantId))
+        .limit(1);
+    if (!t) return { ok: false, statut: 404, error: 'tenant_inconnu' };
+    const [existant] = await base
+        .select({ id: projects.id, nom: projects.name })
+        .from(projects)
+        .where(sql`${projects.hubTenantId} = ${tenantId} and ${projects.name} = ${entree.nom}`)
+        .limit(1);
+    if (existant) return { ok: true, cree: false, id: existant.id, nom: existant.nom };
+    const proprietaire = t.ownerEmail ? await proprietaireDe(base, tenantId, t.ownerEmail) : null;
+    if (!proprietaire) return { ok: false, statut: 409, error: 'proprietaire_inconnu' };
+    const p = await creer(proprietaire);
+    return { ok: true, cree: true, id: p.id, nom: p.name };
 }

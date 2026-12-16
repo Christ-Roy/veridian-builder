@@ -1,10 +1,12 @@
+import { NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { db } from '@onlook/db/src/client';
+
 import { env } from '@/env';
 import { lireRequeteHub } from '@/lib/hub/hmac';
 import { provisionner } from '@/lib/hub/tenants';
 import { estPlanHub, PLANS_HUB } from '@/lib/plans';
-import { db } from '@onlook/db/src/client';
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,9 +31,20 @@ export async function POST(req: Request) {
     }
     const p = schema.safeParse(r.json);
     if (!p.success) return reponse({ error: 'invalid_payload' }, 400);
-    if (!estPlanHub(p.data.plan)) return reponse({ error: 'unknown_plan', plans_supportes: PLANS_HUB }, 400);
+    if (!estPlanHub(p.data.plan))
+        return reponse({ error: 'unknown_plan', plans_supportes: PLANS_HUB }, 400);
 
-    const res = await provisionner(db, { tenant_id: p.data.tenant_id, owner_email: p.data.owner_email, plan: p.data.plan });
+    const hubUserId = p.data.metadata?.hub_user_id;
+    if (hubUserId !== undefined && !/^[0-9a-f-]{36}$/i.test(hubUserId))
+        return reponse({ error: 'invalid_payload' }, 400);
+    const res = await provisionner(db, {
+        tenant_id: p.data.tenant_id,
+        owner_email: p.data.owner_email,
+        plan: p.data.plan,
+        ...(hubUserId
+            ? { hub_user_id: hubUserId.toLowerCase(), workspace_name: p.data.workspace_name }
+            : {}),
+    });
     if (!res.ok) return reponse({ error: res.error }, res.statut);
 
     return reponse({
@@ -40,6 +53,7 @@ export async function POST(req: Request) {
         owner_email: p.data.owner_email,
         plan: res.plan,
         created: res.created,
+        ...(res.proprietaire ? { proprietaire: res.proprietaire } : {}),
         login_url: `${env.APP_URL}/`,
     });
 }

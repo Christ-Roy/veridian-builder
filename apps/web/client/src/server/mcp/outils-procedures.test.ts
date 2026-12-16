@@ -161,10 +161,27 @@ describe('outils de procédure (CLI client par la porte du Hub)', () => {
         );
     });
 
+    test('projet_creer : aucun projet à vérifier, créé dans l espace choisi (en tête des organisations)', async () => {
+        const m = monde();
+        m.repondre(async () => ({ id: 'neuf', name: 'Vitrine' }));
+        const r = await m.outil('projet_creer').executer({ name: 'Vitrine' }, ctx('esp-A'));
+        expect(r).toEqual({ id: 'neuf', name: 'Vitrine' });
+        expect(m.appels[0]!.chemin).toBe('project.creerVide');
+        expect(m.appels[0]!.user.orgs[0]!.id).toBe('esp-A');
+        expect(await code(m.outil('projet_creer').executer({ name: 'X' }, ctx(undefined)))).toBe(
+            'tenant_requis:403',
+        );
+        expect(
+            await code(m.outil('projet_creer').executer({ name: 'X' }, ctx('esp-A', 'bob'))),
+        ).toBe('tenant_forbidden:403');
+    });
+
     test('lecture sans objet (aucun site publié) : « aucun », jamais vide', async () => {
         const m = monde();
         m.repondre(async () => null);
-        expect(await m.outil('publication_etat').executer({ projectId: P_A }, ctx('esp-A'))).toEqual({ aucun: true });
+        expect(
+            await m.outil('publication_etat').executer({ projectId: P_A }, ctx('esp-A')),
+        ).toEqual({ aucun: true });
     });
 
     test('annotations honnêtes : lecture, destructif ; schéma publié', () => {

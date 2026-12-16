@@ -21,11 +21,13 @@ Organisation as code : `builder-admin appliquer <fichier> [--a-blanc]`, voir `do
 
 | Commande | Ce qu'elle fait | Routes |
 |---|---|---|
-| `appliquer` | Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, autres apps cochées, espace Builder et plan, membres pré-inscrits). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul. | `GET /api/tenants/[id]/status`<br>`POST /api/tenants/provision`<br>`POST /api/tenants/update-plan` |
+| `appliquer` | Organisation as code : applique un fichier YAML ou JSON (organisation et responsable au Hub, autres apps cochées, espace Builder et plan, membres pré-inscrits, projets vierges préremplis). Rejouable : ne refait que ce qui manque. --a-blanc : le plan seul. | `GET /api/tenants/[id]/status`<br>`POST /api/tenants/provision`<br>`POST /api/tenants/update-plan`<br>`POST /api/tenants/[id]/projets` |
 | `espace:etat` | État d'un espace : plan, projets, sites publiés, boutiques reliées. | `GET /api/tenants/[id]/status` |
 | `espace:plan` | Pose le plan d'un espace (un plan offert résiste à la facturation). | `POST /api/tenants/update-plan` |
 | `espace:provisionner` | Crée ou confirme l'espace d'une organisation du Hub avec son plan (idempotent). | `POST /api/tenants/provision` |
 | `espace:supprimer` | Retire la copie du plan d'un espace (ses organisations retombent en freemium ; projets intacts). | `DELETE /api/tenants/[id]` |
+| `org:synchroniser` | Document d'organisation du Hub : l'appliquer (--json, ce que le Hub émet quand une organisation coche Builder) ou lire sa version servie (sans --json). | `POST /api/hub/organisations/sync`<br>`GET /api/hub/organisations/sync` |
+| `projet:creer-pour` | Crée un projet vierge pour le propriétaire d'un espace (rejouable par le nom ; propriétaire connu de Builder exigé). | `POST /api/tenants/[id]/projets` |
 | `utilisateur` | Un compte Builder par son adresse ou son hub_user_id : espace (organisation) retenu à l'entrée OIDC. | `GET /api/users/by-email` |
 
 ## Commandes `builder`
@@ -52,6 +54,7 @@ Organisation as code : `builder-admin appliquer <fichier> [--a-blanc]`, voir `do
 | `produit:modifier` | Modifie un produit : --json '{…}' (champs de l'outil boutique_produit_modifier). | `POST /api/mcp`<br>outil `boutique_produit_modifier` → `boutique.modifierProduit` |
 | `produits` | Produits de la boutique reliée (par page). | `POST /api/mcp`<br>outil `boutique_produits` → `boutique.produits` |
 | `projet` | Un projet : nom, description, dates, aperçu. | `POST /api/mcp`<br>outil `projet_lire` → `project.get` |
+| `projet:creer` | Crée un projet vierge dans l'espace choisi (--org) ; l'atelier démarre à la première ouverture. | `POST /api/mcp`<br>outil `projet_creer` → `project.creerVide` |
 | `projet:renommer` | Renomme un projet (et sa description avec --description). | `POST /api/mcp`<br>outil `projet_modifier` → `project.update` |
 | `projet:supprimer` | Supprime un projet dont vous êtes propriétaire (exige --confirmer). | `POST /api/mcp`<br>outil `projet_supprimer` → `project.delete` |
 | `projets` | Vos projets Builder dans l'espace choisi. | `POST /api/mcp`<br>outil `projets_lister` |
@@ -70,7 +73,7 @@ Organisation as code : `builder-admin appliquer <fichier> [--a-blanc]`, voir `do
 
 ## Routes HTTP et procédures tRPC
 
-16 routes HTTP et 108 procédures tRPC (requête en GET, mutation en POST sur `/api/trpc/<chemin>`) : 29 couvertes par une commande, 95 réservées à l'écran ou à une machine, chacune avec sa raison.
+19 routes HTTP et 109 procédures tRPC (requête en GET, mutation en POST sur `/api/trpc/<chemin>`) : 33 couvertes par une commande, 95 réservées à l'écran ou à une machine, chacune avec sa raison.
 
 | Méthode | Route | Fichier | Couverte par |
 |---|---|---|---|
@@ -80,9 +83,12 @@ Organisation as code : `builder-admin appliquer <fichier> [--a-blanc]`, voir `do
 | POST | `/api/chat` | `apps/web/client/src/app/api/chat/route.ts` | écran : flux du chat IA de l'éditeur (outils exécutés dans le navigateur, initiative de l'utilisateur) ; jamais en script. |
 | GET | `/api/fichiers/[...cle]` | `apps/web/client/src/app/api/fichiers/[...cle]/route.ts` | `builder[-admin] fichier:public` |
 | GET | `/api/health` | `apps/web/client/src/app/api/health/route.ts` | `builder[-admin] sante` |
+| GET | `/api/hub/organisations/sync` | `apps/web/client/src/app/api/hub/organisations/sync/route.ts` | `builder-admin org:synchroniser` |
+| POST | `/api/hub/organisations/sync` | `apps/web/client/src/app/api/hub/organisations/sync/route.ts` | `builder-admin org:synchroniser` |
 | GET | `/api/mcp` | `apps/web/client/src/app/api/mcp/route.ts` | machine : 405, le MCP ne se sert qu'en POST (`builder outils`). |
-| POST | `/api/mcp` | `apps/web/client/src/app/api/mcp/route.ts` | `builder apercu`, `builder boutique:delier`, `builder boutique:gabarits`, `builder boutique:utilisateurs`, `builder boutique`, `builder clients`, `builder commandes`, `builder domaines`, `builder fichier:creer`, `builder fichier:ecrire`, `builder fichier:lire`, `builder fichiers`, `builder invitations`, `builder membres`, `builder outil`, `builder outils`, `builder produit:creer`, `builder produit:modifier`, `builder produits`, `builder projet:renommer`, `builder projet:supprimer`, `builder projet`, `builder projets`, `builder publication:retirer`, `builder publication:revenir`, `builder publication`, `builder publier` |
+| POST | `/api/mcp` | `apps/web/client/src/app/api/mcp/route.ts` | `builder apercu`, `builder boutique:delier`, `builder boutique:gabarits`, `builder boutique:utilisateurs`, `builder boutique`, `builder clients`, `builder commandes`, `builder domaines`, `builder fichier:creer`, `builder fichier:ecrire`, `builder fichier:lire`, `builder fichiers`, `builder invitations`, `builder membres`, `builder outil`, `builder outils`, `builder produit:creer`, `builder produit:modifier`, `builder produits`, `builder projet:creer`, `builder projet:renommer`, `builder projet:supprimer`, `builder projet`, `builder projets`, `builder publication:retirer`, `builder publication:revenir`, `builder publication`, `builder publier` |
 | DELETE | `/api/tenants/[id]` | `apps/web/client/src/app/api/tenants/[id]/route.ts` | `builder-admin espace:supprimer` |
+| POST | `/api/tenants/[id]/projets` | `apps/web/client/src/app/api/tenants/[id]/projets/route.ts` | `builder-admin appliquer`, `builder-admin projet:creer-pour` |
 | GET | `/api/tenants/[id]/status` | `apps/web/client/src/app/api/tenants/[id]/status/route.ts` | `builder-admin appliquer`, `builder-admin espace:etat` |
 | POST | `/api/tenants/provision` | `apps/web/client/src/app/api/tenants/provision/route.ts` | `builder-admin appliquer`, `builder-admin espace:provisionner` |
 | POST | `/api/tenants/update-plan` | `apps/web/client/src/app/api/tenants/update-plan/route.ts` | `builder-admin appliquer`, `builder-admin espace:plan` |
@@ -154,6 +160,7 @@ Organisation as code : `builder-admin appliquer <fichier> [--a-blanc]`, voir `do
 | POST | `/api/trpc/project.create` | `apps/web/client/src/server/api/routers/project/project.ts` | écran : un projet naît d'un atelier tout juste créé par le navigateur (identifiant et adresse de l'atelier) ; en CLI : pas encore (lot « projet créé côté serveur » pour `appliquer`). |
 | GET | `/api/trpc/project.createRequest.getPendingRequest` | `apps/web/client/src/server/api/routers/project/createRequest.ts` | écran : cycle de l'atelier piloté par l'éditeur ouvert (création, réveil, veille, branches) ; en CLI : `builder apercu`. |
 | POST | `/api/trpc/project.createRequest.updateStatus` | `apps/web/client/src/server/api/routers/project/createRequest.ts` | écran : cycle de l'atelier piloté par l'éditeur ouvert (création, réveil, veille, branches) ; en CLI : `builder apercu`. |
+| POST | `/api/trpc/project.creerVide` | `apps/web/client/src/server/api/routers/project/project.ts` | `builder projet:creer` |
 | POST | `/api/trpc/project.delete` | `apps/web/client/src/server/api/routers/project/project.ts` | `builder projet:supprimer` |
 | POST | `/api/trpc/project.fork` | `apps/web/client/src/server/api/routers/project/fork.ts` | écran : duplication d'un projet avec son atelier ; même lot que project.create. |
 | POST | `/api/trpc/project.generateName` | `apps/web/client/src/server/api/routers/project/project.ts` | machine : nom proposé par l'IA à la création (initiative automatique, refusée en abonnement). |
@@ -222,6 +229,7 @@ Servis par `/api/mcp` derrière la porte du Hub (jeton du Hub, espace signé exi
 | `fichiers_lister` | `builder fichiers` | non | — | Liste les fichiers et dossiers d'un dossier du projet (vide = racine). |
 | `invitations_lister` | `builder invitations` | non | `invitation.list` | Invitations en attente sur le projet. |
 | `membres_lister` | `builder membres` | non | `member.list` | Personnes qui ont accès au projet, avec leur rôle. |
+| `projet_creer` | `builder projet:creer` | oui | `project.creerVide` | Crée un projet vierge dans l'espace choisi (name, description) ; l'atelier démarre à la première ouverture. |
 | `projet_lire` | `builder projet` | non | `project.get` | Un projet : nom, description, dates, aperçu. |
 | `projet_modifier` | `builder projet:renommer` | oui | `project.update` | Renomme un projet ou change sa description (id, name, metadata). |
 | `projet_supprimer` | `builder projet:supprimer` | oui | `project.delete` | Supprime un projet dont vous êtes propriétaire, ses ateliers sont purgés ensuite. |

@@ -28,11 +28,19 @@ export interface OutilProcedure {
     lecture: boolean;
     /** true : l'outil retire ou remplace quelque chose de visible (destructiveHint) */
     destructif?: boolean;
-    /** argument qui porte l'identifiant du projet (vérifié dans l'espace) */
-    cleProjet: 'projectId' | 'id';
+    /** argument qui porte l'identifiant du projet (vérifié dans l'espace) ; null : outil sans projet (création) */
+    cleProjet: 'projectId' | 'id' | null;
 }
 
 export const OUTILS_PROCEDURES: readonly OutilProcedure[] = [
+    {
+        nom: 'projet_creer',
+        procedure: 'project.creerVide',
+        cleProjet: null,
+        lecture: false,
+        description:
+            "Crée un projet vierge dans l'espace choisi (name, description) ; l'atelier démarre à la première ouverture.",
+    },
     {
         nom: 'projet_lire',
         procedure: 'project.get',
@@ -215,6 +223,14 @@ function codeTrpc(e: unknown): string | undefined {
     return undefined;
 }
 
+/** Projet de CET espace : UUID valide avant la base, membre du projet, projet rattaché à l'espace signé. */
+async function verifierProjet(deps: DepsProcedures, ctx: Contexte, id: unknown) {
+    if (!UUID.safeParse(id).success) throw new McpErreur('arguments_invalides', 400);
+    const projet = await deps.entrepot.projet(ctx.sub, id as string);
+    if (!projet) throw new McpErreur('projet_introuvable', 404);
+    if (projet.hubTenantId !== ctx.tenantId) throw new McpErreur('projet_hors_espace', 403);
+}
+
 export function creerOutilsProcedures(deps: DepsProcedures): Outil[] {
     return OUTILS_PROCEDURES.map((d) => ({
         nom: d.nom,
@@ -230,11 +246,7 @@ export function creerOutilsProcedures(deps: DepsProcedures): Outil[] {
             if (!(await deps.entrepot.estMembreEspace(ctx.sub, ctx.tenantId)))
                 throw new McpErreur('tenant_forbidden', 403);
             const brut = (args ?? {}) as Record<string, unknown>;
-            const id = brut[d.cleProjet];
-            if (!UUID.safeParse(id).success) throw new McpErreur('arguments_invalides', 400);
-            const projet = await deps.entrepot.projet(ctx.sub, id as string);
-            if (!projet) throw new McpErreur('projet_introuvable', 404);
-            if (projet.hubTenantId !== ctx.tenantId) throw new McpErreur('projet_hors_espace', 403);
+            if (d.cleProjet !== null) await verifierProjet(deps, ctx, brut[d.cleProjet]);
             const u = await deps.utilisateur(ctx.sub);
             if (!u) throw new McpErreur('hub_user_unknown', 401);
             const orgs: OrgCopie[] = [
@@ -244,7 +256,8 @@ export function creerOutilsProcedures(deps: DepsProcedures): Outil[] {
             try {
                 const r = await deps.appeler(d.procedure, { ...u, orgs, sid: null }, brut);
                 // Mutation sans retour : « fait » ; lecture sans objet (pas de site publié…) : « aucun », jamais une réponse vide.
-                return r === undefined ? { fait: true } : r === null ? { aucun: true } : r;
+                if (r === undefined) return { fait: true };
+                return r ?? { aucun: true };
             } catch (e) {
                 const code = codeTrpc(e);
                 if (code && code in STATUTS) {

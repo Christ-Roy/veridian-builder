@@ -4,6 +4,7 @@ import { and, count, eq, ne } from 'drizzle-orm';
 import { z } from 'zod';
 
 import type { Canvas, UserCanvas } from '@onlook/db';
+import type { db as dbType } from '@onlook/db/src/client';
 import { initModel } from '@onlook/ai';
 import { STORAGE_BUCKETS } from '@onlook/constants';
 import {
@@ -36,7 +37,12 @@ import { getScreenshotPath } from '@onlook/utility';
 import { depasse, PLANS } from '@/lib/plans';
 import { ecrireFichier } from '@/lib/stockage/fichiers';
 import { createTRPCRouter, protectedProcedure } from '@/server/api/trpc';
-import { orchestrateurDepuisEnv, purgerAteliers } from '@/server/atelier';
+import {
+    atelierOuvertPour,
+    nouveauProjetVide,
+    orchestrateurDepuisEnv,
+    purgerAteliers,
+} from '@/server/atelier';
 import { contexteIaDe } from '@/server/ia/contexte';
 import { niveauDeUtilisateur } from '@/server/publication/plans';
 import { trackEvent } from '@/utils/analytics/server';
@@ -44,6 +50,109 @@ import { projectCreateRequestRouter } from './createRequest';
 import { poserEspaceSiVide } from './espace';
 import { fork } from './fork';
 import { verifyProjectAccess, verifyProjectOwner } from './helper';
+
+/** Entrée de la création d'un projet : la ligne de projet, l'atelier (identifiant et adresse, vides sans atelier). */
+export interface EntreeCreation {
+    project: z.infer<typeof projectInsertSchema>;
+    sandboxId: string;
+    sandboxUrl: string;
+    creationData?: Omit<z.infer<typeof projectCreateRequestInsertSchema>, 'projectId'>;
+}
+
+/**
+ * Crée un projet pour `user`, propriétaire, dans l'espace `user.orgs[0]` : limite du plan, projet, branche par défaut,
+ * canevas, cadre, conversation. UNE fonction pour l'écran (project.create), le client (project.creerVide, outil MCP
+ * projet_creer) et l'opérateur (POST /api/tenants/:id/projets, `builder-admin appliquer`). Le propriétaire vient
+ * toujours de l'identité vérifiée, jamais d'une valeur du client (16/12 : project.create prenait `userId` de l'entrée).
+ */
+export async function creerProjetPour(
+    db: typeof dbType,
+    user: { id: string; orgs: { id: string }[] },
+    input: EntreeCreation,
+) {
+    // Limite de projets du plan (lib/plans.ts) : seuls les projets dont l'utilisateur est propriétaire comptent.
+    const niveau = await niveauDeUtilisateur(
+        db,
+        user.orgs.map((o) => o.id),
+    );
+    const [ligne] = await db
+        .select({ total: count() })
+        .from(userProjects)
+        .where(and(eq(userProjects.userId, user.id), eq(userProjects.role, ProjectRole.OWNER)));
+    if (depasse(niveau, 'projets', Number(ligne?.total ?? 0))) {
+        throw new TRPCError({
+            code: 'FORBIDDEN',
+            message: `Limite de ${PLANS[niveau].projets} projets atteinte pour le plan ${niveau}`,
+        });
+    }
+
+    return await db.transaction(async (tx) => {
+        // 1. Insert the new project
+        // Espace Hub : l'organisation de la session (même source que contexteIaDe), jamais une valeur du client.
+        const [newProject] = await tx
+            .insert(projects)
+            .values({ ...input.project, hubTenantId: user.orgs[0]?.id ?? null })
+            .returning();
+        if (!newProject) {
+            throw new Error('Failed to create project in database');
+        }
+
+        // 2. Create the default branch
+        const newBranch = createDefaultBranch({
+            projectId: newProject.id,
+            sandboxId: input.sandboxId,
+        });
+        await tx.insert(branches).values(newBranch);
+
+        // 3. Create the association in the junction table
+        await tx.insert(userProjects).values({
+            userId: user.id,
+            projectId: newProject.id,
+            role: ProjectRole.OWNER,
+        });
+
+        // 4. Create the default canvas
+        const newCanvas = createDefaultCanvas(newProject.id);
+        await tx.insert(canvases).values(newCanvas);
+
+        const newUserCanvas = createDefaultUserCanvas(user.id, newCanvas.id, {
+            x: '120',
+            y: '120',
+            scale: '0.56',
+        });
+        await tx.insert(userCanvases).values(newUserCanvas);
+
+        // 5. Create the default frame
+        const desktopFrame = createDefaultFrame({
+            canvasId: newCanvas.id,
+            branchId: newBranch.id,
+            url: input.sandboxUrl,
+            type: DefaultFrameType.DESKTOP,
+        });
+        await tx.insert(frames).values(desktopFrame);
+
+        // 6. Create the default chat conversation
+        await tx.insert(conversations).values(createDefaultConversation(newProject.id));
+
+        // 7. Create the creation request
+        if (input.creationData) {
+            await tx.insert(projectCreateRequests).values({
+                ...input.creationData,
+                status: ProjectCreateRequestStatus.PENDING,
+                projectId: newProject.id,
+            });
+        }
+
+        trackEvent({
+            distinctId: user.id,
+            event: 'user_create_project',
+            properties: {
+                projectId: newProject.id,
+            },
+        });
+        return newProject;
+    });
+}
 
 export const projectRouter = createTRPCRouter({
     hasAccess: protectedProcedure
@@ -169,93 +278,43 @@ export const projectRouter = createTRPCRouter({
             }),
         )
         .mutation(async ({ ctx, input }) => {
-            // Limite de projets du plan (lib/plans.ts) : seuls les projets dont l'utilisateur est propriétaire comptent.
-            const niveau = await niveauDeUtilisateur(
-                ctx.db,
-                ctx.user.orgs.map((o) => o.id),
-            );
-            const [ligne] = await ctx.db
-                .select({ total: count() })
-                .from(userProjects)
-                .where(
-                    and(
-                        eq(userProjects.userId, ctx.user.id),
-                        eq(userProjects.role, ProjectRole.OWNER),
-                    ),
-                );
-            if (depasse(niveau, 'projets', Number(ligne?.total ?? 0))) {
+            // `userId` reste dans l'entrée pour le client existant, mais le propriétaire est TOUJOURS la session.
+            if (input.userId !== ctx.user.id) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
-                    message: `Limite de ${PLANS[niveau].projets} projets atteinte pour le plan ${niveau}`,
+                    message: 'Un projet se crée pour soi-même',
                 });
             }
-
-            return await ctx.db.transaction(async (tx) => {
-                // 1. Insert the new project
-                // Espace Hub : l'organisation de la session (même source que contexteIaDe), jamais une valeur du client.
-                const [newProject] = await tx
-                    .insert(projects)
-                    .values({ ...input.project, hubTenantId: ctx.user.orgs[0]?.id ?? null })
-                    .returning();
-                if (!newProject) {
-                    throw new Error('Failed to create project in database');
-                }
-
-                // 2. Create the default branch
-                const newBranch = createDefaultBranch({
-                    projectId: newProject.id,
-                    sandboxId: input.sandboxId,
-                });
-                await tx.insert(branches).values(newBranch);
-
-                // 3. Create the association in the junction table
-                await tx.insert(userProjects).values({
-                    userId: input.userId,
-                    projectId: newProject.id,
-                    role: ProjectRole.OWNER,
-                });
-
-                // 4. Create the default canvas
-                const newCanvas = createDefaultCanvas(newProject.id);
-                await tx.insert(canvases).values(newCanvas);
-
-                const newUserCanvas = createDefaultUserCanvas(input.userId, newCanvas.id, {
-                    x: '120',
-                    y: '120',
-                    scale: '0.56',
-                });
-                await tx.insert(userCanvases).values(newUserCanvas);
-
-                // 5. Create the default frame
-                const desktopFrame = createDefaultFrame({
-                    canvasId: newCanvas.id,
-                    branchId: newBranch.id,
-                    url: input.sandboxUrl,
-                    type: DefaultFrameType.DESKTOP,
-                });
-                await tx.insert(frames).values(desktopFrame);
-
-                // 6. Create the default chat conversation
-                await tx.insert(conversations).values(createDefaultConversation(newProject.id));
-
-                // 7. Create the creation request
-                if (input.creationData) {
-                    await tx.insert(projectCreateRequests).values({
-                        ...input.creationData,
-                        status: ProjectCreateRequestStatus.PENDING,
-                        projectId: newProject.id,
-                    });
-                }
-
-                trackEvent({
-                    distinctId: input.userId,
-                    event: 'user_create_project',
-                    properties: {
-                        projectId: newProject.id,
-                    },
-                });
-                return newProject;
+            return creerProjetPour(ctx.db, ctx.user, input);
+        }),
+    /**
+     * Nouveau projet vide, créé côté serveur (CLI client `builder projet:creer`, outil MCP projet_creer) : l'atelier
+     * n'est qu'un identifiant, le démon copie le gabarit au premier démarrage (comme le bouton « Projet vierge »).
+     */
+    creerVide: protectedProcedure
+        .input(
+            z.object({
+                name: z.string().trim().min(1).max(120),
+                description: z.string().trim().max(500).optional(),
+            }),
+        )
+        .mutation(async ({ ctx, input }) => {
+            const atelier = nouveauProjetVide(await atelierOuvertPour(ctx.db, ctx.user));
+            const p = await creerProjetPour(ctx.db, ctx.user, {
+                project: {
+                    name: input.name,
+                    description: input.description ?? null,
+                    tags: ['blank'],
+                },
+                sandboxId: atelier.sandboxId,
+                sandboxUrl: atelier.previewUrl,
             });
+            return {
+                id: p.id,
+                name: p.name,
+                hubTenantId: p.hubTenantId,
+                atelier: atelier.sandboxId !== '',
+            };
         }),
     fork,
     generateName: protectedProcedure

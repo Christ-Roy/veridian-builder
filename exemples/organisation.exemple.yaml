@@ -11,3 +11,7 @@ membres:                          # pré-inscrits au Hub : ils entrent avec LEUR
   - email: vendeuse@boutique-exemple.test
   - email: associe@boutique-exemple.test
     role: admin
+projets:                          # projets vierges préremplis pour le responsable, dans CET espace (rejouables par le nom)
+  - nom: Vitrine
+    description: Site vitrine de la boutique
+  - nom: Boutique en ligne
