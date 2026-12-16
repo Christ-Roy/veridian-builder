@@ -7,6 +7,9 @@ if command -v bun >/dev/null 2>&1 && [ "$(bun --version)" = "1.3.1" ]; then
 else
     BUN="npx -y bun@1.3.1"
 fi
+# Comme la CI (env SKIP_ENV_VALIDATION au niveau du workflow) : les tests qui importent un routeur chargent env.ts sans
+# les secrets de la prod (16/12 : creation.test.ts rouge au pre-push seulement, « Invalid environment variables »).
+export SKIP_ENV_VALIDATION=1
 echo "[verifier] install figée"
 $BUN install --frozen-lockfile --ignore-scripts
 echo "[verifier] typecheck"

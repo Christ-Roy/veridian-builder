@@ -123,6 +123,24 @@ class Garde(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("exemption inutile", out)
 
+    def test_identite_prise_dans_l_entree_sans_controle(self):
+        remplacer(self.d, f"{SRC}/server/api/routers/publish/index.ts", "    etat: protectedProcedure",
+                  "    voler: protectedProcedure.input(z.object({ projectId: z.string() })).query(async ({ ctx, input }) =>\n"
+                  "        ctx.db.query.projects.findFirst({ where: eq(projects.id, input.projectId) })),\n    etat: protectedProcedure")
+        rc, out = jouer(self.d)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("IDENTITÉ NON CONTRÔLÉE : GET /api/trpc/publish.voler", out)
+
+    def test_identite_utilisateur_prise_dans_l_entree(self):
+        # La faille d'origine : project.create sans la comparaison de userId à la session.
+        f = f"{SRC}/server/api/routers/project/project.ts"
+        remplacer(self.d, f, "if (input.userId !== ctx.user.id) {", "if (false) {")
+        remplacer(self.d, f, "return creerProjetPour(ctx.db, ctx.user, input);", "return creerProjetPour(ctx.db, { ...ctx.user, id: input.userId }, input);")
+        rc, out = jouer(self.d)
+        self.assertEqual(rc, 1, out)
+        self.assertIn("POST /api/trpc/project.create", out)
+        self.assertIn("input.userId", out)
+
     def test_plan_neuf_dans_l_app_sans_le_cli(self):
         remplacer(self.d, f"{SRC}/lib/plans.ts", "    'provisionne_max',\n] as const;", "    'provisionne_max',\n    'business',\n] as const;")
         rc, out = jouer(self.d)

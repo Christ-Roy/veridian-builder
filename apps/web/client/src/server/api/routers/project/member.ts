@@ -1,8 +1,10 @@
+import { TRPCError } from '@trpc/server';
 import { fromDbUser, userProjects } from '@onlook/db';
+import { ProjectRole } from '@onlook/models';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { createTRPCRouter, protectedProcedure } from '../../trpc';
-import { verifyProjectAccess } from './helper';
+import { verifyProjectAccess, verifyProjectOwner } from './helper';
 
 export const memberRouter = createTRPCRouter({
     list: protectedProcedure
@@ -47,7 +49,21 @@ export const memberRouter = createTRPCRouter({
             // others) -- ProjectRole exists as data but no role-gated
             // authorization exists anywhere else in this router either, so
             // that's a separate product decision left to a follow-up.
-            await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
+            // 16/12 : tout membre pouvait retirer n'importe qui, propriétaire compris. Se retirer soi-même : membre du projet ;
+            // retirer un autre : propriétaire seulement ; le propriétaire ne se retire jamais (le projet resterait sans lui).
+            if (input.userId === ctx.user.id) {
+                await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
+            } else {
+                await verifyProjectOwner(ctx.db, ctx.user.id, input.projectId);
+            }
+            const [cible] = await ctx.db
+                .select({ role: userProjects.role })
+                .from(userProjects)
+                .where(and(eq(userProjects.userId, input.userId), eq(userProjects.projectId, input.projectId)))
+                .limit(1);
+            if (cible?.role === ProjectRole.OWNER) {
+                throw new TRPCError({ code: 'FORBIDDEN', message: 'Le propriétaire ne se retire pas du projet' });
+            }
             await ctx.db
                 .delete(userProjects)
                 .where(

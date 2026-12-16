@@ -11,6 +11,7 @@ import { attendOutilsDuNavigateur, estNouvelleDemande } from '@/server/mcp/cycle
 import { fermerTourPourConversation, ouvrirTourPourMessage } from '@/server/mcp/service';
 import { checkMessageLimit, decrementUsage, errorHandler, getSessionUser, incrementUsage } from './helpers';
 import { reponseErreurChat } from './helpers/reponse';
+import { conversationAccessible } from './helpers/acces';
 
 export async function POST(req: NextRequest) {
     try {
@@ -67,6 +68,14 @@ export const streamResponse = async (req: NextRequest, user: UtilisateurAvecIden
 
     } | null = null;
 
+    // La conversation doit être à l'utilisateur AVANT tout appel à l'IA (16/12 : la conversation d'un autre lançait le
+    // modèle, seule l'écriture finale était refusée).
+    if (typeof conversationId !== 'string' || !(await conversationAccessible(db, user.id, conversationId))) {
+        return new Response(JSON.stringify({ error: 'conversation_introuvable' }), {
+            status: 404,
+            headers: { 'Content-Type': 'application/json' },
+        });
+    }
     try {
         const lastUserMessage = messages.findLast((message) => message.role === 'user');
         const traceId = lastUserMessage?.id ?? uuidv4();

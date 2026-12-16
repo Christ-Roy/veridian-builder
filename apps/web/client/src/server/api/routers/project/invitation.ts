@@ -20,6 +20,7 @@ import { createTRPCRouter, protectedProcedure } from '../../trpc';
 import { verifyInvitationAccess, verifyProjectAccess } from './helper';
 
 export const invitationRouter = createTRPCRouter({
+    /** Invitation complète (jeton compris) : membres du projet seulement (16/12 : lisible par tout compte connecté). */
     get: protectedProcedure.input(z.object({ id: z.string() })).query(async ({ ctx, input }) => {
         const invitation = await ctx.db.query.projectInvitations.findFirst({
             where: eq(projectInvitations.id, input.id),
@@ -34,6 +35,7 @@ export const invitationRouter = createTRPCRouter({
                 message: 'Invitation not found',
             });
         }
+        await verifyProjectAccess(ctx.db, ctx.user.id, invitation.projectId);
 
         if (!invitation.inviter) {
             throw new TRPCError({
@@ -47,6 +49,7 @@ export const invitationRouter = createTRPCRouter({
             inviter: fromDbUser(invitation.inviter),
         };
     }),
+    /** Invitation sans jeton : l'invité (son adresse) ou un membre du projet ; tout autre compte reçoit « introuvable ». */
     getWithoutToken: protectedProcedure.input(z.object({ id: z.string() })).query(async ({ ctx, input }) => {
         const invitation = await ctx.db.query.projectInvitations.findFirst({
             where: eq(projectInvitations.id, input.id),
@@ -59,6 +62,11 @@ export const invitationRouter = createTRPCRouter({
             throw new TRPCError({
                 code: 'NOT_FOUND',
                 message: 'Invitation not found',
+            });
+        }
+        if (invitation.inviteeEmail.toLowerCase() !== ctx.user.email.toLowerCase()) {
+            await verifyProjectAccess(ctx.db, ctx.user.id, invitation.projectId).catch(() => {
+                throw new TRPCError({ code: 'NOT_FOUND', message: 'Invitation not found' });
             });
         }
 
@@ -252,6 +260,8 @@ export const invitationRouter = createTRPCRouter({
     suggested: protectedProcedure
         .input(z.object({ projectId: z.string() }))
         .query(async ({ ctx, input }) => {
+            // Membres du projet seulement (16/12 : tout compte listait les collègues de son domaine pour n'importe quel projet).
+            await verifyProjectAccess(ctx.db, ctx.user.id, input.projectId);
             if (isFreeEmail(ctx.user.email)) {
                 return [];
             }

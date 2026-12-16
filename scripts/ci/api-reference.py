@@ -18,6 +18,7 @@ docs/API.md n'est pas celui que l'on régénère (la doc doit être aussi avanc�
 from __future__ import annotations
 
 import os
+import re
 import sys
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -27,6 +28,31 @@ import extraire_api as X  # noqa: E402
 DOC = os.path.join(RACINE, "docs", "API.md")
 SRC = os.path.join(RACINE, "apps", "web", "client", "src")
 TRPC = ("/api/trpc/[trpc]",)
+# Identité prise dans l'entrée (16/12, schéma hérité de l'amont Onlook : project.create prenait `userId` du navigateur) :
+# une procédure qui reçoit l'un de ces identifiants doit porter un contrôle d'appartenance côté serveur.
+IDENTITES = r"\b(userId|ownerId|orgId|tenantId|hubTenantId|projectId|projetId|id|branchId|canvasId|frameId|conversationId|sandboxId|messageId|invitationId|deploymentId|verificationId)\s*:"
+CONTROLE = r"verify[A-Z]\w*\(|connecteurDuProjet\(|exigerTour\(|ctx\.user\b"
+UTILISATEUR = r"\b(userId|ownerId)\s*:"
+
+
+def controle_identite(texte: str) -> str | None:
+    """Faute d'une procédure (texte sans commentaires ni chaînes), ou None.
+    A : elle reçoit une identité (ou un schéma nommé) sans s'appuyer sur la session ni appeler un contrôle verify….
+    B : elle reçoit userId/ownerId et s'en sert sans l'avoir comparé à la session (la faille d'origine de project.create)."""
+    m = re.search(r"\.input\(", texte)
+    if not m:
+        return None
+    fin = X._bloc(texte, m.end() - 1)
+    entree, corps = texte[m.end():fin], texte[fin:]
+    if (re.search(IDENTITES, entree) or not re.match(r"\s*z\.", entree)) and not re.search(CONTROLE, corps):
+        return "reçoit un identifiant sans contrôle d'appartenance (verifyProjectAccess…, session)"
+    for cle in set(re.findall(UTILISATEUR, entree)):
+        # Comparée à la session, ou procédure réservée au propriétaire (agir sur un autre compte : member.remove).
+        if re.search(rf"input\.{cle}\b", corps) and not re.search(rf"input\.{cle}\s*[!=]==?\s*ctx\.user\.id|ctx\.user\.id\s*[!=]==?\s*input\.{cle}|verifyProjectOwner\(", corps):
+            return f"se sert de input.{cle} sans le comparer à la session (ctx.user.id)"
+    return None
+
+
 PLANCHERS = {"routes HTTP": 10, "procédures tRPC": 80, "outils MCP": 20}
 
 
@@ -160,6 +186,11 @@ def main():
             fautes.append(f"outil MCP sans description : {o['nom']}")
         if o["nom"] not in avec_cmd:
             fautes.append(f"outil MCP sans commande dans le CLI client : {o['nom']}")
+    textes = X.procedures_trpc(os.path.join(src, "server"), RACINE, avec_texte=True)
+    for (m, ch), (fichier, texte) in textes.items():
+        faute = controle_identite(texte)
+        if faute:
+            fautes.append(f"IDENTITÉ NON CONTRÔLÉE : {m} {ch} ({fichier}) {faute} : une identité vient de la session, jamais de l'entrée")
     attendu = generer(http, trpc, outils, table, cli, procs)
     if ecrire:
         os.makedirs(os.path.dirname(DOC), exist_ok=True)

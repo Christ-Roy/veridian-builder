@@ -142,7 +142,7 @@ def _expression(src: str, debut: int) -> str:
     return src[debut:]
 
 
-def procedures_trpc(racine_srv: str, racine_depot: str) -> dict[tuple[str, str], str]:
+def procedures_trpc(racine_srv: str, racine_depot: str, avec_texte: bool = False) -> dict:
     """Procédures réellement montées dans appRouter (server/api/root.ts), résolues à travers les routeurs imbriqués."""
     routeurs: dict[str, tuple[str, str, int, int]] = {}  # nom -> (fichier, src propre, début, fin)
     procs: dict[str, tuple[str, str]] = {}  # `const fork = protectedProcedure…` -> (fichier, expression)
@@ -180,7 +180,8 @@ def procedures_trpc(racine_srv: str, racine_depot: str) -> dict[tuple[str, str],
                     methode = "GET"
                 else:
                     raise ExtractionSuspecte(f"procédure {chemin} sans .query ni .mutation ({fichier})")
-                trouvees[(methode, f"/api/trpc/{chemin}")] = os.path.relpath(fichier, racine_depot)
+                rel = os.path.relpath(fichier, racine_depot)
+                trouvees[(methode, f"/api/trpc/{chemin}")] = (rel, expr) if avec_texte else rel
             elif re.fullmatch(r"[A-Za-z_$][\w$]*", tete.strip()) and tete.strip() in procs and tete.strip() not in routeurs:
                 f2, e2 = procs[tete.strip()]
                 parcourir(f2, f"{cle}: {e2}", prefixe, vus)
