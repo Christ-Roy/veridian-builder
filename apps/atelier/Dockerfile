@@ -2,7 +2,7 @@
 # Construite par la CI (.github/workflows/atelier-image.yml), jamais à la main sur un nœud.
 # Un projet reçoit une copie du gabarit au premier démarrage (aucun cache partagé entre projets).
 
-FROM node:22-bookworm-slim AS base
+FROM node:25-bookworm-slim AS base
 ENV NODE_ENV=production \
     npm_config_update_notifier=false \
     npm_config_fund=false \

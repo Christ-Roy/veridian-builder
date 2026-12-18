@@ -2,7 +2,7 @@
 # Construite par la CI uniquement (jamais de docker build sur un noeud).
 # syntax=docker/dockerfile:1
 
-FROM node:22-slim AS build
+FROM node:25-slim AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm install -g bun@1.3.1
@@ -29,7 +29,7 @@ RUN mkdir -p /opt/migrer/node_modules /opt/migrer/packages/db \
     && cp -rL node_modules/drizzle-orm node_modules/postgres /opt/migrer/node_modules/ \
     && cd /opt/migrer && node -e "import('drizzle-orm/postgres-js/migrator').then(()=>import('postgres')).then(()=>console.log('migrer: dependances resolues'))"
 
-FROM node:22-slim AS runner
+FROM node:25-slim AS runner
 WORKDIR /app
 # Commit servi (sha7), passé par la CI : /api/health le rend, la CI le relit sur l'URL publique après déploiement.
 ARG VERIDIAN_VERSION=dev
